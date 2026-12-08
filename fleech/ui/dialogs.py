@@ -24,7 +24,7 @@ from ..history import HistoryStore
 from ..i18n import tr
 from ..profiles import anzeigename
 from .theme import (
-    ACCENT, AMBER, BG, BORDER_HAIRLINE, CARD, MUTED, TEXT, style_button,
+    ACCENT, AMBER, BG, BORDER_CONTROL, BORDER_HAIRLINE, CARD, MUTED, TEXT, style_button,
 )
 from .widgets import _ranked_row
 
@@ -94,7 +94,7 @@ class PromptDialog(QDialog):
         self._edit.setPlainText(text)
         self._edit.setStyleSheet(
             f"QTextEdit {{ background: {CARD}; color: {TEXT};"
-            f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: 8px;"
+            f"  border: 1px solid {BORDER_CONTROL}; border-radius: 8px;"
             f"  padding: 10px; font-family: Consolas, monospace; font-size: 9.5pt; }}")
         outer.addWidget(self._edit, 1)
 

@@ -69,9 +69,9 @@ def test_settings_save_button_and_commit(qapp, tmp_path, monkeypatch):
     name_field.setText("Alex")
     assert settings.general.display_name == ""   # noch nicht committet
 
-    panel._save_now()                            # Speichern-Button
+    panel._save_now()                            # commit + speichern (seit 6.6.3 ohne Knopf)
     assert settings.general.display_name == "Alex"   # commit() hat uebernommen
-    assert "Gespeichert" in panel._save_status.text()
+    assert not panel._fuss.zeigt_fehler()
 
 def test_main_window_close_saves_geometry_and_goes_to_tray(qapp, tmp_path, monkeypatch):
     window, _p, _st, settings, changed = make_main_window(tmp_path, monkeypatch)

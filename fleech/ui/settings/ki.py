@@ -63,9 +63,22 @@ def datenschutz_satz(ident: str) -> tuple[str, str]:
                "meist Bruchteile eines Cents).", ziel=ziel), _GELB)
 
 
-def fehlertext(exc: Exception) -> str:
-    """Netz- und HTTP-Fehler in einen Satz, der sagt, was zu tun ist."""
+def fehlertext(exc: Exception, lokal: bool = False) -> str:
+    """Netz- und HTTP-Fehler in einen Satz, der sagt, was zu tun ist.
+
+    `lokal`: der Anbieter ist Ollama auf diesem Rechner. Dort fuehrte „Internet
+    oder Adresse prüfen" in die Irre (bis 6.6.2) — das Netz ist nie schuld, fast
+    immer laeuft Ollama nicht oder das Modell fehlt."""
     code = getattr(exc, "code", None)
+    if lokal and code == 404:
+        return tr("Dieses Modell ist in Ollama nicht installiert.")
+    if lokal and (isinstance(exc, TimeoutError)
+                  or isinstance(getattr(exc, "reason", None), TimeoutError)):
+        # Ollama laeuft, braucht aber laenger — meist laedt es gerade das Modell.
+        return tr("Ollama antwortet zu langsam, vermutlich lädt es gerade das Modell. "
+                  "Gleich noch einmal versuchen.")
+    if lokal and not code:
+        return tr("Ollama antwortet nicht. Ollama starten und erneut versuchen.")
     if code in (401, 403):
         return tr("Schlüssel abgelehnt — bitte prüfen.")
     if code == 404:
@@ -284,6 +297,7 @@ def _modell_zeile(panel, bruecke):
     def laden():
         eintrag = anbieter(ki.anbieter)
         adresse = ki.adresse
+        knopf.setEnabled(False)   # bis die Antwort da ist — kein Doppelauftrag
         status.setText(tr("Frage den Anbieter …"))
         status.setStyleSheet(_GRAU)
 
@@ -293,11 +307,12 @@ def _modell_zeile(panel, bruecke):
                 bruecke.modelle.emit(namen, "")
             except Exception as exc:
                 log.info("Modellliste von %s nicht abrufbar: %s", eintrag.id, exc)
-                bruecke.modelle.emit([], fehlertext(exc))
+                bruecke.modelle.emit([], fehlertext(exc, lokal=eintrag.id == OLLAMA))
 
         threading.Thread(target=arbeite, daemon=True, name="fleech-ki-modelle").start()
 
     knopf.clicked.connect(laden)
+    bruecke.modelle.connect(lambda _namen, _fehler: knopf.setEnabled(True))
     return w, box, status
 
 
@@ -313,14 +328,25 @@ def _test_zeile(panel, bruecke):
     settings = panel.settings
 
     def testen():
-        status.setText(tr("Teste …"))
-        status.setStyleSheet(_GRAU)
+        lokal = anbieter(settings.ki.anbieter).id == OLLAMA
         from ...config import load_config
         from ...llm import ChatClient
 
-        konfig = load_config()
-        settings.apply_to(konfig)
-        endpunkt = konfig.llm_cleanup
+        try:
+            konfig = load_config()
+            settings.apply_to(konfig)
+            endpunkt = konfig.llm_cleanup
+        except Exception:
+            # Etwa eine kaputte config.yaml. Kommt hier kein Satz, stuende der
+            # Knopf ohne Rueckmeldung da (und gesperrt, wenn er es vorher schon waere).
+            log.exception("KI-Test: Konfiguration nicht lesbar.")
+            status.setText(tr("Die Konfiguration ließ sich nicht lesen (Details im Protokoll)."))
+            status.setStyleSheet(_ROT)
+            return
+        # Erst jetzt sperren: Ab hier kommt die Antwort sicher ueber die Bruecke.
+        knopf.setEnabled(False)
+        status.setText(tr("Teste …"))
+        status.setStyleSheet(_GRAU)
 
         def arbeite():
             t0 = time.perf_counter()
@@ -335,11 +361,12 @@ def _test_zeile(panel, bruecke):
                                   else tr("Leere Antwort erhalten."))
             except Exception as exc:
                 log.info("KI-Test fehlgeschlagen (%s): %s", endpunkt.provider, exc)
-                bruecke.test.emit(False, fehlertext(exc))
+                bruecke.test.emit(False, fehlertext(exc, lokal=lokal))
 
         threading.Thread(target=arbeite, daemon=True, name="fleech-ki-test").start()
 
     knopf.clicked.connect(testen)
+    bruecke.test.connect(lambda _ok, _meldung: knopf.setEnabled(True))
     return w, status
 
 

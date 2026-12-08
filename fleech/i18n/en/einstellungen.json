@@ -295,9 +295,7 @@
   "Datenschutz": "Privacy",
   "{begriffe} Begriffe in {apps} Programmen": "{begriffe} terms in {apps} programs",
   "Diktat": "Dictation",
-  "Änderungen werden sofort übernommen · „?“ erklärt die Einstellung.": "Changes apply immediately · “?” explains the setting.",
   "{active} von {total} Begriffen werden der Erkennung vorab genannt — bevorzugt die, die du tatsächlich benutzt. Ersetzungsregeln („falsch => richtig“) greifen immer, unabhängig davon.": "{active} of {total} terms are passed to the recognition in advance — preferring the ones you actually use. Replacement rules (“wrong => right”) always apply, regardless.",
-  "Gespeichert ✓": "Saved ✓",
   "Suche …": "Searching …",
   "Speichern": "Save",
   "Aus — es wird nichts gelernt und nichts verwendet.": "Off — nothing is learned and nothing is used.",
@@ -330,5 +328,14 @@
   "im Schlüsselbund deines Benutzerkontos abgelegt": "stored in the credential store of your user account",
   "in einer Datei nur für dein Konto abgelegt (kein Schlüsselbund gefunden)": "stored in a file only your account can read (no credential store found)",
   "Diktiersprache": "Dictation language",
-  "Die Sprache, in der du sprichst; wirkt sofort auf die Erkennung. „Automatisch“ erkennt sie selbst. Die Sprache der Fenster und Menüs steht in der Zeile darunter.": "The language you speak; applies to recognition right away. “Automatic” detects it on its own. The language of windows and menus is set in the row below."
+  "Die Sprache, in der du sprichst; wirkt sofort auf die Erkennung. „Automatisch“ erkennt sie selbst. Die Sprache der Fenster und Menüs steht in der Zeile darunter.": "The language you speak; applies to recognition right away. “Automatic” detects it on its own. The language of windows and menus is set in the row below.",
+  "Änderungen werden automatisch gespeichert.": "Changes are saved automatically.",
+  "Nicht gespeichert: {grund} Die Änderung gilt, bis Fleech beendet wird.": "Not saved: {grund} The change applies until Fleech quits.",
+  "Die Einstellungsdatei ist gesperrt oder schreibgeschützt.": "The settings file is locked or read-only.",
+  "Auf dem Laufwerk ist kein Platz mehr.": "The drive is full.",
+  "Die Einstellungsdatei ließ sich nicht schreiben.": "The settings file could not be written.",
+  "Dieses Modell ist in Ollama nicht installiert.": "This model isn’t installed in Ollama.",
+  "Ollama antwortet nicht. Ollama starten und erneut versuchen.": "Ollama isn’t responding. Start Ollama and try again.",
+  "Die Konfiguration ließ sich nicht lesen (Details im Protokoll).": "The configuration could not be read (details in the log).",
+  "Ollama antwortet zu langsam, vermutlich lädt es gerade das Modell. Gleich noch einmal versuchen.": "Ollama is responding too slowly, probably because it’s loading the model. Try again in a moment."
 }

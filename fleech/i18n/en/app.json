@@ -92,5 +92,8 @@
   "Version {version} ist geladen und kann installiert werden.": "Version {version} has been downloaded and is ready to install.",
   "Version {version} ist verfügbar.": "Version {version} is available.",
   "Fleech-Update": "Fleech update",
-  "Dauert länger als üblich … {minuten}:{sekunden:02d}": "Taking longer than usual… {minuten}:{sekunden:02d}"
+  "Dauert länger als üblich … {minuten}:{sekunden:02d}": "Taking longer than usual… {minuten}:{sekunden:02d}",
+  "Hilfe": "Help",
+  "Rückgängig": "Undo",
+  "Strg+Z": "Ctrl+Z"
 }

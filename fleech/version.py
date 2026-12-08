@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-APP_VERSION = "6.6.2"  # 6.6.2: Mikrofon bleibt richtig, wenn ein Gerät dazukommt
+APP_VERSION = "6.6.3"  # 6.6.3: Rückgängig, ehrliches Speichern, Tastaturfokus
 
 
 def _read_build() -> str:

@@ -23,12 +23,22 @@ CARD = "#22262E"
 ACCENT = "#35C0D8"
 ACCENT_DIM = "#219FB8"
 TEXT = "#E8E8EC"
-MUTED = "#8A8A92"
+# Gedaempfter Text. Bis 6.6.2 #8A8A92 — das hatte auf Kartenflaeche (CARD) nur
+# 4,43:1, knapp unter WCAG-AA 4,5:1, und Hinweise in 8–9 pt stehen genau dort.
+# Jetzt ≥ 4,5:1 auf BG, SIDEBAR, CARD und ROW_HOVER (tests/test_theme_kontrast.py).
+MUTED = "#9A9AA2"
 TRACK = "#2E3742"
 NAV_ACTIVE_BG = "#243A40"
 ROW_HOVER = "#2A2F3A"                       # Zeilen-/Control-Hover (eine Stufe heller)
-BORDER_HAIRLINE = "rgba(255,255,255,0.06)"  # Hairline fuer Controls/Trenner
+BORDER_HAIRLINE = "rgba(255,255,255,0.06)"  # Hairline fuer Knoepfe/Trenner (Felder: BORDER_CONTROL)
 BORDER_CARD = "rgba(255,255,255,0.04)"      # noch dezenter: Karten-Rahmen
+# Rahmen von Bedienelementen, die man sonst nicht als solche erkennt: Eingabefelder,
+# Auswahllisten, Checkbox-Kaestchen. Die Hairline oben (≈ 1,2:1) reicht fuer Karten
+# und Trenner, aber ein leeres Feld (CARD auf BG: 1,17:1) war damit kaum als Feld
+# zu sehen. WCAG 1.4.11 verlangt 3:1 gegen die Flaeche drumherum — BG und CARD.
+BORDER_CONTROL = "#6B727E"
+# Fokusring fuer Tastaturbedienung (fleech/ui/fokusring.py).
+FOCUS_RING = "#35C0D8"
 ON_ACCENT = "#0E2126"                       # dunkle Glyphe/Schrift AUF Akzentflaeche
 DANGER_TEXT = "#E08585"                     # Danger-Buttons (Verlauf löschen)
 # „Schau hier bitte nach" — kein Fehler, aber auch nicht glattgelaufen. Dieselbe
@@ -63,7 +73,7 @@ def button_qss(variant: str = "default") -> str:
     """Button-Stile des Design-Systems: default (Karte + Hairline), primary
     (Akzent, dunkle Schrift), danger (rote Schrift, roter Hover), ghost (nackt)."""
     base = ("QPushButton { font-size: 9.5pt; font-weight: 500; border-radius: 8px;"
-            "  padding: 6px 14px; }"
+            "  padding: 6px 14px; outline: none; }"
             "QPushButton:disabled { color: rgba(232,232,236,0.35); }")
     variants = {
         "default": (

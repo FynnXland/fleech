@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 
 from PySide6.QtCore import QPointF, Qt, Signal
-from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
+from PySide6.QtGui import QColor, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
     QPushButton, QVBoxLayout, QWidget,
@@ -29,10 +29,10 @@ from ...usersettings import UserSettings
 from ..chevron import apply_chevrons
 from ..dialogs import PromptDialog
 from ..theme import (
-    ACCENT, BORDER_HAIRLINE, CARD, MUTED, NAV_ACTIVE_BG, PAGE_MARGINS,
+    ACCENT, BORDER_CONTROL, CARD, MUTED, NAV_ACTIVE_BG, PAGE_MARGINS,
     PAGE_SPACING, ROW_HOVER, SIDEBAR, TEXT, TRACK, page_title_qss, style_button,
 )
-from ..widgets import HelpBadge, _card, _no_hscroll, _passt, _suchfeld
+from ..widgets import HelpBadge, RueckgaengigLeiste, _card, _no_hscroll, _passt, _suchfeld
 
 log = logging.getLogger(__name__)
 
@@ -44,13 +44,13 @@ _LIST_QSS = (
     f"QListWidget::item:hover {{ background: {ROW_HOVER}; }}"
     f"QListWidget::item:selected {{ background: {NAV_ACTIVE_BG}; color: {ACCENT}; }}"
 )
-# Checkbox im Design-System: 15px, Radius 4, TRACK-Rahmen → Akzent-Fuellung mit
+# Checkbox im Design-System: 15px, Radius 4, BORDER_CONTROL-Rahmen (3:1) → Akzent-Fuellung mit
 # dunklem Haken (generiertes Icon, QSS kann keinen Haken zeichnen).
 _CB_QSS = (
     f"QCheckBox {{ color: {TEXT}; font-size: 9.5pt; spacing: 8px; }}"
     f"QCheckBox::indicator {{ width: 15px; height: 15px; border-radius: 4px;"
-    f"  border: 1.5px solid {TRACK}; background: transparent; }}"
-    f"QCheckBox::indicator:hover {{ border-color: {MUTED}; }}"
+    f"  border: 1.5px solid {BORDER_CONTROL}; background: transparent; }}"
+    f"QCheckBox::indicator:hover {{ border-color: {TEXT}; }}"
     f"QCheckBox::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT};"
     f"  image: url(__CHEV_CHECK__); }}"
     f"QCheckBox:disabled {{ color: {MUTED}; }}"
@@ -59,7 +59,7 @@ _CB_QSS = (
 # Brand-Farben, damit das Dropdown nicht im Windows-Hell-Stil aufpoppt.
 _COMBO_QSS = (
     f"QComboBox {{ background: {CARD}; color: {TEXT};"
-    f"  border: 1px solid {BORDER_HAIRLINE};"
+    f"  border: 1px solid {BORDER_CONTROL};"
     f"  border-radius: 8px; padding: 5px 10px; font-size: 9.5pt; }}"
     f"QComboBox:hover {{ background: {ROW_HOVER}; }}"
     f"QComboBox::drop-down {{ border: none; width: 22px; }}"
@@ -149,15 +149,17 @@ class ProfilesPage(QWidget):
         title.setStyleSheet(page_title_qss())
         head.addWidget(title)
         head.addStretch(1)
-        # Grosser globaler Toggle, rechtsbuendig in der Titelzeile.
-        self._global_cb = QCheckBox()
+        # Grosser globaler Schalter, rechtsbuendig in der Titelzeile. Bis 6.6.2 ein
+        # Kaestchen ohne Text, erklaert nur im Tooltip — fuer Screenreader und fuer
+        # jeden, der nicht darueberfaehrt, war unklar, was es schaltet.
+        self._global_cb = QCheckBox(tr("Profile verwenden"))
         self._global_cb.setChecked(self.settings.profiles.enabled)
-        self._global_cb.setToolTip(tr("App-Profile global aktivieren/deaktivieren"))
         self._global_cb.setCursor(Qt.PointingHandCursor)
         self._global_cb.setStyleSheet(apply_chevrons(
+            f"QCheckBox {{ color: {TEXT}; font-size: 9.5pt; spacing: 8px; }}"
             f"QCheckBox::indicator {{ width: 22px; height: 22px; border-radius: 6px;"
-            f"  border: 1.5px solid {TRACK}; background: transparent; }}"
-            f"QCheckBox::indicator:hover {{ border-color: {MUTED}; }}"
+            f"  border: 1.5px solid {BORDER_CONTROL}; background: transparent; }}"
+            f"QCheckBox::indicator:hover {{ border-color: {TEXT}; }}"
             f"QCheckBox::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT};"
             f"  image: url(__CHEV_CHECK__); }}"
         ))
@@ -263,6 +265,14 @@ class ProfilesPage(QWidget):
         row.addWidget(add_btn, 1)
         row.addWidget(del_btn)
         box.addLayout(row)
+        # Loeschen ohne Rueckfrage, aber umkehrbar (Premium-UX RF-4). Bis 6.6.2 war
+        # ein Profil samt App-Zuordnungen mit einem Klick endgueltig weg.
+        self._geloescht: tuple[int, dict] | None = None
+        self._rueckgaengig = RueckgaengigLeiste(self._loeschen_zurueck)
+        box.addWidget(self._rueckgaengig)
+        kuerzel = QShortcut(QKeySequence.Undo, self)
+        kuerzel.setContext(Qt.WidgetWithChildrenShortcut)
+        kuerzel.activated.connect(self._loeschen_zurueck)
         # Sichern und Zurueckholen (Vorschlag G-6, Befund G-B10): Profile leben
         # sonst nur in der settings.json — und die einzige App-Konfiguration, die
         # je angelegt wurde, ist daraus zweimal verschwunden.
@@ -334,6 +344,7 @@ class ProfilesPage(QWidget):
                    "Nein = so lassen, nur die unbekannten ergänzen.",
                    liste="\n".join(f"·  {profilname(n)}" for n in konflikte)))
             ersetzen = antwort == QMessageBox.Yes
+        self._rueckgaengig_verwerfen()
         bericht = importiere(self.settings, daten, ersetzen)
         self._save()
         self._on_changed("profiles")
@@ -823,6 +834,7 @@ class ProfilesPage(QWidget):
         if profile is None or not name or name in (profile.get("name"),
                                                    self._anzeigename(profile)):
             return
+        self._rueckgaengig_verwerfen()
         profile["name"] = name
         self._save()
         self._refresh_profiles(keep_row=True)
@@ -860,6 +872,7 @@ class ProfilesPage(QWidget):
             self._save()
 
     def _add_profile(self) -> None:
+        self._rueckgaengig_verwerfen()
         items = self._items()
         items.append({"name": tr("Profil {n}", n=len(items)), "intervention": "standard",
                       "tags": [], "apps": []})
@@ -878,9 +891,12 @@ class ProfilesPage(QWidget):
         row = self._current_index()
         items = self._items()
         if 0 <= row < len(items) and not items[row].get("default"):
-            del items[row]   # das Standardprofil ist nicht loeschbar
+            profil = items.pop(row)   # das Standardprofil ist nicht loeschbar
+            self._geloescht = (row, profil)
             self._save()
             self._refresh_profiles()
+            self._rueckgaengig.zeige(tr("„{name}“ gelöscht.", name=self._anzeigename(profil)))
+            self._on_changed("profiles")
 
     # -- Farbe des Profils ------------------------------------------------------------
 
@@ -925,3 +941,37 @@ class ProfilesPage(QWidget):
             wert = knopf.property("farbe")
             knopf.setChecked(wert == aktuell)
             knopf.setStyleSheet(self._farb_knopf_qss(wert, wert == aktuell))
+
+    # -- Rueckgaengig nach dem Loeschen ----------------------------------------------
+
+    def _loeschen_zurueck(self) -> None:
+        """Das zuletzt geloeschte Profil an seine alte Stelle zurueck — mit allen
+        App-Zuordnungen, Farbe und Einstellungen (es ist dasselbe Dict)."""
+        if self._geloescht is None:
+            return
+        row, profil = self._geloescht
+        self._rueckgaengig_verwerfen()
+        items = self._items()
+        row = min(row, len(items))
+        items.insert(row, profil)
+        self._save()
+        if self._profil_suche.text():
+            self._loading = True
+            self._profil_suche.clear()
+            self._loading = False
+        self._refresh_profiles()
+        zeilen = [i for i in range(self._profiles_list.count())
+                  if self._profiles_list.item(i).data(Qt.UserRole) == row]
+        if zeilen:
+            self._profiles_list.setCurrentRow(zeilen[0])
+        self._on_changed("profiles")
+
+    def _rueckgaengig_verwerfen(self) -> None:
+        self._geloescht = None
+        self._rueckgaengig.verwerfen()
+
+    def hideEvent(self, event) -> None:
+        # Wer die Seite verlaesst, hat sich entschieden — kommt er zurueck, soll
+        # keine alte Leiste mehr eine Loeschung anbieten, an die er nicht denkt.
+        self._rueckgaengig_verwerfen()
+        super().hideEvent(event)

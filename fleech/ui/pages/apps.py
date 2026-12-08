@@ -20,7 +20,7 @@ from ...i18n import N_, tr
 from ...profiles import anzeigename as profilname
 from ...usersettings import UserSettings
 from ..theme import (
-    ACCENT, ACCENT_DIM, BORDER_HAIRLINE, CARD, MUTED, NAV_ACTIVE_BG, PAGE_MARGINS,
+    ACCENT, ACCENT_DIM, BORDER_CONTROL, BORDER_HAIRLINE, CARD, MUTED, NAV_ACTIVE_BG, PAGE_MARGINS,
     PAGE_SPACING, ROW_HOVER, SIDEBAR, TEXT, TRACK, page_title_qss, style_button,
 )
 from ..widgets import _card, _no_hscroll, _passt, _suchfeld
@@ -121,7 +121,7 @@ class AppsPage(QWidget):
         self._profil_combo = QComboBox()
         self._profil_combo.setStyleSheet(apply_chevrons(
             f"QComboBox {{ background: {CARD}; color: {TEXT};"
-            f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: 8px;"
+            f"  border: 1px solid {BORDER_CONTROL}; border-radius: 8px;"
             f"  padding: 6px 10px; }}"
             f"QComboBox::drop-down {{ border: none; width: 22px; }}"
             f"QComboBox::down-arrow {{ width: 11px; height: 11px;"
@@ -155,9 +155,9 @@ class AppsPage(QWidget):
         self._schnell.setStyleSheet(apply_chevrons(
             list_style
             + f"QListWidget::indicator {{ width: 15px; height: 15px;"
-              f"  border-radius: 4px; border: 1.5px solid {TRACK};"
+              f"  border-radius: 4px; border: 1.5px solid {BORDER_CONTROL};"
               f"  background: transparent; margin-right: 4px; }}"
-              f"QListWidget::indicator:hover {{ border-color: {MUTED}; }}"
+              f"QListWidget::indicator:hover {{ border-color: {TEXT}; }}"
               f"QListWidget::indicator:checked {{ background: {ACCENT};"
               f"  border-color: {ACCENT}; image: url(__CHEV_CHECK__); }}"))
         _no_hscroll(self._schnell)
@@ -187,7 +187,7 @@ class AppsPage(QWidget):
         self._regel_titel.setPlaceholderText(tr("Titel …"))
         self._regel_titel.setStyleSheet(
             f"QLineEdit {{ background: {CARD}; color: {TEXT};"
-            f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: 8px;"
+            f"  border: 1px solid {BORDER_CONTROL}; border-radius: 8px;"
             f"  padding: 6px 10px; font-size: 9.5pt; }}"
             f"QLineEdit:focus {{ border-color: {ACCENT}; }}")
         self._regel_titel.returnPressed.connect(self._regel_hinzufuegen)

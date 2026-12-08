@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
 from ..i18n import tr
 from .onboardingseiten import modi, probediktat, taste, verlauf, willkommen
 from .onboardingseiten.bausteine import NOTIZ_STIL, auswahl, notiz, text, titel
-from .theme import ACCENT, BORDER_HAIRLINE, CARD, MUTED, TEXT, style_button
+from .theme import ACCENT, BORDER_CONTROL, CARD, MUTED, TEXT, style_button
 
 log = logging.getLogger(__name__)
 
@@ -60,10 +60,10 @@ class OnboardingDialog(QDialog):
         self.setStyleSheet(
             f"QDialog {{ background: {CARD}; }}"
             f"QComboBox {{ background: {CARD}; color: {TEXT};"
-            f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: 8px;"
+            f"  border: 1px solid {BORDER_CONTROL}; border-radius: 8px;"
             f"  padding: 6px 10px; }}"
             f"QLineEdit {{ background: rgba(255,255,255,0.04); color: {TEXT};"
-            f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: 8px;"
+            f"  border: 1px solid {BORDER_CONTROL}; border-radius: 8px;"
             f"  padding: 6px 10px; }}"
             f"QRadioButton {{ color: {TEXT}; font-size: 10pt; spacing: 8px; }}"
         )

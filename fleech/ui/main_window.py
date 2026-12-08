@@ -339,6 +339,11 @@ class MainWindow(QMainWindow):
 
     def show_page(self, key: str) -> None:
         index = self.PAGE_KEYS.index(key) if key in self.PAGE_KEYS else 0
+        # Wer die Einstellungen verlaesst, hat fertig getippt: offene Textfelder
+        # jetzt uebernehmen (der Fuss verspricht „automatisch gespeichert").
+        einstellungen = self.PAGE_KEYS.index("settings")
+        if self._stack.currentIndex() == einstellungen and index != einstellungen:
+            self.settings_panel.commit()
         self._stack.setCurrentIndex(index)
         self._nav_buttons[self.PAGE_KEYS[index]].setChecked(True)
         if key == "home":

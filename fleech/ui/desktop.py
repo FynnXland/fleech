@@ -1004,77 +1004,11 @@ def _qt_sprache(sprache: str) -> None:
 
 
 def _apply_dark_theme(app) -> None:
-    """Durchgehender Dark Mode (Fusion + Brand-Palette) — gilt fuer alle Fenster
-    inkl. der Standard-Widgets im Settings-Panel."""
-    from PySide6.QtGui import QColor, QFont, QPalette
+    """Grundstil anwenden — seit 6.6.3 in `grundstil.py` (Farben aus theme.py,
+    Tastatur-Fokusring). Der Name bleibt fuer docs/media/make_media.py."""
+    from .grundstil import wende_an
 
-    app.setStyle("Fusion")
-    app.setFont(QFont("Segoe UI", 9))
-    pal = QPalette()
-    bg, card, text, muted = "#16181C", "#22262E", "#E8E8EC", "#8A8A92"
-    pal.setColor(QPalette.Window, QColor(bg))
-    pal.setColor(QPalette.WindowText, QColor(text))
-    pal.setColor(QPalette.Base, QColor(card))
-    pal.setColor(QPalette.AlternateBase, QColor("#1A1D22"))
-    pal.setColor(QPalette.Text, QColor(text))
-    pal.setColor(QPalette.PlaceholderText, QColor(muted))
-    pal.setColor(QPalette.Button, QColor(card))
-    pal.setColor(QPalette.ButtonText, QColor(text))
-    pal.setColor(QPalette.ToolTipBase, QColor(card))
-    pal.setColor(QPalette.ToolTipText, QColor(text))
-    pal.setColor(QPalette.Highlight, QColor("#35C0D8"))
-    pal.setColor(QPalette.HighlightedText, QColor(bg))
-    pal.setColor(QPalette.Link, QColor("#35C0D8"))
-    for role in (QPalette.WindowText, QPalette.Text, QPalette.ButtonText):
-        pal.setColor(QPalette.Disabled, role, QColor("#5A5C64"))
-    app.setPalette(pal)
-    from .chevron import apply_chevrons
-
-    app.setStyleSheet(apply_chevrons(_GLOBAL_QSS))
-
-
-# Global gestylte Standard-Widgets: schlanke Scrollbars (ohne Pfeil-Buttons) und
-# dunkle Spinbox-Schaltflaechen mit gemalten Dreieck-Pfeilen — gilt fuer ALLE Fenster
-# (Home/Insights-Scroll UND Settings), damit das Dark-Design durchgaengig ist.
-_GLOBAL_QSS = """
-QScrollBar:vertical { background: transparent; width: 12px; margin: 2px 2px 2px 0; }
-QScrollBar::handle:vertical {
-    background: rgba(255,255,255,0.13); border-radius: 4px; min-height: 34px;
-}
-QScrollBar::handle:vertical:hover { background: rgba(255,255,255,0.28); }
-QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; width: 0; }
-QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }
-QScrollBar:horizontal { background: transparent; height: 12px; margin: 0 2px 2px 2px; }
-QScrollBar::handle:horizontal {
-    background: rgba(255,255,255,0.13); border-radius: 4px; min-width: 34px;
-}
-QScrollBar::handle:horizontal:hover { background: rgba(255,255,255,0.28); }
-QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; height: 0; }
-QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { background: transparent; }
-QAbstractSpinBox {
-    background: #22262E; color: #E8E8EC; border: 1px solid #2E3742;
-    border-radius: 6px; padding: 3px 6px;
-}
-QAbstractSpinBox:focus { border-color: #219FB8; }
-QAbstractSpinBox::up-button {
-    subcontrol-origin: border; subcontrol-position: top right; width: 20px;
-    border: none; border-left: 1px solid #2E3742; border-top-right-radius: 6px;
-}
-QAbstractSpinBox::down-button {
-    subcontrol-origin: border; subcontrol-position: bottom right; width: 20px;
-    border: none; border-left: 1px solid #2E3742; border-bottom-right-radius: 6px;
-}
-QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover { background: #243A40; }
-QAbstractSpinBox::up-button:pressed, QAbstractSpinBox::down-button:pressed { background: #1A1D22; }
-QAbstractSpinBox::up-arrow { width: 9px; height: 9px; image: url(__CHEV_UP__); }
-QAbstractSpinBox::up-arrow:hover { image: url(__CHEV_UP_HL__); }
-QAbstractSpinBox::down-arrow { width: 9px; height: 9px; image: url(__CHEV_DOWN__); }
-QAbstractSpinBox::down-arrow:hover { image: url(__CHEV_DOWN_HL__); }
-QToolTip {
-    background: #1F232B; color: #E8E8EC; border: 1px solid #2E3742;
-    border-radius: 6px; padding: 6px 8px; font-size: 9pt;
-}
-"""
+    wende_an(app)
 
 
 def run_desktop() -> int:

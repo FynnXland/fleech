@@ -11,6 +11,34 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 6.6.3 — 2026-12-08 · nicht einzeln veröffentlicht
+
+**Ein gelöschtes Profil lässt sich zurückholen.** Bisher war ein Profil samt seinen
+App-Zuordnungen mit einem Klick auf *Löschen* endgültig weg. Jetzt erscheint darunter
+*„Name“ gelöscht* mit *Rückgängig* (oder Strg+Z), und das Profil kehrt an seine alte
+Stelle zurück, mit allen Apps, Farbe und Einstellungen.
+
+**Die Einstellungen sagen ehrlich, ob gespeichert wurde.** Der Knopf *Speichern* ist
+weg: Jede Änderung wird sofort gespeichert, Textfelder spätestens, wenn du die
+Einstellungen verlässt. Bisher zeigte der Knopf *Gespeichert ✓* auch dann, wenn die
+Datei gar nicht geschrieben werden konnte. Scheitert das Speichern, steht jetzt unten
+der Grund, etwa eine gesperrte Datei oder ein volles Laufwerk, und *Erneut versuchen*.
+
+**Bedienen mit der Tastatur.** Wer mit Tab durch Fleech geht, sieht jetzt einen
+türkisen Rahmen um das gewählte Element. Mit der Maus erscheint er nicht. Die
+*?*-Erklärungen sind per Tab erreichbar und öffnen sich mit Leertaste oder Enter, und
+Bildschirmleser lesen zu jedem Feld in den Einstellungen dessen Bezeichnung vor.
+
+**Besser lesbar.** Rahmen von Eingabefeldern, Auswahllisten und Kästchen sind
+deutlicher, und grauer Hinweistext hebt sich stärker vom Hintergrund ab. Der Schalter
+oben auf der Profilseite heißt jetzt sichtbar *Profile verwenden*.
+
+**Kleinigkeiten.** Kopierst du einen Text aus dem Verlauf, bestätigt Fleech das am
+Mauszeiger. Unter KI sagt *Verbindung testen* bei lokalem Ollama jetzt „Ollama
+antwortet nicht“ bzw. „Modell nicht installiert“ statt „Internet prüfen“. *Verbindung
+testen* und *Liste laden* lassen sich nicht mehr doppelt auslösen, solange die Antwort
+aussteht.
+
 ## 6.6.2 — 2026-11-20 · nicht einzeln veröffentlicht
 
 **Ein eingesteckter Controller nimmt dir nicht mehr das Mikrofon weg.** Kam während

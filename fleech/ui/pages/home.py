@@ -395,10 +395,21 @@ class HomePage(QWidget):
     def _kopiere(self, text: str) -> None:
         if not text:
             return
+        from PySide6.QtGui import QCursor
+        from PySide6.QtWidgets import QToolTip
+
         from ...clipboard import copy_text   # privat: nicht im Win+V-Verlauf
 
-        copy_text(text)
+        # Quittung am Mauszeiger (bis 6.6.2 still): Nach einem Klick ins
+        # Kontextmenue sah man sonst nicht, ob etwas in der Zwischenablage liegt.
+        try:
+            copy_text(text)
+        except Exception:
+            log.warning("Kopieren in die Zwischenablage fehlgeschlagen.", exc_info=True)
+            QToolTip.showText(QCursor.pos(), tr("Kopieren fehlgeschlagen."), self)
+            return
         log.info("In die Zwischenablage kopiert (%d Zeichen).", len(text))
+        QToolTip.showText(QCursor.pos(), tr("Kopiert ✓"), self)
 
     def _reprocess(self, entry: dict, fmt: str, name: str) -> None:
         """Rohtranskript neu bereinigen lassen. Das Ergebnis geht in die

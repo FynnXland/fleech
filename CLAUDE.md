@@ -80,7 +80,8 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
 - `fleech/formula.py`, `document.py` — Formeln (gesprochene Mathematik → LaTeX), Diktat-Puffer.
 - `fleech/profiles.py` — App-Profile: Regeln (Prozess + Titel), Farben, Schnellwechsel.
 - `fleech/usersettings.py` — `%APPDATA%\Fleech\settings.json` (Dataclasses, additive Migration).
-  Importiert `profiles`, **nie umgekehrt**. `save()` läuft unter einem Modul-Lock mit
+  Importiert `profiles`, **nie umgekehrt**. `save()` (Schreiben seit 6.6.3 in
+  `fleech/einstellungsdatei.py`, gibt `bool` zurück) läuft unter einem Modul-Lock mit
   eindeutiger Nebendatei; `load()` heilt eine gültige, aber zurückgesetzte Datei aus
   der `.bak` (Erkennung in `fleech/settingsheilung.py`, kennt weder Pfade noch Schreiben).
 - `fleech/tresor/` — **alle persönlichen Daten liegen seit 6.3.0 nur verschlüsselt auf der
@@ -106,6 +107,11 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   `overlay_qt.py` (das Pillen-Fenster: Aufbau, Hintergrund, Qt-Ereignisse),
   `state.py` (StateBus-Signale), `theme.py`, `widgets.py`, `dialogs.py`,
   `titlebar.py`, `chevron.py`, `focusrestore.py`, `windowsfocus.py`, `notifications.py`.
+  `grundstil.py` (Fusion, Palette und globales QSS der ganzen App — jede Farbe aus `theme.py`),
+  `fokusring.py` (sichtbarer Tastaturfokus: eigener Ring nur bei Tab, nie bei Klick; Qts
+  QSS-`outline` verdeckt den Text). **Rahmen von Eingabefeldern = `BORDER_CONTROL`** (3:1),
+  `BORDER_HAIRLINE` nur für Knöpfe, Karten und Nur-Lese-Anzeigen (`tests/test_theme_kontrast.py`).
+  Löschen = sofort + `widgets.RueckgaengigLeiste`, keine Rückfrage, wenn es umkehrbar ist.
 - `fleech/ui/pages/` — die vier Seiten des Hauptfensters (home, insights, apps, profiles);
   dazu `verlauffilter` (Suche/Zeitraum/Export der Home-Timeline), `jetztzeile`
   („Wenn du jetzt diktierst …" auf der Apps-Seite, ohne Qt prüfbar), `titelvorschlag`
@@ -125,6 +131,9 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   (`mehr.py`). Die alten Seitenmodule (`aufnahme`, `ki`, `ausgabe`, `overlay`, `sounds`, `audiofokus`,
   `benachrichtigungen`, `advanced`) sind Bausteine mit `zeilen(panel, form, mehr)`. Neue Einstellung =
   im Zweifel unter „Mehr Optionen“ (`tests/test_ui_settings_mehr.py` deckelt die sichtbaren Zeilen).
+  Ein Speichermodell (6.6.3): Jede Änderung speichert sofort, kein Speichern-Knopf; `fusszeile.py`
+  meldet nur echte Fehlschläge (`UserSettings.save()` gibt `bool` zurück, Grund in
+  `letzter_speicherfehler()`). Feldnamen für Bildschirmleser setzt `widgets.benenne_felder`.
 - `fleech/ui/desktopapp/` — die Teilgebiete von `DesktopApp` als **Mixins**: `profil`,
   `freihand`, `anstupsen` (Stille-Wache des Nudge-Modus), `keinton` (Wache: Mikrofon
   liefert nichts), `modelle`, `modellpruefung` (Wochen-Check auf neuere Modelle), `nachbereitung`,

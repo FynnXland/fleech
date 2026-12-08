@@ -23,8 +23,8 @@ from PySide6.QtWidgets import (
 
 from ..i18n import dezimal, tr
 from .theme import (
-    _STREAK_SHADES, ACCENT, ACCENT_DIM, BORDER_CARD, BORDER_HAIRLINE, CARD,
-    MUTED, NAV_ACTIVE_BG, TEXT, TRACK,
+    _STREAK_SHADES, ACCENT, ACCENT_DIM, BORDER_CARD, BORDER_CONTROL,
+    CARD, MUTED, NAV_ACTIVE_BG, TEXT, TRACK, style_button,
 )
 
 
@@ -42,46 +42,101 @@ def _x_icon(color: str) -> QIcon:
 
 
 class HelpBadge(QLabel):
-    """Kleines „?" neben einer Bezeichnung. Die Erklaerung erscheint beim Hover als
-    Tooltip UNTERHALB des Badges (stabil: verschwindet nicht, solange die Maus auf dem
-    Badge bleibt). Bewusst KEIN setToolTip: der Qt-Standardpfad zeigt den Tooltip an
-    der Maus und ueberdeckt das Element — hier positionieren enter/leaveEvent selbst.
+    """„?" neben einer Bezeichnung. Die Erklaerung erscheint als Tooltip UNTERHALB
+    des Badges — beim Ueberfahren mit der Maus, beim Klick und, wenn man per Tab
+    hinkommt, sofort mit dem Fokus (Leertaste/Enter blendet sie ein und aus).
+    Bewusst KEIN setToolTip: der Qt-Standardpfad zeigt den Tooltip an der Maus und
+    ueberdeckt das Element — hier positioniert `_zeige` selbst.
+
+    Bis 6.6.2 war das Badge 15 × 15 px gross, nur per Maus erreichbar und damit der
+    einzige Erklaerweg, den Tastaturnutzer nie zu sehen bekamen. Jetzt ist die
+    Trefferflaeche 24 × 24 (WCAG 2.5.8); sichtbar bleibt eine 16-px-Kachel, der Rest
+    ist `margin` und faengt nur Klicks.
     """
+
+    GROESSE = 24        # Trefferflaeche
+    _RAND = 4           # (24 - 16) / 2 — die sichtbare Kachel ist 16 px
 
     def __init__(self, tip: str = ""):
         super().__init__("?")
         self._tip = ""
+        self._plain = ""
         self.set_tip(tip)
-        self.setFixedSize(15, 15)
+        self.setFixedSize(self.GROESSE, self.GROESSE)
         self.setAlignment(Qt.AlignCenter)
         self.setCursor(Qt.PointingHandCursor)  # kein „?"-Mauszeiger — der stoert
-        # Design-System: TRACK-Kachel (5px Radius), Hover kippt auf NAV_ACTIVE_BG + Akzent.
+        self.setFocusPolicy(Qt.TabFocus)
+        self.setAccessibleName(tr("Hilfe"))
+        # Design-System: TRACK-Kachel (5px Radius), Hover/Fokus kippt auf
+        # NAV_ACTIVE_BG + Akzent.
         self.setStyleSheet(
             f"QLabel {{ background: {TRACK}; color: {MUTED}; border: none;"
-            f"  border-radius: 5px; font-size: 7.5pt; font-weight: 600; }}"
-            f"QLabel:hover {{ background: {NAV_ACTIVE_BG}; color: {ACCENT}; }}"
+            f"  margin: {self._RAND}px; border-radius: 5px; font-size: 7.5pt;"
+            f"  font-weight: 600; }}"
+            f"QLabel:hover, QLabel:focus {{ background: {NAV_ACTIVE_BG};"
+            f"  color: {ACCENT}; }}"
         )
 
     def set_tip(self, tip: str) -> None:
         # <qt> aktiviert Rich-Text → der Tooltip bricht um statt einzeilig auszuufern.
         self._tip = f"<qt>{tip}</qt>" if tip else ""
+        self.setAccessibleDescription(tip or "")
 
-    def enterEvent(self, event) -> None:
-        super().enterEvent(event)
-        if self._tip:
-            from PySide6.QtCore import QPoint
-            from PySide6.QtWidgets import QToolTip
+    def tip(self) -> str:
+        return self._tip
 
-            # Unterhalb des Badges (= unterhalb des Mauszeigers) zeigen; das rect haelt
-            # ihn stabil offen, solange der Cursor auf dem Badge bleibt.
-            below = self.mapToGlobal(QPoint(-6, self.height() + 8))
-            QToolTip.showText(below, self._tip, self, self.rect(), 30000)
+    def _zeige(self) -> None:
+        if not self._tip:
+            return
+        from PySide6.QtCore import QPoint
+        from PySide6.QtWidgets import QToolTip
 
-    def leaveEvent(self, event) -> None:
-        super().leaveEvent(event)
+        # Unterhalb der sichtbaren Kachel zeigen; das rect haelt ihn stabil offen,
+        # solange der Cursor auf dem Badge bleibt.
+        below = self.mapToGlobal(QPoint(self._RAND - 6, self.height() - self._RAND + 8))
+        QToolTip.showText(below, self._tip, self, self.rect(), 30000)
+
+    @staticmethod
+    def _verberge() -> None:
         from PySide6.QtWidgets import QToolTip
 
         QToolTip.hideText()
+
+    def enterEvent(self, event) -> None:
+        super().enterEvent(event)
+        self._zeige()
+
+    def leaveEvent(self, event) -> None:
+        super().leaveEvent(event)
+        if not self.hasFocus():
+            self._verberge()
+
+    def mousePressEvent(self, event) -> None:
+        super().mousePressEvent(event)
+        self._zeige()
+
+    def focusInEvent(self, event) -> None:
+        super().focusInEvent(event)
+        if event.reason() in (Qt.TabFocusReason, Qt.BacktabFocusReason):
+            self._zeige()
+
+    def focusOutEvent(self, event) -> None:
+        super().focusOutEvent(event)
+        self._verberge()
+
+    def keyPressEvent(self, event) -> None:
+        from PySide6.QtWidgets import QToolTip
+
+        if event.key() in (Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter):
+            if QToolTip.isVisible():
+                self._verberge()
+            else:
+                self._zeige()
+            return
+        if event.key() == Qt.Key_Escape and QToolTip.isVisible():
+            self._verberge()
+            return
+        super().keyPressEvent(event)
 
 
 class _ElidedLabel(QLabel):
@@ -267,7 +322,9 @@ def _link_button(text: str) -> QPushButton:
     btn = QPushButton(text)
     btn.setCursor(Qt.PointingHandCursor)
     btn.setFlat(True)
-    btn.setFocusPolicy(Qt.NoFocus)
+    # TabFocus statt NoFocus (6.6.3): per Tastatur erreichbar, ein Mausklick holt
+    # den Fokus aber nicht weg — der Fokusring zeigt sich nur beim Tabben.
+    btn.setFocusPolicy(Qt.TabFocus)
     btn.setStyleSheet(
         f"QPushButton {{ color: {ACCENT_DIM}; background: transparent; border: none;"
         f"  font-size: 8.5pt; padding: 0; }}"
@@ -378,7 +435,7 @@ def _suchfeld(platzhalter: str):
     feld.setClearButtonEnabled(True)
     feld.setStyleSheet(
         f"QLineEdit {{ background: {CARD}; color: {TEXT};"
-        f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: 8px;"
+        f"  border: 1px solid {BORDER_CONTROL}; border-radius: 8px;"
         f"  padding: 5px 9px; font-size: 9pt; }}"
         f"QLineEdit:focus {{ border-color: {ACCENT}; }}")
     return feld
@@ -430,3 +487,125 @@ def _diktierzeit_text(stats) -> str:
         return tr("{gesamt} gesprochen · Ø {schnitt} je Diktat",
                   gesamt=_dauer(gesamt), schnitt=_dauer(gesamt / anzahl))
     return tr("{gesamt} gesprochen", gesamt=_dauer(gesamt))
+
+
+# -- Barrierefreiheit: Formularfelder tragen ihre Bezeichnung -------------------------
+
+_FELDTYPEN = None
+
+
+def _feldtypen():
+    global _FELDTYPEN
+    if _FELDTYPEN is None:
+        from PySide6.QtWidgets import (
+            QAbstractSpinBox, QCheckBox, QComboBox, QLineEdit, QPlainTextEdit, QSlider,
+            QTextEdit,
+        )
+        _FELDTYPEN = (QAbstractSpinBox, QCheckBox, QComboBox, QLineEdit,
+                      QPlainTextEdit, QSlider, QTextEdit)
+    return _FELDTYPEN
+
+
+def _bezeichnung(label_widget) -> str:
+    """Text der Zeilenbezeichnung — ein QLabel oder ein Behaelter mit einem darin."""
+    if isinstance(label_widget, QLabel):
+        return label_widget.text().strip()
+    if label_widget is not None:
+        for kind in label_widget.findChildren(QLabel):
+            if not isinstance(kind, HelpBadge) and kind.text().strip():
+                return kind.text().strip()
+    return ""
+
+
+def benenne_felder(wurzel: QWidget) -> int:
+    """Jedem Eingabefeld eines Formulars den Text seiner Zeilenbezeichnung als
+    zugaenglichen Namen geben (Bildschirmleser, Windows-Sprachausgabe).
+
+    In Fleechs Formularen steht die Bezeichnung als eigenes Widget links, das Feld
+    rechts — fuer Qt sind das zwei unverbundene Dinge. Eine Checkbox wie
+    „Gedaechtnis" war fuer Hilfsprogramme deshalb namenlos (6.6.2: kein einziges
+    `setAccessibleName` im UI). Einmal nach dem Aufbau aufgerufen statt in jedem
+    Zeilenbauer: so kann keine neue Zeile es vergessen. Gibt die Zahl der benannten
+    Felder zurueck. Vorhandene Namen bleiben."""
+    from PySide6.QtWidgets import QAbstractButton, QFormLayout
+
+    typen = _feldtypen()
+    benannt = 0
+    for form in wurzel.findChildren(QFormLayout):
+        for zeile in range(form.rowCount()):
+            label_item = form.itemAt(zeile, QFormLayout.LabelRole)
+            feld_item = form.itemAt(zeile, QFormLayout.FieldRole)
+            if label_item is None or feld_item is None:
+                continue
+            text = _bezeichnung(label_item.widget())
+            if not text:
+                continue
+            ziele = _feld_widgets(feld_item, typen)
+            for ziel in ziele:
+                if not isinstance(ziel, typen) or ziel.accessibleName():
+                    continue
+                if isinstance(ziel, QAbstractButton) and ziel.text().strip():
+                    continue      # eine beschriftete Checkbox nennt sich selbst
+                ziel.setAccessibleName(text)
+                benannt += 1
+    return benannt
+
+
+def _feld_widgets(item, typen) -> list:
+    """Die Widgets im Feldteil einer Formularzeile — auch, wenn dort ein Layout
+    steht (Auswahl + Knopf nebeneinander) statt eines einzelnen Widgets."""
+    feld = item.widget()
+    if feld is not None:
+        return [feld] if isinstance(feld, typen) else feld.findChildren(QWidget)
+    lay = item.layout()
+    if lay is None:
+        return []
+    gefunden = []
+    for i in range(lay.count()):
+        gefunden.extend(_feld_widgets(lay.itemAt(i), typen))
+    return gefunden
+
+
+# -- Rueckgaengig statt Rueckfrage ---------------------------------------------------
+
+class RueckgaengigLeiste(QFrame):
+    """„‚X' gelöscht · Rückgängig" — die Leiste nach einer umkehrbaren Loeschung.
+
+    Muster (Premium-UX RF-4/RF-5): Umkehrbares wird sofort ausgefuehrt und bietet
+    Rueckgaengig an, statt vorher zu fragen. Die Leiste verschwindet NICHT nach ein
+    paar Sekunden — ein Rueckgaengig, das sich selbst wegraeumt, ist eine Falle. Sie
+    bleibt, bis die Seite verlassen oder etwas anderes geaendert wird; das
+    entscheidet die Seite und ruft dann `verwerfen()`.
+
+    `zurueckholen`: Callable ohne Argumente — sollte eine gebundene Methode sein,
+    nie ein Lambda, das die Seite faengt (Referenzzyklus-Falle, CLAUDE.md)."""
+
+    def __init__(self, zurueckholen, parent=None):
+        super().__init__(parent)
+        self.setObjectName("rueckgaengig")
+        self.setStyleSheet(
+            f"QFrame#rueckgaengig {{ background: {NAV_ACTIVE_BG}; border: none;"
+            f"  border-radius: 8px; }}")
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(12, 6, 6, 6)
+        lay.setSpacing(10)
+        self._text = QLabel("")
+        self._text.setWordWrap(True)
+        self._text.setStyleSheet(f"color: {TEXT}; font-size: 9pt; background: transparent;")
+        self._knopf = style_button(QPushButton(tr("Rückgängig")))
+        self._knopf.setToolTip(tr("Strg+Z"))
+        self._knopf.clicked.connect(zurueckholen)
+        lay.addWidget(self._text, 1)
+        lay.addWidget(self._knopf)
+        self.hide()
+
+    def zeige(self, text: str) -> None:
+        self._text.setText(text)
+        self.show()
+
+    def verwerfen(self) -> None:
+        self.hide()
+        self._text.setText("")
+
+    def offen(self) -> bool:
+        return not self.isHidden()

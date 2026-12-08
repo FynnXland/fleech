@@ -16,7 +16,7 @@ import logging
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFormLayout, QFrame,
-    QHBoxLayout, QLabel, QLineEdit, QListWidget, QPlainTextEdit, QPushButton,
+    QHBoxLayout, QLabel, QLineEdit, QListWidget, QPlainTextEdit,
     QScrollArea, QSlider, QStackedWidget, QVBoxLayout, QWidget,
 )
 
@@ -24,11 +24,11 @@ from ..i18n import N_, tr
 from ..usersettings import UserSettings
 from . import autostart
 from .theme import (
-    ACCENT, ACCENT_DIM, BORDER_HAIRLINE, CARD, MUTED, NAV_ACTIVE_BG, ROW_HOVER,
-    SIDEBAR, TEXT, TRACK, button_qss, style_button,
+    ACCENT, ACCENT_DIM, BORDER_CONTROL, BORDER_HAIRLINE, CARD, MUTED, NAV_ACTIVE_BG, ROW_HOVER,
+    SIDEBAR, TEXT, TRACK, button_qss,
 )
 from .settings.wortprobe import WortprobeMixin
-from .widgets import HelpBadge
+from .widgets import HelpBadge, benenne_felder
 from ..protokolltext import inhalt
 
 
@@ -49,7 +49,7 @@ QScrollArea {{ background: transparent; border: none; }}
 QScrollArea > QWidget > QWidget {{ background: transparent; }}
 QLineEdit, QComboBox, QPlainTextEdit {{
     background: {CARD}; color: {TEXT};
-    border: 1px solid {BORDER_HAIRLINE}; border-radius: 8px; padding: 5px 10px;
+    border: 1px solid {BORDER_CONTROL}; border-radius: 8px; padding: 5px 10px;
 }}
 QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus {{ border-color: {ACCENT_DIM}; }}
 QComboBox:hover {{ background: {ROW_HOVER}; }}
@@ -69,9 +69,9 @@ QComboBox QAbstractItemView::item {{
 QCheckBox {{ color: {TEXT}; spacing: 8px; }}
 QCheckBox::indicator {{
     width: 15px; height: 15px; border-radius: 4px;
-    border: 1.5px solid {TRACK}; background: transparent;
+    border: 1.5px solid {BORDER_CONTROL}; background: transparent;
 }}
-QCheckBox::indicator:hover {{ border-color: {MUTED}; }}
+QCheckBox::indicator:hover {{ border-color: {TEXT}; }}
 QCheckBox::indicator:checked {{
     background: {ACCENT}; border-color: {ACCENT}; image: url(__CHEV_CHECK__);
 }}
@@ -146,32 +146,20 @@ class SettingsPanel(WortprobeMixin, QWidget):
         outer.addLayout(content, 1)
         self._nav.currentRowChanged.connect(self._pages.setCurrentIndex)
 
-        # Footer: Speichern-Button + kurzes Bestaetigungs-Feedback. Einstellungen
-        # greifen zwar sofort (jede Aenderung wird direkt persistiert) — der Button
-        # gibt explizit Gewissheit und committet offene Textfelder verbindlich.
-        # Design-System: Hairline-Trenner darueber, Speichern als Primary-Button.
+        # Fuss: EIN Speichermodell (alles sofort) und eine Meldung nur dann, wenn
+        # das Speichern scheitert — siehe settings/fusszeile.py. Bis 6.6.2 stand
+        # hier ein Speichern-Knopf, der immer „Gespeichert ✓" zeigte.
         divider = QFrame()
         divider.setFixedHeight(1)
         divider.setStyleSheet(f"background: {BORDER_HAIRLINE}; border: none;")
         outer.addWidget(divider)
-        footer = QHBoxLayout()
-        footer.setContentsMargins(8, 2, 4, 0)
-        hint = QLabel(tr("Änderungen werden sofort übernommen · „?“ erklärt die Einstellung."))
-        hint.setStyleSheet(f"color: {MUTED}; font-size: 8pt;")
-        self._save_status = QLabel("")
-        self._save_status.setStyleSheet(f"color: {ACCENT}; font-size: 9pt; font-weight: 600;")
-        save_btn = style_button(QPushButton(tr("Speichern")), "primary")
-        save_btn.clicked.connect(self._save_now)
-        footer.addWidget(hint)
-        footer.addStretch(1)
-        footer.addWidget(self._save_status)
-        footer.addWidget(save_btn)
-        outer.addLayout(footer)
-        self._save_timer = QTimer(self)
-        self._save_timer.setSingleShot(True)
-        self._save_timer.timeout.connect(lambda: self._save_status.setText(""))
+        from .settings.fusszeile import Fusszeile
+
+        self._fuss = Fusszeile(self._save_now)
+        outer.addWidget(self._fuss)
 
         self._build_pages()
+        benenne_felder(self)
         self._nav.setCurrentRow(0)
         self._loading = False
 
@@ -372,7 +360,7 @@ class SettingsPanel(WortprobeMixin, QWidget):
     def _changed(self, section: str) -> None:
         if self._loading:
             return
-        self.settings.save()
+        self._speichern_und_melden()
         if section == "dictionary":
             self._refresh_priming_hint()
         self._on_changed(section)
@@ -430,10 +418,7 @@ class SettingsPanel(WortprobeMixin, QWidget):
         # Autostart idempotent nachziehen (falls ein Toggle verschluckt wurde).
         if autostart.is_autostart_enabled() != self.settings.general.autostart:
             self._apply_autostart(self.settings.general.autostart)
-        self.settings.save()
-        self._save_status.setText(tr("Gespeichert ✓"))
-        self._save_status.show()
-        self._save_timer.start(2500)
+        self._speichern_und_melden()
 
     def _combo(self, form, label, values, current, section, setter,
                help_map=None, hint_text=""):
@@ -509,7 +494,7 @@ class SettingsPanel(WortprobeMixin, QWidget):
         box.setValue(float(current or lo))
         box.setStyleSheet(apply_chevrons(
             f"QDoubleSpinBox {{ background: {CARD}; color: {TEXT};"
-            f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: 8px;"
+            f"  border: 1px solid {BORDER_CONTROL}; border-radius: 8px;"
             f"  padding: 5px 8px; font-size: 9.5pt; }}"
             f"QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {{"
             f"  width: 16px; border: none; background: transparent; }}"
@@ -648,3 +633,11 @@ class SettingsPanel(WortprobeMixin, QWidget):
         else:
             self._update_status.setText(tr("Fehlgeschlagen: {meldung}",
                                            meldung=result.get("message", "")[:60]))
+
+    def _speichern_und_melden(self) -> None:
+        """Speichern und das ECHTE Ergebnis in den Fuss tragen. `is False` statt
+        `not`: Ein Ersatz-`save()` ohne Rueckgabe (Tests) gilt als gelungen."""
+        from ..usersettings import letzter_speicherfehler
+
+        gescheitert = self.settings.save() is False
+        self._fuss.melde(not gescheitert, letzter_speicherfehler() if gescheitert else None)

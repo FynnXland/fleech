@@ -167,7 +167,6 @@
   "Wie Einstellungen (KI & Text)": "Same as Settings (AI & Text)",
   "Minimal (kein LLM-Eingriff)": "Minimal (no language model edits)",
   "Strong (starke Glättung)": "Strong (heavy smoothing)",
-  "App-Profile global aktivieren/deaktivieren": "Turn app profiles on/off globally",
   "Ein Profil bestimmt, was aus dem Diktat wird. Welche App welches Profil bekommt, steht auf der Seite „Apps“ — hier gilt „Alle“ als Standard.": "A profile decides what becomes of the dictation. Which app gets which profile is set on the “Apps” page — here, “All” is the default.",
   "Jetzt aktiv": "Active now",
   "Gilt fuer alle folgenden Diktate, bis du es aenderst — auch nach einem Neustart. „App-Standard“ heißt: es gilt, was auf der Seite „Apps“ für die jeweilige Anwendung hinterlegt ist.": "Applies to all following dictations until you change it — even after a restart. “App default” means: whatever is set for the app on the “Apps” page applies.",
@@ -219,5 +218,8 @@
   "Kein Prompt (Formeln laufen ohne Modell)": "No prompt (formulas run without a model)",
   "Prompt bearbeiten  ·  eigene Fassung": "Edit prompt  ·  your own version",
   "Profil {n}": "Profile {n}",
-  "„{titel}“": "“{titel}”"
+  "„{titel}“": "“{titel}”",
+  "Profile verwenden": "Use profiles",
+  "„{name}“ gelöscht.": "“{name}” deleted.",
+  "Kopieren fehlgeschlagen.": "Copying failed."
 }
