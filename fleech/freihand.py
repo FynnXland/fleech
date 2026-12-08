@@ -896,11 +896,14 @@ class FreihandStream:
         return True
 
     def _oeffne(self, sd, geraet):
-        return sd.InputStream(
+        from .audiodevices import merke
+
+        # Angemeldet, damit niemand PortAudio neu einliest, solange Freihand lauscht.
+        return merke(sd.InputStream(
             samplerate=self.samplerate, channels=1, dtype="float32",
             device=geraet, blocksize=int(self.BLOCK_S * self.samplerate),
             callback=self._callback,
-        )
+        ))
 
     def stop(self) -> None:
         strom, self._stream = self._stream, None

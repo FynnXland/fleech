@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-APP_VERSION = "6.6.1"  # 6.6.1: Vollbild entlädt die KI nur bei Spielen
+APP_VERSION = "6.6.2"  # 6.6.2: Mikrofon bleibt richtig, wenn ein Gerät dazukommt
 
 
 def _read_build() -> str:

@@ -61,6 +61,10 @@ def list_input_devices() -> list[str]:
     try:
         import sounddevice as sd
 
+        from .audiodevices import aktuell_halten
+
+        # Ein eben eingestecktes Mikrofon soll in der Auswahl stehen, ohne Neustart.
+        aktuell_halten(sd)
         names = []
         for dev in sd.query_devices():
             if dev["max_input_channels"] > 0 and dev["name"] not in names:
@@ -134,6 +138,11 @@ def resolve_input_device(device, on_fallback=None):
             return resolved
     import sounddevice as sd
 
+    from .audiodevices import aktuell_halten
+
+    # Nach einem neu angemeldeten Geraet (Controller, Headset) zeigten die alten
+    # Indizes auf andere Mikrofone. Erst nachziehen, dann den Namen suchen.
+    aktuell_halten(sd)
     matches = [
         (idx, d) for idx, d in enumerate(sd.query_devices())
         if d["max_input_channels"] > 0 and d["name"] == device
@@ -260,30 +269,35 @@ class Recorder:
             self._rohpegel.clear()  # der Pegelverlauf gilt je Aufnahme
         self._status_zaehler = 0
         self._paused = False        # eine neue Aufnahme beginnt nie pausiert
-        device = resolve_input_device(self.device, self.on_device_fallback)
-        try:
-            self._stream = self._open_stream(sd, device, self.samplerate)
-            self._capture_rate = self.samplerate
-        except sd.PortAudioError:
-            # Wunschrate nicht unterstuetzt → native Geraeterate nehmen und spaeter
-            # zurueckrechnen (die Pipeline bekommt weiterhin self.samplerate-Audio).
-            native = int(sd.query_devices(device, "input")["default_samplerate"])
-            log.info(
-                "Mikrofon kann %d Hz nicht — Aufnahme mit %d Hz + Resampling.",
-                self.samplerate, native,
-            )
-            self._stream = self._open_stream(sd, device, native)
-            self._capture_rate = native
+        from .audiodevices import sperre
+
+        with sperre():   # kein Neueinlesen zwischen Aufloesen und Oeffnen
+            device = resolve_input_device(self.device, self.on_device_fallback)
+            try:
+                self._stream = self._open_stream(sd, device, self.samplerate)
+                self._capture_rate = self.samplerate
+            except sd.PortAudioError:
+                # Wunschrate nicht unterstuetzt → native Geraeterate nehmen und spaeter
+                # zurueckrechnen (die Pipeline bekommt weiterhin self.samplerate-Audio).
+                native = int(sd.query_devices(device, "input")["default_samplerate"])
+                log.info(
+                    "Mikrofon kann %d Hz nicht — Aufnahme mit %d Hz + Resampling.",
+                    self.samplerate, native,
+                )
+                self._stream = self._open_stream(sd, device, native)
+                self._capture_rate = native
         self._stream.start()
 
     def _open_stream(self, sd, device, samplerate: int):
-        return sd.InputStream(
+        from .audiodevices import merke
+
+        return merke(sd.InputStream(
             samplerate=samplerate,
             channels=1,
             dtype="float32",
             device=device,
             callback=self._callback,
-        )
+        ))
 
     def _to_target(self, audio: np.ndarray) -> np.ndarray:
         """Capture-Rate → Wunschrate (lineare Interpolation, fuer Sprache voellig ok)."""

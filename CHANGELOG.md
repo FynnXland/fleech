@@ -11,6 +11,17 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 6.6.2 — 2026-11-20 · nicht einzeln veröffentlicht
+
+**Ein eingesteckter Controller nimmt dir nicht mehr das Mikrofon weg.** Kam während
+Fleech lief ein neues Audiogerät dazu, etwa ein DualSense- oder DualShock-Controller
+per USB, ein Headset oder ein Webcam-Mikrofon, nahm Fleech über das falsche Gerät auf
+und verstand nichts mehr. Einstellungen und Statuszeile zeigten dabei weiter dein
+Mikrofon an, und es neu auszuwählen half nicht, erst ein Neustart von Fleech. Jetzt
+bemerkt Fleech neue oder abgezogene Geräte beim nächsten Diktat und nimmt wieder
+über das Mikrofon auf, das du gewählt hast. Neu eingesteckte Mikrofone stehen
+außerdem sofort in der Auswahl.
+
 ## 6.6.1 — 2026-11-17 · nicht einzeln veröffentlicht
 
 **Die lokale KI bleibt bei Videos und Alt+Tab geladen.** Fleech gibt den

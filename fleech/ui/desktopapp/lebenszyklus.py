@@ -131,9 +131,9 @@ class LebenszyklusMixin:
         ueber den StateBus (`_flash_status`) statt direkt an die Pille.
 
         Die geaenderte Statuszeile bleibt bis zum naechsten Geraetewechsel stehen.
-        Das ist richtig so: PortAudio haelt seine Geraeteliste seit dem Start fest,
-        ein wieder eingestecktes Mikrofon ist fuer Fleech in dieser Sitzung ohnehin
-        nicht vorhanden.
+        Seit 6.6.2 zieht `audiodevices.aktuell_halten` PortAudios Geraeteliste beim
+        naechsten Aufnahmestart nach. Ein wieder eingestecktes Mikrofon ist dann
+        wieder da, die Zeile wird mit der naechsten Mikrofon-Wahl frisch bewertet.
         """
         gewaehlt = self.settings.recording.microphone or tr("Systemstandard")
         benutzt = benutzt or tr("Systemstandard")

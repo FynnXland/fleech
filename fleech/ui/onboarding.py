@@ -399,6 +399,7 @@ class OnboardingDialog(QDialog):
             import sounddevice as sd
 
             from ..audio import resolve_input_device
+            from ..audiodevices import merke
 
             dialog = self
 
@@ -406,10 +407,10 @@ class OnboardingDialog(QDialog):
                 # Audio-Thread: nur den Wert ablegen, kein Qt von hier.
                 dialog._level = float(np.sqrt(np.mean(np.square(indata))))
 
-            self._level_stream = sd.InputStream(
+            self._level_stream = merke(sd.InputStream(
                 device=resolve_input_device(self.settings.recording.microphone),
                 channels=1, samplerate=16000, callback=_callback,
-            )
+            ))
             self._level_stream.start()
             self._level_hint.setText("")
             self._level_timer.start()

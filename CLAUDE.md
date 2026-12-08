@@ -74,6 +74,9 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   am Ende, hinter denen kein Ton liegt („Vielen Dank."-Halluzination).
 - `fleech/stt/lokal.py` — einzige Stelle, die ein `WhisperModel` baut: offline aus dem
   HF-Cache, fehlt es → `ModellFehlt` (kein stiller Download, keine Nachfrage beim Start).
+- `fleech/audiodevices.py` — PortAudios Geräteliste nachziehen, wenn Windows ein Mikrofon
+  an-/abmeldet (MME-Nummern rutschen sonst, 6.6.2). Neuer Eingabestrom = `merke()`; solange
+  einer offen ist, wird nicht neu eingelesen (Pa_Terminate ließe ihn dangling).
 - `fleech/formula.py`, `document.py` — Formeln (gesprochene Mathematik → LaTeX), Diktat-Puffer.
 - `fleech/profiles.py` — App-Profile: Regeln (Prozess + Titel), Farben, Schnellwechsel.
 - `fleech/usersettings.py` — `%APPDATA%\Fleech\settings.json` (Dataclasses, additive Migration).
