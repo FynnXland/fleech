@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-APP_VERSION = "6.6.3"  # 6.6.3: Rückgängig, ehrliches Speichern, Tastaturfokus
+APP_VERSION = "6.6.4"  # 6.6.4: Ein Löschmuster für alles Einzelne
 
 
 def _read_build() -> str:

@@ -11,6 +11,26 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 6.6.4 — 2026-12-08 · nicht einzeln veröffentlicht
+
+**Gelöschte Verlaufseinträge lassen sich zurückholen.** Ein Klick auf das × an einem
+Diktat im Verlauf löschte es bisher endgültig. Jetzt erscheint darüber *Eintrag
+gelöscht* mit *Rückgängig* (oder Strg+Z), und der Eintrag kommt vollständig zurück,
+samt Rohtext und KI-Austausch. Hast du mehrere gelöscht, holt ein Klick alle zurück.
+Wer die Seite verlässt, entscheidet sich endgültig.
+
+**Ausnahmen nach Fenstertitel entfernt ein ×.** Auf der Seite *Apps* entfernte bisher
+ein Doppelklick eine Ausnahme, ohne dass es irgendwo stand und ohne Rückweg. Jetzt hat
+jede Zeile ein sichtbares ×, und auch hier gibt es *Rückgängig*. Damit gilt überall
+dasselbe: Einzelnes wird sofort gelöscht und lässt sich zurückholen, nur *Verlauf
+löschen* fragt vorher nach.
+
+**Auch Profile und Apps melden, wenn das Speichern scheitert.** Wie in den
+Einstellungen steht dann unten der Grund mit *Erneut versuchen*.
+
+**Bildschirmleser** lesen jetzt auch auf Home, Profile und Apps sowie in der
+Einführung zu jedem Feld seine Bezeichnung vor, ebenso die Namen der Profilfarben.
+
 ## 6.6.3 — 2026-12-08 · nicht einzeln veröffentlicht
 
 **Ein gelöschtes Profil lässt sich zurückholen.** Bisher war ein Profil samt seinen

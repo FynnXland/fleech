@@ -129,6 +129,7 @@ class KiSeite(QWidget):
         spalte.setContentsMargins(26, 2, 0, 4)
         spalte.setSpacing(4)
         self._lokal_modell = auswahl()
+        self._lokal_modell.setAccessibleName(tr("Modell"))
         self._lokal_modell.currentIndexChanged.connect(self._lokales_modell_gewaehlt)
         spalte.addWidget(self._lokal_modell)
         self._lokal_notiz = notiz("")
@@ -142,6 +143,7 @@ class KiSeite(QWidget):
         spalte.setContentsMargins(26, 2, 0, 4)
         spalte.setSpacing(6)
         self._anbieter = auswahl()
+        self._anbieter.setAccessibleName(tr("Anbieter"))
         for eintrag in CLOUD:
             self._anbieter.addItem(tr(eintrag.name), eintrag.id)
         self._anbieter.currentIndexChanged.connect(self._anbieter_gewechselt)
@@ -149,6 +151,7 @@ class KiSeite(QWidget):
 
         reihe = QHBoxLayout()
         self._schluessel = QLineEdit()
+        self._schluessel.setAccessibleName(tr("API-Schlüssel"))
         self._schluessel.setEchoMode(QLineEdit.Password)
         self._schluessel.setPlaceholderText(tr("API-Schlüssel einfügen und Enter drücken"))
         self._schluessel.editingFinished.connect(self._schluessel_gesetzt)
@@ -162,12 +165,14 @@ class KiSeite(QWidget):
         spalte.addWidget(self._schluessel_status)
 
         self._adresse = QLineEdit(self.settings.ki.adresse)
+        self._adresse.setAccessibleName(tr("Server-Adresse"))
         self._adresse.setPlaceholderText(tr("Server-Adresse, z. B. {beispiel}",
                                              beispiel="http://127.0.0.1:1234/v1"))
         self._adresse.editingFinished.connect(self._lade_cloud)
         spalte.addWidget(self._adresse)
 
         self._cloud_modell = auswahl()
+        self._cloud_modell.setAccessibleName(tr("Modell"))
         self._cloud_modell.currentIndexChanged.connect(self._cloud_modell_gewaehlt)
         spalte.addWidget(self._cloud_modell)
         self._cloud_status = notiz("")

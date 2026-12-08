@@ -28,7 +28,7 @@ from ..theme import (
     ACCENT, AMBER, MUTED, NAV_ACTIVE_BG, PAGE_MARGINS, PAGE_SPACING, ROW_HOVER,
     SIDEBAR, TEXT, TRACK, page_title_qss,
 )
-from ..widgets import _ElidedLabel, _card, _x_icon, enable_card_hiding
+from ..widgets import RueckgaengigLeiste, _ElidedLabel, _card, _x_icon, enable_card_hiding
 
 log = logging.getLogger(__name__)
 
@@ -155,6 +155,17 @@ class HomePage(QWidget):
         self.filter.geaendert.connect(self.refresh)
         self.filter.export_gewuenscht.connect(self._export_treffer)
         links.addWidget(self.filter)
+        # Einzelne Eintraege loeschen sofort, aber umkehrbar (Premium-UX RF-4):
+        # Bis 6.6.3 war ein Eintrag mit einem Klick aufs × endgueltig weg. Alles
+        # seit dem Oeffnen der Leiste Geloeschte kommt mit einem Klick zurueck.
+        self._geloescht: list[dict] = []
+        self._rueckgaengig = RueckgaengigLeiste(self._loeschen_zurueck)
+        links.addWidget(self._rueckgaengig)
+        from PySide6.QtGui import QKeySequence, QShortcut
+
+        kuerzel = QShortcut(QKeySequence.Undo, self)
+        kuerzel.setContext(Qt.WidgetWithChildrenShortcut)
+        kuerzel.activated.connect(self._loeschen_zurueck)
         self._scroll = QScrollArea()
         self._scroll.setWidgetResizable(True)
         self._scroll.setFrameShape(QFrame.NoFrame)
@@ -485,7 +496,35 @@ class HomePage(QWidget):
         self._ki_dialog.activateWindow()
 
     def _delete_entry(self, entry_id: int) -> None:
-        self.store.delete(entry_id)
+        sicherung = self.store.entnehme(entry_id)
+        if sicherung is not None:
+            self._geloescht.append(sicherung)
+            n = len(self._geloescht)
+            self._rueckgaengig.zeige(tr("Eintrag gelöscht.") if n == 1
+                                     else tr("{n} Einträge gelöscht.", n=n))
         self.refresh()
         if self._on_change:
             self._on_change()  # Insights aktualisieren
+
+    def _loeschen_zurueck(self) -> None:
+        """Alles seit dem Oeffnen der Leiste Geloeschte zurueck, mit alter Nummer."""
+        if not self._geloescht:
+            return
+        for sicherung in reversed(self._geloescht):
+            self.store.lege_zurueck(sicherung)
+        self._rueckgaengig_verwerfen()
+        self.refresh()
+        if self._on_change:
+            self._on_change()
+
+    def _rueckgaengig_verwerfen(self) -> None:
+        # Die Sicherungen enthalten Diktattext — nicht laenger im Speicher halten
+        # als die Leiste sichtbar ist.
+        self._geloescht = []
+        self._rueckgaengig.verwerfen()
+
+    def hideEvent(self, event) -> None:
+        # Wer die Seite verlaesst, hat sich entschieden (auch: „Verlauf löschen"
+        # in den Einstellungen soll nichts Einzelnes zurueckholen koennen).
+        self._rueckgaengig_verwerfen()
+        super().hideEvent(event)

@@ -23,6 +23,17 @@ from ...i18n import tr
 from ..theme import DANGER_TEXT, MUTED, style_button
 
 
+def speichere_und_melde(settings, fuss: "Fusszeile") -> bool:
+    """`settings.save()` und das Ergebnis an `fuss` — fuer Seiten, die selbst
+    speichern. Tests ersetzen `save` gern durch etwas, das None liefert; das gilt
+    als gelungen, nur ein ausdrueckliches False ist ein Fehlschlag."""
+    from ...usersettings import letzter_speicherfehler
+
+    gescheitert = settings.save() is False
+    fuss.melde(not gescheitert, letzter_speicherfehler() if gescheitert else None)
+    return not gescheitert
+
+
 def fehlergrund(fehler: Exception | None) -> str:
     """Ein Satz, warum die Einstellungen nicht geschrieben wurden."""
     if isinstance(fehler, PermissionError):
@@ -36,9 +47,12 @@ class Fusszeile(QWidget):
     """Hinweiszeile + (nur im Fehlerfall) Grund und „Erneut versuchen".
 
     `erneut`: Callable ohne Argumente, das noch einmal speichert und das Ergebnis
-    selbst ueber `melde()` zurueckgibt."""
+    selbst ueber `melde()` zurueckgibt.
 
-    def __init__(self, erneut, parent=None):
+    `mit_hinweis=False` (Profil- und Apps-Seite, seit 6.6.4): keine ruhige
+    Hinweiszeile, das ganze Widget erscheint nur im Fehlerfall."""
+
+    def __init__(self, erneut, parent=None, mit_hinweis: bool = True):
         super().__init__(parent)
         lay = QHBoxLayout(self)
         lay.setContentsMargins(8, 2, 4, 0)
@@ -56,13 +70,20 @@ class Fusszeile(QWidget):
         lay.addWidget(self._erneut)
         self._fehler.hide()
         self._erneut.hide()
+        self._mit_hinweis = mit_hinweis
+        if not mit_hinweis:
+            self._hinweis.hide()
+            self.hide()
 
     def melde(self, gespeichert: bool, fehler: Exception | None = None) -> None:
         """Ergebnis eines Speichervorgangs zeigen. Erfolg = still (Fehler weg)."""
         if gespeichert:
             self._fehler.hide()
             self._erneut.hide()
-            self._hinweis.show()
+            if self._mit_hinweis:
+                self._hinweis.show()
+            else:
+                self.hide()
             return
         self._fehler.setText(tr(
             "Nicht gespeichert: {grund} Die Änderung gilt, bis Fleech beendet wird.",
@@ -70,6 +91,7 @@ class Fusszeile(QWidget):
         self._hinweis.hide()
         self._fehler.show()
         self._erneut.show()
+        self.show()
 
     def zeigt_fehler(self) -> bool:
         return not self._fehler.isHidden()

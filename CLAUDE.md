@@ -111,11 +111,14 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   `fokusring.py` (sichtbarer Tastaturfokus: eigener Ring nur bei Tab, nie bei Klick; Qts
   QSS-`outline` verdeckt den Text). **Rahmen von Eingabefeldern = `BORDER_CONTROL`** (3:1),
   `BORDER_HAIRLINE` nur für Knöpfe, Karten und Nur-Lese-Anzeigen (`tests/test_theme_kontrast.py`).
-  Löschen = sofort + `widgets.RueckgaengigLeiste`, keine Rückfrage, wenn es umkehrbar ist.
+  Löschen = sofort + `widgets.RueckgaengigLeiste`, keine Rückfrage, wenn es umkehrbar ist
+  (Profile, Verlauf via `HistoryStore.entnehme`/`lege_zurueck`, Titel-Ausnahmen); nur „alles
+  löschen“ fragt. Neue Felder ohne QFormLayout-Zeile bekommen `setAccessibleName`.
 - `fleech/ui/pages/` — die vier Seiten des Hauptfensters (home, insights, apps, profiles);
   dazu `verlauffilter` (Suche/Zeitraum/Export der Home-Timeline), `jetztzeile`
   („Wenn du jetzt diktierst …" auf der Apps-Seite, ohne Qt prüfbar), `titelvorschlag`
-  (Titel per Knopf übernehmen) und `appsvorschlaege` (Zuordnungs-Karte der Apps-Seite).
+  (Titel per Knopf übernehmen), `appsvorschlaege` (Zuordnungs-Karte der Apps-Seite) und
+  `titelregeln` (Titel-Ausnahmen: Zeile mit ×, Entfernen/Zurücklegen ohne Qt).
 - `fleech/varianten.py` — Schreibvarianten desselben Begriffs (Cloud-Code/Claude Code)
   für die Vorschlagskarte; `fleech/profilexport.py` — Profile als JSON sichern/einlesen;
   `fleech/settingsheilung.py`, `fleech/gruende.py` s. o.

@@ -111,7 +111,6 @@
   "Profil für diese Anwendung": "Profile for this app",
   "Schnellwechsel": "Quick switch",
   "Was der Profil-Hotkey in dieser Anwendung durchtippt — und beim Halten zur Auswahl stellt. Alles angehakt = keine Einschränkung.": "What the profile hotkey cycles through in this app — and offers to choose from when held. Everything checked = no restriction.",
-  "Ausnahmen nach Fenstertitel — derselbe Prozess trägt oft sehr verschiedene Kontexte (ein Editor mit Code, einer mit Notizen). Eine Ausnahme gewinnt gegen das Profil oben. Doppelklick entfernt sie.": "Exceptions by window title — the same process often carries very different contexts (one editor with code, one with notes). An exception wins over the profile above. Double-click removes it.",
   "Titel …": "Title …",
   "Hinzufügen": "Add",
   "{name} zuweisen": "Assign {name}",
@@ -221,5 +220,16 @@
   "„{titel}“": "“{titel}”",
   "Profile verwenden": "Use profiles",
   "„{name}“ gelöscht.": "“{name}” deleted.",
-  "Kopieren fehlgeschlagen.": "Copying failed."
+  "Kopieren fehlgeschlagen.": "Copying failed.",
+  "Ausnahmen nach Fenstertitel — derselbe Prozess trägt oft sehr verschiedene Kontexte (ein Editor mit Code, einer mit Notizen). Eine Ausnahme gewinnt gegen das Profil oben. Das × entfernt sie.": "Exceptions by window title — the same process often carries very different contexts (one editor with code, one with notes). An exception wins over the profile above. The × removes it.",
+  "Ausnahme „{titel}“ entfernt.": "Exception “{titel}” removed.",
+  "Ausnahmen nach Fenstertitel": "Exceptions by window title",
+  "Titel der neuen Ausnahme": "Title of the new exception",
+  "Profil der neuen Ausnahme": "Profile of the new exception",
+  "Eintrag gelöscht.": "Entry deleted.",
+  "{n} Einträge gelöscht.": "{n} entries deleted.",
+  "Profilname": "Profile name",
+  "Ausnahme entfernen": "Remove exception",
+  "Ausnahme „{titel}“ entfernen": "Remove exception “{titel}”",
+  "Anwendung": "Application"
 }

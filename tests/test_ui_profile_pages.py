@@ -365,7 +365,19 @@ def test_apps_page_assigns_profile_per_app(qapp, tmp_path, monkeypatch):
     page._regel_hinzufuegen()
     assert coding["apps"] == ["Code.exe :: Fleech"]
     zeile = next(page._regeln.item(i) for i in range(page._regeln.count()))
-    page._regel_entfernen(zeile)
+    # Item-Padding der Liste schnitt die Zeile ab und verdeckte das × (gerendert).
+    assert "padding: 0px" in page._regeln.styleSheet()
+    assert zeile.sizeHint().height() >= page._regeln.itemWidget(zeile).minimumHeight()
+    page._regeln.itemWidget(zeile).knopf.click()       # das × der Zeile (seit 6.6.4)
+    qapp.processEvents()
+    assert coding["apps"] == []
+    assert page._regel_rueckgaengig.offen()
+    page._regel_zurueck()
+    assert coding["apps"] == ["Code.exe :: Fleech"]
+    assert not page._regel_rueckgaengig.offen()
+    zeile = next(page._regeln.item(i) for i in range(page._regeln.count()))
+    page._regeln.itemWidget(zeile).knopf.click()
+    qapp.processEvents()
     assert coding["apps"] == []
 
     # Das Standardprofil („Alle") taucht als Ziel nicht auf — es IST der Fallback.

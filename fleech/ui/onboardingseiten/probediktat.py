@@ -41,6 +41,7 @@ def build(dialog) -> QWidget:
     dialog._probe_beispiel = beispiel
     lay.addWidget(beispiel)
     feld = QPlainTextEdit()
+    feld.setAccessibleName(tr("Probediktat"))
     feld.setPlaceholderText(tr("Hier hineinklicken, dann diktieren …"))
     feld.setFixedHeight(90)
     feld.setStyleSheet(

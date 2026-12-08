@@ -637,7 +637,6 @@ class SettingsPanel(WortprobeMixin, QWidget):
     def _speichern_und_melden(self) -> None:
         """Speichern und das ECHTE Ergebnis in den Fuss tragen. `is False` statt
         `not`: Ein Ersatz-`save()` ohne Rueckgabe (Tests) gilt als gelungen."""
-        from ..usersettings import letzter_speicherfehler
+        from .settings.fusszeile import speichere_und_melde
 
-        gescheitert = self.settings.save() is False
-        self._fuss.melde(not gescheitert, letzter_speicherfehler() if gescheitert else None)
+        speichere_und_melde(self.settings, self._fuss)

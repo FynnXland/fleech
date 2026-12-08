@@ -8,8 +8,9 @@ Prozessnamen faellt sonst nie auf, weil das Profil einfach stumm nie greift.
 from __future__ import annotations
 
 import logging
+from functools import partial
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
     QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QVBoxLayout,
     QWidget,
@@ -23,8 +24,10 @@ from ..theme import (
     ACCENT, ACCENT_DIM, BORDER_CONTROL, BORDER_HAIRLINE, CARD, MUTED, NAV_ACTIVE_BG, PAGE_MARGINS,
     PAGE_SPACING, ROW_HOVER, SIDEBAR, TEXT, TRACK, page_title_qss, style_button,
 )
-from ..widgets import _card, _no_hscroll, _passt, _suchfeld
+from ..settings.fusszeile import Fusszeile, speichere_und_melde
+from ..widgets import RueckgaengigLeiste, _card, _no_hscroll, _passt, _suchfeld
 from ...protokolltext import inhalt
+from .titelregeln import RegelZeile, entferne, lege_zurueck
 
 
 log = logging.getLogger(__name__)
@@ -168,16 +171,23 @@ class AppsPage(QWidget):
         regel_hinweis = QLabel(tr(
             "Ausnahmen nach Fenstertitel — derselbe Prozess trägt oft sehr "
             "verschiedene Kontexte (ein Editor mit Code, einer mit Notizen). "
-            "Eine Ausnahme gewinnt gegen das Profil oben. Doppelklick entfernt sie."))
+            "Eine Ausnahme gewinnt gegen das Profil oben. Das × entfernt sie."))
         regel_hinweis.setWordWrap(True)
         regel_hinweis.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt;")
         rechts_box.addWidget(regel_hinweis)
         self._regeln = QListWidget()
-        self._regeln.setStyleSheet(list_style)
+        # Eigene Zeilen-Widgets (RegelZeile) tragen ihre Ränder selbst: Item-Padding
+        # würde sie abschneiden und das × verdecken.
+        self._regeln.setStyleSheet(
+            list_style.replace("padding: 7px 10px;", "padding: 0px;"))
         _no_hscroll(self._regeln)
         self._regeln.setMinimumHeight(60)
-        self._regeln.itemDoubleClicked.connect(self._regel_entfernen)
         rechts_box.addWidget(self._regeln, 1)
+        # Entfernen ist umkehrbar (Audit-Befund 4): dasselbe Muster wie Profile
+        # und Verlauf. (Profilname, Eintrag, Stelle) der zuletzt entfernten Regel.
+        self._regel_weg: tuple[str, str, int] | None = None
+        self._regel_rueckgaengig = RueckgaengigLeiste(self._regel_zurueck)
+        rechts_box.addWidget(self._regel_rueckgaengig)
 
         self._baue_titel_uebernahme(rechts_box)
 
@@ -201,6 +211,20 @@ class AppsPage(QWidget):
         rechts_box.addLayout(neu_row)
         body.addWidget(rechts, 5)
         body.addWidget(dritte, 4)
+        # Scheitert das Speichern, sagt es die Seite (bis 6.6.3 nur das Log).
+        self._speicherfehler = Fusszeile(self._speichern, mit_hinweis=False)
+        layout.addWidget(self._speicherfehler)
+        # Namen fuer Bildschirmleser: Die Beschriftungen stehen als eigene Labels
+        # ueber den Feldern und sind fuer Qt unverbunden.
+        for feld, name in (
+                (self._app_suche, tr("Anwendung suchen …")),
+                (self._apps, tr("Anwendungen")),
+                (self._profil_combo, tr("Profil für diese Anwendung")),
+                (self._schnell, tr("Schnellwechsel")),
+                (self._regeln, tr("Ausnahmen nach Fenstertitel")),
+                (self._regel_titel, tr("Titel der neuen Ausnahme")),
+                (self._regel_profil, tr("Profil der neuen Ausnahme"))):
+            feld.setAccessibleName(name)
 
     # -- Zuordnungsvorschläge aus dem Verlauf (V-13/G-4 + H-7) ----------------------
 
@@ -317,7 +341,7 @@ class AppsPage(QWidget):
         liste = self._ignorierte_apps()
         if app.lower() not in {str(a).lower() for a in liste}:
             liste.append(app.lower())
-        self.settings.save()
+        self._speichern()
         log.info("Zuordnungsvorschlag fuer %s abgelehnt.", app)
         self.refresh()
 
@@ -363,6 +387,7 @@ class AppsPage(QWidget):
     def hideEvent(self, event) -> None:
         super().hideEvent(event)
         self._jetzt_timer.stop()
+        self._regel_rueckgaengig_verwerfen()
 
     def _jetzt_aktualisieren(self) -> None:
         from .jetztzeile import beschreibe_jetzt, ist_fleech_selbst
@@ -707,11 +732,18 @@ class AppsPage(QWidget):
                 if prozess.lower() != app.lower():
                     continue
                 if titel:
-                    zeile = QListWidgetItem(tr(
-                        "Titel enthält „{titel}“   →  {profil}", titel=titel,
-                        profil=profilname(str(p.get("name", "")))))
-                    zeile.setData(Qt.UserRole, (str(p.get("name", "")), eintrag))
+                    daten = (str(p.get("name", "")), eintrag)
+                    zeile = QListWidgetItem()
+                    zeile.setData(Qt.UserRole, daten)
+                    widget = RegelZeile(
+                        tr("Titel enthält „{titel}“   →  {profil}", titel=titel,
+                           profil=profilname(daten[0])),
+                        titel, partial(self._regel_entfernen_daten, daten))
+                    # Nur die Höhe vorgeben: Eine Breite aus dem Hint machte die Zeile
+                    # so schmal wie ihr Text, das × wanderte von Zeile zu Zeile.
+                    zeile.setSizeHint(QSize(0, widget.sizeHint().height()))
                     self._regeln.addItem(zeile)
+                    self._regeln.setItemWidget(zeile, widget)
                 else:
                     gewaehlt = str(p.get("name", ""))
         index = self._profil_combo.findData(gewaehlt)
@@ -741,6 +773,7 @@ class AppsPage(QWidget):
         """
         from ...profiles import parse_app_rule
 
+        self._regel_rueckgaengig_verwerfen()
         # Erst ueberall entfernen (nur die Regel OHNE Titel), dann neu setzen: Eine
         # App gehoert nie zu zwei Profilen, sonst entscheidet die Listenreihenfolge
         # und niemand kann nachvollziehen, warum welches gewinnt.
@@ -753,7 +786,7 @@ class AppsPage(QWidget):
                 if str(p.get("name", "")) == ziel:
                     p.setdefault("apps", []).append(app)
                     break
-        self.settings.save()
+        self._speichern()
         self._on_changed("profiles")
         log.info("App %s → Profil %s", app, ziel or "(keins)")
         self.refresh()
@@ -798,6 +831,7 @@ class AppsPage(QWidget):
         app = self._aktuelle_app()
         if not app:
             return
+        self._regel_rueckgaengig_verwerfen()
         angehakt = [str(self._schnell.item(i).data(Qt.UserRole))
                     for i in range(self._schnell.count())
                     if self._schnell.item(i).checkState() == Qt.Checked]
@@ -814,7 +848,7 @@ class AppsPage(QWidget):
             speicher[schluessel] = angehakt or None
             if not angehakt:
                 speicher.pop(schluessel, None)
-        self.settings.save()
+        self._speichern()
         self._on_changed("profiles")
         log.info("Schnellwechsel fuer %s: %s", app,
                  ", ".join(angehakt) if angehakt else "(alle)")
@@ -871,6 +905,7 @@ class AppsPage(QWidget):
             return
         from ...profiles import format_app_rule, parse_app_rule
 
+        self._regel_rueckgaengig_verwerfen()
         # Dieselbe Titel-Bedingung nie zweimal: sonst haengt dieselbe App an zwei
         # Profilen und die Reihenfolge in der Liste entscheidet.
         for p in self._items():
@@ -881,21 +916,39 @@ class AppsPage(QWidget):
             if str(p.get("name", "")) == ziel:
                 p.setdefault("apps", []).append(format_app_rule(app, titel))
                 break
-        self.settings.save()
+        self._speichern()
         self._on_changed("profiles")
         log.info("App %s (Titel %s) → Profil %s", app, inhalt(titel), ziel)
         self._regel_titel.clear()
         self.refresh()
 
-    def _regel_entfernen(self, item) -> None:
-        daten = item.data(Qt.UserRole)
-        if not daten:
+    def _regel_entfernen_daten(self, daten: tuple) -> None:
+        from ...profiles import parse_app_rule
+
+        name, eintrag = daten
+        stelle = entferne(self._items(), name, eintrag)
+        if stelle is None:
             return
-        profilname, eintrag = daten
-        for p in self._items():
-            if str(p.get("name", "")) == profilname:
-                p["apps"] = [e for e in p.get("apps", []) if e != eintrag]
-                break
-        self.settings.save()
+        self._regel_weg = (name, eintrag, stelle)
+        self._regel_rueckgaengig.zeige(tr(
+            "Ausnahme „{titel}“ entfernt.", titel=parse_app_rule(eintrag)[1]))
+        self._speichern()
         self._on_changed("profiles")
         self.refresh()
+
+    def _regel_zurueck(self) -> None:
+        if self._regel_weg is None:
+            return
+        name, eintrag, stelle = self._regel_weg
+        self._regel_rueckgaengig_verwerfen()
+        if lege_zurueck(self._items(), name, eintrag, stelle):
+            self._speichern()
+            self._on_changed("profiles")
+            self.refresh()
+
+    def _regel_rueckgaengig_verwerfen(self) -> None:
+        self._regel_weg = None
+        self._regel_rueckgaengig.verwerfen()
+
+    def _speichern(self) -> bool:
+        return speichere_und_melde(self.settings, self._speicherfehler)

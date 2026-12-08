@@ -48,6 +48,7 @@ class VerlaufFilter(QWidget):
         zeile.setSpacing(8)
 
         self.suche = _suchfeld(tr("Verlauf durchsuchen …"))
+        self.suche.setAccessibleName(tr("Verlauf durchsuchen …"))
         self.suche.setToolTip(tr(
             "Sucht im gesprochenen UND im eingefügten Text — auch nach Wörtern, "
             "die die Bereinigung entfernt hat."
@@ -58,6 +59,7 @@ class VerlaufFilter(QWidget):
         zeile.addWidget(self.suche, 1)
 
         self.apps = QComboBox()
+        self.apps.setAccessibleName(tr("Anwendung"))
         self.apps.addItem(tr(ALLE_APPS), "")
         self.apps.setFixedWidth(150)
         self.apps.currentIndexChanged.connect(self._melde)

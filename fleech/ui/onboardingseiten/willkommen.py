@@ -34,6 +34,7 @@ def build(dialog) -> QWidget:
     lay.addSpacing(6)
     lay.addWidget(text(tr("In welcher Sprache diktierst du?")))
     box = auswahl()
+    box.setAccessibleName(tr("Diktiersprache"))
     for code, name in SPRACHEN:
         box.addItem(tr(name), code)
     box.setCurrentIndex(max(0, box.findData(dialog.settings.general.language)))

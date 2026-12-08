@@ -305,3 +305,146 @@ def test_fokusring_bei_tab_ja_bei_klick_nein(qapp):
     assert erster.hasFocus()
     assert not ring.sichtbar()
     fenster.close()
+
+
+# -- Schritt 3: ein Löschmuster für alles Einzelne (6.6.4) ---------------------------
+
+def _diktat(store, text, ki=()):
+    import time
+
+    from fleech.history import DictationRecord
+
+    store.add(DictationRecord(ts=time.time(), raw=f"äh {text}", cleaned=text,
+                              audio_seconds=2.0, app="Code.exe", reason="kurz",
+                              profile="Coding", title="Fenster", ki=list(ki)))
+    return store.recent(1)[0]["id"]
+
+
+def test_verlaufseintrag_kommt_vollstaendig_mit_alter_nummer_zurueck(tmp_path):
+    from fleech.history import HistoryStore
+    from fleech.llm.mitschnitt import KiAufruf
+
+    store = HistoryStore(tmp_path / "h.db")
+    aufruf = KiAufruf(anbieter="ollama", modell="gemma3:4b", system="SYS",
+                      eingabe="roh", antwort="Sauber.")
+    nr = _diktat(store, "Erster Text.", ki=[aufruf])
+    _diktat(store, "Zweiter Text.")
+    vorher = store.ki_aufrufe(nr)
+    assert vorher and vorher[0]["system"] == "SYS"
+
+    sicherung = store.entnehme(nr)
+    assert sicherung is not None
+    assert [e["id"] for e in store.recent(10)] != [] and nr not in [e["id"] for e in store.recent(10)]
+    assert store.ki_aufrufe(nr) == []
+
+    assert store.lege_zurueck(sicherung) is True
+    zurueck = next(e for e in store.recent(10) if e["id"] == nr)
+    assert (zurueck["cleaned"], zurueck["profile"], zurueck["title"]) == \
+        ("Erster Text.", "Coding", "Fenster")
+    assert store.raw_text(nr) == "äh Erster Text."
+    assert store.ki_aufrufe(nr) == vorher
+    assert store.entnehme(99999) is None
+
+
+def test_home_loescht_mit_rueckgaengig_auch_mehrere(qapp, tmp_path, monkeypatch):
+    window, _p, store, _s, _c = make_main_window(tmp_path, monkeypatch, with_data=True)
+    home = window.home
+    window.show_page("home")
+    ids = [e["id"] for e in store.recent(10)]
+    home._delete_entry(ids[0])
+    assert home._rueckgaengig.offen()
+    assert home._rueckgaengig._text.text() == "Eintrag gelöscht."
+    home._delete_entry(ids[1])
+    assert "2 Einträge" in home._rueckgaengig._text.text()
+    assert [e["id"] for e in store.recent(10)] == ids[2:]
+
+    home._loeschen_zurueck()
+    assert sorted(e["id"] for e in store.recent(10)) == sorted(ids)
+    assert not home._rueckgaengig.offen()
+    assert home._geloescht == []
+
+
+def test_seite_verlassen_verwirft_das_rueckgaengig_des_verlaufs(qapp, tmp_path, monkeypatch):
+    window, _p, store, _s, _c = make_main_window(tmp_path, monkeypatch, with_data=True)
+    window.show()
+    window.show_page("home")
+    nr = store.recent(1)[0]["id"]
+    window.home._delete_entry(nr)
+    window.show_page("insights")
+    qapp.processEvents()
+    assert not window.home._rueckgaengig.offen()
+    assert window.home._geloescht == []        # kein Diktattext mehr im Speicher
+    window.home._loeschen_zurueck()
+    assert nr not in [e["id"] for e in store.recent(10)]
+    window.hide()
+
+
+def test_titelregel_daten_zuruecklegen_an_alter_stelle():
+    from fleech.ui.pages.titelregeln import entferne, lege_zurueck
+
+    items = [{"name": "Coding", "apps": ["Code.exe", "Code.exe :: Fleech", "WINWORD.EXE"]}]
+    stelle = entferne(items, "Coding", "Code.exe :: Fleech")
+    assert stelle == 1 and items[0]["apps"] == ["Code.exe", "WINWORD.EXE"]
+    assert entferne(items, "Coding", "gibtsnicht") is None
+    assert lege_zurueck(items, "Coding", "Code.exe :: Fleech", stelle)
+    assert items[0]["apps"] == ["Code.exe", "Code.exe :: Fleech", "WINWORD.EXE"]
+    assert not lege_zurueck(items, "Weg", "x", 0)
+
+
+def test_profil_und_apps_seite_melden_speicherfehler(qapp, tmp_path, monkeypatch):
+    import fleech.einstellungsdatei as datei
+
+    window, *_ = make_main_window(tmp_path, monkeypatch)
+    for seite in (window.profiles, window.apps):
+        assert seite._speicherfehler.isHidden()            # still, solange alles klappt
+
+    def gesperrt(*_a, **_k):
+        raise PermissionError("gesperrt")
+
+    echt = datei.os.replace
+    monkeypatch.setattr(datei.os, "replace", gesperrt)
+    window.profiles._add_profile()
+    window.apps._speichern()
+    for seite in (window.profiles, window.apps):
+        assert not seite._speicherfehler.isHidden()
+        assert "gesperrt" in seite._speicherfehler._fehler.text()
+
+    monkeypatch.setattr(datei.os, "replace", echt)
+    window.profiles._speicherfehler._erneut.click()
+    window.apps._speicherfehler._erneut.click()
+    for seite in (window.profiles, window.apps):
+        assert seite._speicherfehler.isHidden()
+
+
+def _namenlose_felder(wurzel):
+    from PySide6.QtWidgets import (
+        QAbstractButton, QAbstractSpinBox, QCheckBox, QComboBox, QLineEdit,
+        QListWidget, QPlainTextEdit, QRadioButton, QSlider, QTextEdit, QWidget,
+    )
+
+    typen = (QAbstractSpinBox, QCheckBox, QComboBox, QLineEdit, QPlainTextEdit,
+             QSlider, QTextEdit, QListWidget, QRadioButton)
+    namenlos = []
+    for w in wurzel.findChildren(QWidget):
+        if not isinstance(w, typen):
+            continue
+        if isinstance(w, QLineEdit) and isinstance(w.parentWidget(),
+                                                   (QComboBox, QAbstractSpinBox)):
+            continue
+        if w.accessibleName() or (isinstance(w, QAbstractButton) and w.text().strip()):
+            continue
+        namenlos.append(f"{type(w).__name__} {w.toolTip()[:40]!r}")
+    return namenlos
+
+
+def test_seiten_und_einfuehrung_benennen_ihre_felder(qapp, tmp_path, monkeypatch):
+    from fleech.ui.onboarding import OnboardingDialog
+
+    window, _p, _st, settings, _c = make_main_window(tmp_path, monkeypatch)
+    for seite in (window.home, window.profiles, window.apps):
+        assert not _namenlose_felder(seite), type(seite).__name__
+    farben = [k.accessibleName() for k in window.profiles._farb_knoepfe]
+    assert all(farben) and "Violett" in farben
+    dialog = OnboardingDialog(settings, lambda: ["Mikrofon A"])
+    assert not _namenlose_felder(dialog)
+    dialog.deleteLater()

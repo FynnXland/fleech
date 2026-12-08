@@ -182,6 +182,7 @@ class OnboardingDialog(QDialog):
         lay.addWidget(titel(tr("Mikrofon")))
         lay.addWidget(text(tr("Welches Mikrofon soll Fleech verwenden?")))
         combo = auswahl()
+        combo.setAccessibleName(tr("Mikrofon"))
         combo.addItem(tr("Systemstandard"), None)
         try:
             names = list_microphones() or []

@@ -32,6 +32,7 @@ from ..theme import (
     ACCENT, BORDER_CONTROL, CARD, MUTED, NAV_ACTIVE_BG, PAGE_MARGINS,
     PAGE_SPACING, ROW_HOVER, SIDEBAR, TEXT, TRACK, page_title_qss, style_button,
 )
+from ..settings.fusszeile import Fusszeile, speichere_und_melde
 from ..widgets import HelpBadge, RueckgaengigLeiste, _card, _no_hscroll, _passt, _suchfeld
 
 log = logging.getLogger(__name__)
@@ -118,6 +119,8 @@ class ProfilesPage(QWidget):
         self._on_changed = on_changed or (lambda section: None)
         self._loading = False
         ensure_default_profile(self.settings.profiles.items)
+        # Scheitert das Speichern, sagt es die Seite (bis 6.6.3 nur das Log).
+        self._speicherfehler = Fusszeile(self._save, mit_hinweis=False)
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(*PAGE_MARGINS)
@@ -135,6 +138,8 @@ class ProfilesPage(QWidget):
         body.addWidget(self._baue_detail_spalte(), 1)
 
         self._apply_body_enabled(settings.profiles.enabled)
+        outer.addWidget(self._speicherfehler)
+        self._benenne_felder()
 
     # -- Aufbau der Seite -------------------------------------------------------------
     #
@@ -457,6 +462,7 @@ class ProfilesPage(QWidget):
             knopf.setCursor(Qt.PointingHandCursor)
             knopf.setFixedSize(24, 24)
             knopf.setToolTip(tr(bezeichnung))
+            knopf.setAccessibleName(tr(bezeichnung))   # sonst ein namenloser Knopf
             knopf.setProperty("farbe", wert)
             knopf.setStyleSheet(self._farb_knopf_qss(wert, False))
             # WICHTIG (CLAUDE.md, Referenzzyklus-Crash): nur den reinen Wert
@@ -611,8 +617,8 @@ class ProfilesPage(QWidget):
         items = self._items()
         return items[index] if 0 <= index < len(items) else None
 
-    def _save(self) -> None:
-        self.settings.save()
+    def _save(self) -> bool:
+        return speichere_und_melde(self.settings, self._speicherfehler)
 
     # -- Aufbau/Refresh ------------------------------------------------------------------
 
@@ -844,7 +850,7 @@ class ProfilesPage(QWidget):
         if self._loading:
             return
         self.settings.interface.profiles_advanced = bool(checked)
-        self.settings.save()
+        self._save()
 
     def _on_quick_toggled(self, checked: bool) -> None:
         if self._loading:
@@ -975,3 +981,19 @@ class ProfilesPage(QWidget):
         # keine alte Leiste mehr eine Loeschung anbieten, an die er nicht denkt.
         self._rueckgaengig_verwerfen()
         super().hideEvent(event)
+
+    def _benenne_felder(self) -> None:
+        """Namen fuer Bildschirmleser. Die Beschriftungen stehen hier als eigene
+        Labels ueber den Feldern (`_abschnitt`), fuer Qt unverbunden — darum
+        ausdruecklich, mit denselben Texten."""
+        for feld, name in (
+                (self._aktiv_combo, tr("Jetzt aktiv")),
+                (self._profil_suche, tr("Profil suchen …")),
+                (self._profiles_list, tr("Profile")),
+                (self._detail_title, tr("Profilname")),
+                (self._profile_format_combo, tr("Ausgabeformat")),
+                (self._zielsprache_combo, tr("Übersetzen in")),
+                (self._intervention_combo, tr("Eingriff")),
+                (self._profile_sprache_combo, tr("Sprache")),
+                (self._profile_command_combo, tr("Safe-Word (gesprochen)"))):
+            feld.setAccessibleName(name)

@@ -63,6 +63,28 @@ def aufraeumen(con) -> None:
                 "(SELECT DISTINCT prompt FROM ki_aufrufe)")
 
 
+def sichere(con, diktat: int) -> list[tuple]:
+    """Die Aufrufe eines Diktats samt ausgeschriebenem Prompt — zum Zuruecklegen
+    nach einem Loeschen, das rueckgaengig gemacht wird."""
+    return con.execute(
+        "SELECT a.nr, a.anbieter, a.modell, a.prompt, COALESCE(p.text, ''), a.eingabe, "
+        "a.antwort, a.fehler, a.ms, a.abgeschnitten FROM ki_aufrufe a "
+        "LEFT JOIN ki_prompts p ON p.hash = a.prompt WHERE a.diktat = ? ORDER BY a.nr",
+        (diktat,)).fetchall()
+
+
+def stelle_her(con, diktat: int, zeilen: list[tuple]) -> None:
+    """Gegenstueck zu `sichere` (in der offenen Transaktion des Eintrags)."""
+    for nr, anbieter, modell, prompt, text, eingabe, antwort, fehler, ms, ab in zeilen:
+        if prompt:
+            con.execute("INSERT OR IGNORE INTO ki_prompts (hash, text) VALUES (?, ?)",
+                        (prompt, text))
+        con.execute(
+            "INSERT INTO ki_aufrufe (diktat, nr, anbieter, modell, prompt, eingabe, "
+            "antwort, fehler, ms, abgeschnitten) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (diktat, nr, anbieter, modell, prompt, eingabe, antwort, fehler, ms, ab))
+
+
 def fuer_diktat(con, diktat: int) -> list[dict]:
     """Die Aufrufe eines Diktats in ihrer Reihenfolge, der System-Prompt ausgeschrieben."""
     zeilen = con.execute(

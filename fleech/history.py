@@ -366,6 +366,45 @@ class HistoryStore:
         except Exception:
             log.exception("Historie: Eintrag %s konnte nicht geloescht werden.", entry_id)
 
+    def entnehme(self, entry_id: int) -> dict | None:
+        """Eintrag loeschen und vorher VOLLSTAENDIG sichern — fuer „Rueckgaengig".
+
+        Die Sicherung lebt nur im Speicher des Aufrufers (Home-Seite), nie auf
+        der Platte: Wer einen Eintrag loescht, will ihn dort nicht mehr haben.
+        None, wenn es den Eintrag nicht gibt oder das Loeschen scheiterte."""
+        try:
+            with self._connect() as con:
+                con.row_factory = tresor.Row
+                zeile = con.execute("SELECT * FROM dictations WHERE id = ?",
+                                    (entry_id,)).fetchone()
+                if zeile is None:
+                    return None
+                con.row_factory = None
+                ki = kiverlauf.sichere(con, entry_id)
+                con.execute("DELETE FROM dictations WHERE id = ?", (entry_id,))
+                kiverlauf.aufraeumen(con)
+        except Exception:
+            log.exception("Historie: Eintrag %s konnte nicht geloescht werden.", entry_id)
+            return None
+        return {"zeile": dict(zeile), "ki": ki}
+
+    def lege_zurueck(self, sicherung: dict) -> bool:
+        """Einen mit `entnehme` geloeschten Eintrag mit derselben Nummer zurueck —
+        Detailansicht, KI-Austausch und Statistik sehen ihn wie vorher."""
+        zeile = dict(sicherung["zeile"])
+        spalten = ", ".join(zeile)
+        platz = ", ".join("?" for _ in zeile)
+        try:
+            with self._connect() as con:
+                con.execute(f"INSERT INTO dictations ({spalten}) VALUES ({platz})",
+                            tuple(zeile.values()))
+                kiverlauf.stelle_her(con, zeile["id"], sicherung.get("ki") or [])
+        except Exception:
+            log.exception("Historie: Eintrag %s liess sich nicht zuruecklegen.",
+                          zeile.get("id"))
+            return False
+        return True
+
     # -- Lesen ----------------------------------------------------------------------
 
     def recent(self, limit: int = 50) -> list[dict]:
