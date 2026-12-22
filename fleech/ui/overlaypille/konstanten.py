@@ -48,6 +48,16 @@ _KEIN_TON = QColor(226, 96, 88)  # Warnrot — ausschliesslich fuer „kein Ton"
 # Stille loeste sie aus — lautester Rohpegel 0,0004 in 5 s. Die Schwelle trennt
 # damit genau dort, wo die Erkennung selbst aufgibt. Belegt, nicht nur hergeleitet.
 KEIN_TON_SCHWELLE = 0.002
+# Seit 6.6.6 gilt KEIN_TON_SCHWELLE nur noch fuer den Nachlauf-Guard
+# (`stt/nachlauf.py`). Die Wache selbst warnte damit in 97 % der Faelle falsch:
+# 1118 Warnungen vom 09.10. bis 22.12.2026, nach 1085 davon kam Text. Fynns
+# Scarlett rauscht inzwischen bei 0,0003–0,0007; jede Denkpause von 5 s lag unter
+# 0,002. Ein totes Mikrofon (19./20.11., PortAudio) lieferte 0,00002; ein
+# lebendes Scarlett fiel in keiner Pause unter 0,00019. Mit dieser Schwelle im
+# selben 5-s-Fenster waeren von 1118 Warnungen 16 geblieben: die vier leeren
+# Aufnahmen und zwoelf, in denen der Ton MITTEN im Diktat auf 0,00002–0,0001
+# abfiel (nach 55, 66, 129 s …) — dort ging der Rest des Diktats verloren.
+TOTES_MIKRO_SCHWELLE = 0.0001
 # Erst ab dieser Aufnahmedauer pruefen: Am Anfang ist Stille normal (Taste
 # gedrueckt, Luft geholt, nachgedacht).
 KEIN_TON_AB_S = 4.0

@@ -18,6 +18,7 @@ import time
 from dataclasses import dataclass
 
 from ..i18n import N_
+from .messung import FELDER, Messung
 
 
 @dataclass
@@ -30,6 +31,13 @@ class KiAufruf:
     fehler: str = ""          # leer = Antwort kam; sonst Fehlerart und -text
     ms: int = 0
     abgeschnitten: bool = False
+    # Wohin die Zeit ging (`messung.FELDER`), 0 = unbekannt (Fehler, Cloud-Zeiten,
+    # Eintraege vor 6.6.6).
+    laden_ms: int = 0
+    prompt_tok: int = 0
+    prompt_ms: int = 0
+    antwort_tok: int = 0
+    antwort_ms: int = 0
 
 
 # Die beiden Abbrueche aus `frist.py` tragen keinen Text — lesbar statt Klassenname.
@@ -60,11 +68,14 @@ class Mitschnitt:
             text = _FEHLERNAMEN.get(type(fehler).__name__, type(fehler).__name__)
             if str(fehler):
                 text = f"{text}: {fehler}"
+        messung = getattr(llm, "last_messung", None) if fehler is None else None
+        werte = dict(zip(FELDER, messung.werte())) if isinstance(messung, Messung) else {}
         self.aufrufe.append(KiAufruf(
             anbieter=anbieter, modell=modell, system=system or "", eingabe=user or "",
             antwort=antwort or "", fehler=text,
             ms=int((time.perf_counter() - t0) * 1000) if t0 is not None else 0,
             abgeschnitten=fehler is None and bool(getattr(llm, "last_truncated", False)),
+            **werte,
         ))
 
     def frage(self, llm, system: str, user: str) -> str:

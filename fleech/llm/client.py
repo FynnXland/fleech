@@ -13,8 +13,10 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 
 from ..i18n import tr
+from .messung import Messung, aus_anthropic, aus_ollama, aus_openai
 from .providers import ANTHROPIC_VERSION, anbieter, ist_lokales_ollama
 
 log = logging.getLogger(__name__)
@@ -115,21 +117,51 @@ def ollama_auf_cpu(endpoint) -> bool | None:
     return None
 
 
-def ollama_preload(endpoint, keep_alive: str = OLLAMA_KEEP_ALIVE) -> bool:
+def ollama_geladen(endpoint) -> bool | None:
+    """Liegt das Modell gerade im Speicher? None = nicht feststellbar."""
+    if not ist_lokales_ollama(endpoint):
+        return None
+    import json
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(f"{ollama_root(endpoint.base_url)}/api/ps",
+                                    timeout=3) as antwort:
+            daten = json.load(antwort)
+    except Exception:
+        return None
+    return any(endpoint.model in (m.get("name"), m.get("model"))
+               for m in daten.get("models") or [])
+
+
+def ollama_preload(endpoint, keep_alive: str = OLLAMA_KEEP_ALIVE) -> str:
     """Laedt das Modell eines LOKALEN Ollama in den VRAM und setzt keep_alive.
 
     Hintergrund (gemessen): Ollamas OpenAI-Endpoint ignoriert keep_alive im Request
     → Modell wird nach 5 min Leerlauf entladen, das naechste Diktat zahlt ~8 s
     Ladezeit. Wird beim App-Start und periodisch aufgerufen.
+
+    Rueckgabe: "geladen" (lag vorher nicht im Speicher), "warm" (lag schon da),
+    "" (nicht lokal oder gescheitert). Nur ein echtes Laden steht im Protokoll —
+    bis 6.6.5 schrieb jeder Minutentakt „vorgeladen" (16.540 Zeilen), und ob
+    dabei wirklich geladen wurde, war nicht zu erkennen. Ollama selbst sagt es
+    nicht: `/api/generate` ohne Prompt liefert keine `load_duration` (live
+    geprueft mit 0.40.25), deshalb der Blick in `/api/ps` davor.
     """
+    vorher = ollama_geladen(endpoint)
+    t0 = time.perf_counter()
     try:
         if not _ollama_generate_keepalive(endpoint, keep_alive):
-            return False
-        log.info("Ollama-Modell %s vorgeladen (keep_alive=%s).", endpoint.model, keep_alive)
-        return True
+            return ""
     except Exception as exc:
         log.debug("Ollama-Preload fehlgeschlagen: %s", exc)
-        return False
+        return ""
+    if vorher:
+        log.debug("Ollama-Modell %s warm (keep_alive=%s).", endpoint.model, keep_alive)
+        return "warm"
+    log.info("Ollama-Modell %s geladen in %.2f s (keep_alive=%s).", endpoint.model,
+             time.perf_counter() - t0, keep_alive)
+    return "geladen"
 
 
 def ollama_unload(endpoint) -> bool:
@@ -330,11 +362,14 @@ class ChatClient:
     def __init__(self, endpoint):
         self.cfg = endpoint
         self.last_truncated = False
+        # Wohin die Zeit des letzten Aufrufs ging (`messung.py`); leer bei Fehler.
+        self.last_messung = Messung()
         self._zeitlimit = getattr(endpoint, "timeout", 60.0)
 
     def _create(self, system_prompt: str, user_text: str) -> str:
         """Ein Chat-Aufruf — der Weg haengt am gewaehlten Anbieter."""
         api = anbieter(getattr(self.cfg, "provider", "")).api
+        self.last_messung = Messung()
         if api == "openai":
             return self._openai(system_prompt, user_text)
         if api == "anthropic":
@@ -381,6 +416,7 @@ class ChatClient:
         data = self._post(f"{self.cfg.base_url.rstrip('/')}/chat/completions", body, kopf)
         wahl = (data.get("choices") or [{}])[0]
         self.last_truncated = wahl.get("finish_reason") == "length"
+        self.last_messung = aus_openai(data)
         return strip_reasoning(
             (wahl.get("message") or {}).get("content") or "",
             getattr(self.cfg, "reasoning_patterns", None),
@@ -400,6 +436,7 @@ class ChatClient:
         kopf = {"x-api-key": self._schluessel(), "anthropic-version": ANTHROPIC_VERSION}
         data = self._post(f"{self.cfg.base_url.rstrip('/')}/messages", body, kopf)
         self.last_truncated = data.get("stop_reason") == "max_tokens"
+        self.last_messung = aus_anthropic(data)
         text = "".join(b.get("text", "") for b in data.get("content") or []
                        if b.get("type") == "text")
         return strip_reasoning(text, getattr(self.cfg, "reasoning_patterns", None))
@@ -484,6 +521,8 @@ class ChatClient:
                 exc.msg = f"{exc.msg} — Ollama: {grund}"
             raise
         self.last_truncated = data.get("done_reason") == "length"
+        self.last_messung = aus_ollama(data)
+        log.info("KI %s: %s", body["model"], self.last_messung.text())
         return strip_reasoning(
             (data.get("message") or {}).get("content") or "",
             getattr(self.cfg, "reasoning_patterns", None),

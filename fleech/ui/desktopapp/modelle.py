@@ -292,11 +292,27 @@ class ModelleMixin:
                     alle=(self.config.llm_cleanup, self.config.llm_cleanup_fast,
                           self.config.llm_command))
             for endpoint in endpoints:
-                ollama_preload(endpoint)
+                if ollama_preload(endpoint) == "geladen" \
+                        and endpoint is self.config.llm_cleanup:
+                    self._waerme_auf(endpoint)
             self._llms_unloaded = False  # wieder warm → naechstes Entladen erlaubt
             self._pruefe_ki_auf_grafikkarte(endpoints[0] if endpoints else None)
         except Exception:
             log.debug("Keep-Warm fehlgeschlagen.", exc_info=True)
+
+    def _waerme_auf(self, endpoint) -> None:
+        """Nach echtem Laden den Cleanup-Prompt einmal lesen lassen (`messung.aufwaermen`).
+
+        Nur nach echtem Laden, nie im Minutentakt: Sonst rechnete die Grafikkarte
+        jede Minute. Nur der Grund-Prompt ohne Profil-Zusaetze — die stehen am
+        Ende, der gemeinsame Anfang liegt danach im Cache."""
+        from ...llm.messung import aufwaermen
+
+        pipeline = getattr(self, "pipeline", None)
+        prompt = getattr(pipeline, "cleanup_prompt", "") or ""
+        if str(getattr(pipeline, "sprache", "")).startswith("en"):
+            prompt = getattr(pipeline, "cleanup_prompt_en", "") or prompt
+        aufwaermen(endpoint, prompt)
 
     def _pruefe_ki_auf_grafikkarte(self, endpoint) -> None:
         """Warnen, wenn Ollama auf dem Prozessor rechnet, obwohl eine Grafikkarte da ist.

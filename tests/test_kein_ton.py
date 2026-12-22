@@ -351,12 +351,38 @@ def test_pause_gewinnt_gegen_die_warnung(qapp):
 
 
 def test_die_schwelle_liegt_unter_jedem_echten_mikrofon():
-    """Kalibrierung in Zahlen festgehalten: Die real gemessenen Leerfaelle lagen
-    bei RMS 0,0000–0,0001, ein leises Scarlett rauscht mit ~0,02. Wer die
-    Schwelle anhebt, muss an dieser Stelle vorbei."""
-    assert 0.0002 < KEIN_TON_SCHWELLE < 0.01
+    """Kalibrierung in Zahlen festgehalten (Log 09.10.–22.12.2026): Ein totes
+    Mikrofon lieferte 0,00002, das Ruherauschen des Scarlett liegt bei
+    0,0003–0,0007. Wer die Schwelle anhebt, warnt wieder in jeder Denkpause."""
+    from fleech.ui.overlaypille.konstanten import TOTES_MIKRO_SCHWELLE
+
+    assert 0.00002 < TOTES_MIKRO_SCHWELLE < 0.0003
+    assert 0.0002 < KEIN_TON_SCHWELLE < 0.01   # Nachlauf-Guard, unveraendert
     assert KEIN_TON_AB_S >= 3.0        # nicht mitten in der Denkpause warnen
     assert KEIN_TON_FENSTER_S >= 5.0   # laenger als jede Sprechpause
+
+
+def test_denkpause_nach_gesprochenem_warnt_nicht():
+    """Der haeufigste Fehlalarm bis 6.6.5: 5 s nachdenken, Rauschen 0,0005."""
+    fake = _app(pegel=0.0005, position=40.0)
+    _pruefe(fake)
+    assert fake.overlay.warnt is False
+
+
+def test_ausfall_mitten_im_diktat_warnt():
+    """27.11.2026: nach 129 s Rede 0,00005 im Fenster — der Rest des Diktats fehlte."""
+    fake = _app(pegel=0.05, position=60.0)
+    _pruefe(fake)
+    fake.recorder.pegel = 0.00002
+    _pruefe(fake)
+    assert fake.overlay.warnt is True
+
+
+def test_totes_mikrofon_warnt():
+    """So sah der echte Ausfall am 20.11.2026 aus: 0,00002 von Anfang an."""
+    fake = _app(pegel=0.00002, position=KEIN_TON_AB_S + 1)
+    _pruefe(fake)
+    assert fake.overlay.warnt is True
 
 
 def test_die_wache_laeuft_nicht_in_einem_eigenen_thread():

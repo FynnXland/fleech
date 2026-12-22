@@ -123,17 +123,17 @@ def modelle(panel, mehr) -> None:
     panel._combo(
         mehr, tr("Im Leerlauf entladen nach"),
         [(3, tr("3 Minuten (aggressiv)")),
-         (10, tr("10 Minuten (empfohlen)")),
-         (30, tr("30 Minuten")),
+         (10, tr("10 Minuten")),
+         (30, tr("30 Minuten (empfohlen)")),
          (45, tr("45 Minuten"))],
         int(s.advanced.llm_idle_unload_minutes), "warmhold",
         lambda v: setattr(s.advanced, "llm_idle_unload_minutes", int(v)),
         help_map={
             3: tr("Gibt RAM schnell frei. Erstes Diktat nach einer Pause um einige "
                   "Sekunden langsamer (teils vom Parallel-Laden verdeckt)."),
-            10: tr("Guter Mittelweg: kurze Arbeitspausen bleiben schnell, danach "
-                   "wird RAM frei."),
-            30: tr("Modelle bleiben lange warm — RAM länger belegt."),
+            10: tr("Kurze Arbeitspausen bleiben schnell, danach wird RAM frei."),
+            30: tr("Auch längere Pausen bleiben schnell. Die KI belegt so lange "
+                   "rund 3 GB Grafikspeicher; ein Spiel gibt ihn sofort frei."),
             45: tr("Maximal reaktionsschnell, RAM am längsten belegt."),
         },
     )

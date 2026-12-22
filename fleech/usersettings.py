@@ -428,7 +428,10 @@ class AdvancedSettings:
     llm_keep_warm: str = "smart"
     # Nur im Smart-Modus: Minuten ohne Diktat, nach denen die Modelle aus dem RAM
     # entladen werden (kleiner = schneller RAM frei, dafuer oefter ~8 s Kaltstart).
-    llm_idle_unload_minutes: int = 10
+    # 30 seit 6.6.6 (vorher 10): 38 % aller Diktate kamen nach einer Entladung,
+    # und fast alle langen Ausreisser stammten daher (Analyse 2026-12-22).
+    # Gespeicherte Werte bleiben, wie sie sind — nur neue Installationen.
+    llm_idle_unload_minutes: int = 30
 
 
 

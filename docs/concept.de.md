@@ -1538,7 +1538,7 @@ Bis 6.4 auf „Advanced“, seit 6.5.0 unter „Mehr Optionen“ von *KI & Text*
 | GPU-Beschleunigung bevorzugen (STT) | Erkennung auf der Grafikkarte; aus = CPU erzwingen | an |
 | Spracherkennung | *Standard* (Whisper turbo) / *Deutsch-optimiert* (dasselbe Modell, auf Deutsch nachtrainiert; einmaliger Download, 1,6 GB) — siehe 13.1 | Standard |
 | Modell-Warmhaltung | nur bei lokaler KI: *Nach Nutzung* / *Dauerhaft* (~3,5 GB dauerhaft belegt) / *Aus* | Nach Nutzung |
-| Im Leerlauf entladen nach | 3 / 10 / 30 / 45 Minuten | 10 Minuten |
+| Im Leerlauf entladen nach | 3 / 10 / 30 / 45 Minuten | 30 Minuten (bis 6.6.5: 10) |
 
 ### Wörterbuch
 

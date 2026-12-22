@@ -166,9 +166,17 @@ def resolve_input_device(device, on_fallback=None):
         default_hostapi = None
     for idx, d in matches:
         if d["hostapi"] == default_hostapi:
-            log.info("Mikrofon %r mehrdeutig → Index %d (Standard-Host-API).", device, idx)
+            # Einmal je Geraet und Index genuegt: Die Zeile kam bei jedem
+            # Aufnahmestart (3385-mal bis 22.12.2026) und sagte immer dasselbe.
+            stufe = logging.DEBUG if (device, idx) in _MEHRDEUTIG_GEMELDET else logging.INFO
+            _MEHRDEUTIG_GEMELDET.add((device, idx))
+            log.log(stufe, "Mikrofon %r mehrdeutig → Index %d (Standard-Host-API).",
+                    device, idx)
             return idx
     return matches[0][0]
+
+
+_MEHRDEUTIG_GEMELDET: set = set()
 
 
 def audio_to_wav_bytes(audio: np.ndarray, samplerate: int = 16000) -> bytes:

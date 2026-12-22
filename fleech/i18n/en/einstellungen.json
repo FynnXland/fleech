@@ -39,12 +39,8 @@
   "KI bleibt dauerhaft geladen (rund 3,3 GB Speicher) — schnellste Antwort, auch beim Zocken belegt.": "The AI stays loaded permanently (about 3.3 GB of memory) — fastest response, but it takes up memory while gaming.",
   "Kein Warmhalten — maximal freier Speicher, erstes Diktat langsamer.": "No keeping warm — maximum free memory, first dictation slower.",
   "3 Minuten (aggressiv)": "3 minutes (aggressive)",
-  "10 Minuten (empfohlen)": "10 minutes (recommended)",
-  "30 Minuten": "30 minutes",
   "45 Minuten": "45 minutes",
   "Gibt RAM schnell frei. Erstes Diktat nach einer Pause um einige Sekunden langsamer (teils vom Parallel-Laden verdeckt).": "Frees RAM quickly. The first dictation after a pause is a few seconds slower (partly hidden by parallel loading).",
-  "Guter Mittelweg: kurze Arbeitspausen bleiben schnell, danach wird RAM frei.": "A good middle ground: short work breaks stay fast, after that RAM is freed.",
-  "Modelle bleiben lange warm — RAM länger belegt.": "Models stay warm for a long time — RAM is occupied longer.",
   "Maximal reaktionsschnell, RAM am längsten belegt.": "Maximum responsiveness, RAM occupied the longest.",
   "Sprache": "Dictation language",
   "Autostart mit Windows": "Start with Windows",
@@ -337,5 +333,9 @@
   "Dieses Modell ist in Ollama nicht installiert.": "This model isn’t installed in Ollama.",
   "Ollama antwortet nicht. Ollama starten und erneut versuchen.": "Ollama isn’t responding. Start Ollama and try again.",
   "Die Konfiguration ließ sich nicht lesen (Details im Protokoll).": "The configuration could not be read (details in the log).",
-  "Ollama antwortet zu langsam, vermutlich lädt es gerade das Modell. Gleich noch einmal versuchen.": "Ollama is responding too slowly, probably because it’s loading the model. Try again in a moment."
+  "Ollama antwortet zu langsam, vermutlich lädt es gerade das Modell. Gleich noch einmal versuchen.": "Ollama is responding too slowly, probably because it’s loading the model. Try again in a moment.",
+  "10 Minuten": "10 minutes",
+  "30 Minuten (empfohlen)": "30 minutes (recommended)",
+  "Kurze Arbeitspausen bleiben schnell, danach wird RAM frei.": "Short work breaks stay fast, after that RAM is freed.",
+  "Auch längere Pausen bleiben schnell. Die KI belegt so lange rund 3 GB Grafikspeicher; ein Spiel gibt ihn sofort frei.": "Longer breaks stay fast too. Meanwhile the AI holds about 3 GB of graphics memory; a game frees it at once."
 }

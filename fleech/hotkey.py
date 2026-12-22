@@ -453,6 +453,16 @@ class HotkeyManager:
         # ein VERKLEMMTER Modifier — und der steht dann in `current_mods`.
         if not matched and knapp_daneben is not None and current_mods:
             name, spec = knapp_daneben
+            # Gedrosselt: Wer Umschalt+Leertaste tippt, traf „Pause" auf
+            # Strg+Alt+Leertaste ebenfalls knapp — 25.772 Zeilen bis 12/2026, 919
+            # an einem Tag. Ein verklemmter Modifier zeigt sich auch mit einer
+            # Zeile je Kombination und 10 Minuten.
+            schluessel = (name, frozenset(current_mods))
+            # Je Instanz (nicht im Konstruktor: der traegt schon genug).
+            gemeldet = self.__dict__.setdefault("_knapp_gemeldet", {})
+            if now - gemeldet.get(schluessel, float("-inf")) < 600:
+                return matched
+            gemeldet[schluessel] = now
             log.info("Hotkey %s (%s) nicht ausgeloest: Taste stimmt, aber es galten "
                      "die Modifier %s.", name, spec.display(),
                      "+".join(sorted(current_mods)) or "keine")

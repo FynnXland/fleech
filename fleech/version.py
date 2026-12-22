@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-APP_VERSION = "6.6.5"  # 6.6.5: Ein Design-System aus theme.py, ein Glossar
+APP_VERSION = "6.6.6"  # 6.6.6: Messwerte je Diktat, Aufwaermen, ehrliche Kein-Ton-Wache
 
 
 def _read_build() -> str:

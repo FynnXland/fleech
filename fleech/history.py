@@ -267,6 +267,8 @@ class HistoryStore:
         with self._connect() as con:
             con.executescript(_SCHEMA)
             con.executescript(kiverlauf.SCHEMA)
+            for feld in kiverlauf.migriere(con):
+                log.info("Historie: KI-Messspalte %s nachgezogen (Migration).", feld)
             existing = {row[1] for row in con.execute("PRAGMA table_info(dictations)")}
             for column, decl in _MIGRATION_COLUMNS.items():
                 if column not in existing:

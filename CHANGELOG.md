@@ -11,6 +11,33 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 6.6.6 — 2026-12-22 · nicht einzeln veröffentlicht
+
+**Fleech merkt sich, wohin die Wartezeit geht.** Für jedes Diktat steht jetzt im
+Verlauf, wie lange die KI zum Laden, zum Lesen und zum Schreiben gebraucht hat.
+Damit lässt sich erklären, warum ein Diktat mal 1 Sekunde und mal 10 dauert.
+Später zeigt die Statistik das auch an. Im Protokoll stehen dazu nur Zahlen, nie
+Text.
+
+**Das erste Diktat nach einer Pause ist etwas schneller.** Lädt Fleech die KI neu,
+liest sie ihre Anweisungen gleich einmal durch, während du noch sprichst.
+
+**„Kein Ton vom Mikrofon“ kommt nur noch, wenn wirklich nichts ankommt.** Bisher
+meldete die Pille das schon nach fünf Sekunden Nachdenken. Fast jede Meldung war
+falsch. Jetzt erscheint sie nur, wenn fünf Sekunden lang praktisch gar kein Signal
+ankommt: am Anfang genauso wie mitten im Diktat. Leises Raumrauschen beim
+Nachdenken zählt als Ton.
+
+**Die KI bleibt nach dem letzten Diktat 30 statt 10 Minuten bereit.** Das gilt für
+neue Installationen. Wer den Wert schon gespeichert hat, ändert ihn unter
+*Einstellungen → KI & Text → Mehr Optionen → Im Leerlauf entladen nach*. Startet ein
+Spiel, gibt Fleech den Speicher wie bisher sofort frei.
+
+**Ein ruhigeres Protokoll.** Zeilen, die sich bei jeder Aufnahme wiederholten, stehen
+nur noch einmal darin.
+
+---
+
 ## 6.6.5 — 2026-12-08 · nicht einzeln veröffentlicht
 
 **Die Oberfläche spricht eine Sprache.** Dieselbe Sache hieß bisher je nach Stelle
