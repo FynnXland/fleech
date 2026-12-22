@@ -29,13 +29,14 @@ from ...llm import apikeys
 from ...llm.providers import ANBIETER, AUS, EIGENER, OLLAMA, anbieter, modell_vorschlag, modelle_abrufen
 from ...i18n import dezimal, tr
 from . import ki_ausweichen
+from ..theme import ERFOLG, FEHLER, FS_KLEIN, FS_TEXT, MUTED, WARNUNG
 
 log = logging.getLogger(__name__)
 
-_GRAU = "color: #808088; font-size: 8pt;"
-_GRUEN = "color: #4CC38A; font-size: 8pt;"
-_ROT = "color: #E5484D; font-size: 8pt;"
-_GELB = "color: #E8A13C; font-size: 9pt;"
+_GRAU = f"color: {MUTED}; font-size: {FS_KLEIN}pt;"
+_GRUEN = f"color: {ERFOLG}; font-size: {FS_KLEIN}pt;"
+_ROT = f"color: {FEHLER}; font-size: {FS_KLEIN}pt;"
+_GELB = f"color: {WARNUNG}; font-size: {FS_TEXT}pt;"
 
 
 class _Bruecke(QObject):

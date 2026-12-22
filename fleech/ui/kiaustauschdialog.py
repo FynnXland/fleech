@@ -18,7 +18,10 @@ from PySide6.QtWidgets import (
 )
 
 from ..i18n import dezimal, tr
-from .theme import AMBER, BG, BORDER_HAIRLINE, CARD, MUTED, TEXT, style_button
+from .theme import (
+    AMBER, BG, BORDER_HAIRLINE, CARD, FS_KLEIN, FS_LESE, FS_TEXT, MUTED, RADIUS_MITTEL, TEXT,
+    style_button,
+)
 
 
 def kopfzeile(aufruf: dict, gesamt: int) -> str:
@@ -36,7 +39,7 @@ def kopfzeile(aufruf: dict, gesamt: int) -> str:
 
 def _abschnitt(text: str) -> QLabel:
     lab = QLabel(text)
-    lab.setStyleSheet(f"color: {MUTED}; font-size: 7.5pt; font-weight: 500;"
+    lab.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt; font-weight: 500;"
                       f" letter-spacing: 1px;")
     return lab
 
@@ -47,8 +50,8 @@ def _textfeld(text: str, farbe: str = TEXT) -> QTextEdit:
     feld.setPlainText(text)
     feld.setStyleSheet(
         f"QTextEdit {{ background: {CARD}; color: {farbe};"
-        f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: 8px; padding: 6px;"
-        f"  font-size: 9pt; }}")
+        f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: {RADIUS_MITTEL}px; padding: 6px;"
+        f"  font-size: {FS_TEXT}pt; }}")
     # Hoehe nach Inhalt, gedeckelt — der Dialog scrollt als Ganzes.
     zeilen = max(2, min(14, text.count("\n") + 1 + len(text) // 70))
     feld.setFixedHeight(18 * zeilen + 16)
@@ -67,12 +70,12 @@ class KiAustauschDialog(QDialog):
         outer.setSpacing(6)
         kopf = QLabel(tr("KI-AUSTAUSCH"))
         kopf.setStyleSheet(
-            f"color: {MUTED}; font-size: 9pt; font-weight: 600; letter-spacing: 0.5px;")
+            f"color: {MUTED}; font-size: {FS_TEXT}pt; font-weight: 600; letter-spacing: 0.5px;")
         outer.addWidget(kopf)
         hinweis = QLabel(tr("Was die KI bekam und wie ihre Antwort lautete, bevor Fleech "
                             "sie geprüft hat. Liegt verschlüsselt im Verlauf."))
         hinweis.setWordWrap(True)
-        hinweis.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt;")
+        hinweis.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
         outer.addWidget(hinweis)
 
         scroll = QScrollArea()
@@ -100,7 +103,7 @@ class KiAustauschDialog(QDialog):
 
     def _baue_aufruf(self, box: QVBoxLayout, aufruf: dict, gesamt: int) -> None:
         titel = QLabel(kopfzeile(aufruf, gesamt))
-        titel.setStyleSheet(f"color: {TEXT}; font-size: 9.5pt; font-weight: 600;"
+        titel.setStyleSheet(f"color: {TEXT}; font-size: {FS_LESE}pt; font-weight: 600;"
                             f" margin-top: 8px;")
         box.addWidget(titel)
         fehler = str(aufruf.get("fehler", "") or "")
@@ -109,7 +112,7 @@ class KiAustauschDialog(QDialog):
         if fehler:
             zeile = QLabel(tr(fehler))
             zeile.setWordWrap(True)
-            zeile.setStyleSheet(f"color: {AMBER}; font-size: 8.5pt;")
+            zeile.setStyleSheet(f"color: {AMBER}; font-size: {FS_KLEIN}pt;")
             box.addWidget(zeile)
         box.addWidget(_abschnitt(tr("EINGABE")))
         box.addWidget(_textfeld(aufruf.get("eingabe", ""), MUTED))

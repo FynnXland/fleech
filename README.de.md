@@ -259,7 +259,7 @@ erste Diktat nach dem Start dauert ein paar Sekunden länger, weil die Modelle l
 Alle Hotkeys stellst du unter Einstellungen → *Allgemein* → *Mehr Optionen* um; auch die Maustasten 4, 5 und
 Mitte lassen sich belegen.
 
-- **Bedienmodi:** *Hold-to-talk* (Standard), *Toggle* (drücken = Start, noch mal drücken =
+- **Bedienmodi:** *Halten* (Standard), *Umschalten* (drücken = Start, noch mal drücken =
   fertig) oder *Anstupsen*: einmal drücken, und nach 1–4 s Stille ist das Diktat fertig.
 - **Safe-Word:** „Kimono, mach das formeller“ wirkt auf das gerade Diktierte; ändern unter
   Einstellungen → *KI & Text* → *Mehr Optionen*. Aus in Geschäftlich und den umformenden Profilen.

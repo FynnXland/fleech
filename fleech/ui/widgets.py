@@ -23,8 +23,9 @@ from PySide6.QtWidgets import (
 
 from ..i18n import dezimal, tr
 from .theme import (
-    _STREAK_SHADES, ACCENT, ACCENT_DIM, BORDER_CARD, BORDER_CONTROL,
-    CARD, MUTED, NAV_ACTIVE_BG, TEXT, TRACK, style_button,
+    ACCENT, ACCENT_DIM, BORDER_CARD, BORDER_CONTROL, CARD, FS_KLEIN, FS_LESE, FS_TEXT, FS_TITEL,
+    FS_ZAHL, MUTED, NAV_ACTIVE_BG, RADIUS_GROSS, RADIUS_KLEIN, RADIUS_MITTEL, TEXT, TRACK,
+    _STREAK_SHADES, style_button,
 )
 
 
@@ -67,11 +68,11 @@ class HelpBadge(QLabel):
         self.setCursor(Qt.PointingHandCursor)  # kein „?"-Mauszeiger — der stoert
         self.setFocusPolicy(Qt.TabFocus)
         self.setAccessibleName(tr("Hilfe"))
-        # Design-System: TRACK-Kachel (5px Radius), Hover/Fokus kippt auf
+        # Design-System: TRACK-Kachel (RADIUS_KLEIN), Hover/Fokus kippt auf
         # NAV_ACTIVE_BG + Akzent.
         self.setStyleSheet(
             f"QLabel {{ background: {TRACK}; color: {MUTED}; border: none;"
-            f"  margin: {self._RAND}px; border-radius: 5px; font-size: 7.5pt;"
+            f"  margin: {self._RAND}px; border-radius: {RADIUS_KLEIN}px; font-size: {FS_KLEIN}pt;"
             f"  font-weight: 600; }}"
             f"QLabel:hover, QLabel:focus {{ background: {NAV_ACTIVE_BG};"
             f"  color: {ACCENT}; }}"
@@ -225,7 +226,7 @@ class WpmGauge(QWidget):
             p.drawArc(rect, 180 * 16, int(-180 * 16 * share))
         # Kennzahl unten mittig im Bogen, Label darunter (wie die KPI-Karten).
         value_font = self.font()
-        value_font.setPointSizeF(16.0)
+        value_font.setPointSizeF(FS_TITEL)
         value_font.setWeight(QFont.DemiBold)
         p.setFont(value_font)
         p.setPen(QColor(TEXT))
@@ -233,12 +234,12 @@ class WpmGauge(QWidget):
         p.drawText(QRectF(0, base - 30, self.width(), 24),
                    Qt.AlignHCenter | Qt.AlignBottom, str(round(self.wpm)))
         label_font = self.font()
-        label_font.setPointSizeF(7.5)
+        label_font.setPointSizeF(FS_KLEIN)
         label_font.setWeight(QFont.Medium)
         p.setFont(label_font)
         p.setPen(QColor(MUTED))
         p.drawText(QRectF(0, base - 4, self.width(), 16),
-                   Qt.AlignHCenter | Qt.AlignTop, tr("Wörter / Minute"))
+                   Qt.AlignHCenter | Qt.AlignTop, tr("Wörter pro Minute"))
 
 
 class StreakCalendar(QWidget):
@@ -294,7 +295,7 @@ def _card(title: str = "", header_action: QWidget | None = None) -> tuple[QFrame
     # ALLE Kind-Widgets (QLabel erbt von QFrame) und malt Pillen hinter Labels.
     # Design-System: flache Karte, 10px Radius, dezente Hairline.
     frame.setStyleSheet(
-        f"QFrame#card {{ background: {CARD}; border-radius: 10px;"
+        f"QFrame#card {{ background: {CARD}; border-radius: {RADIUS_GROSS}px;"
         f"  border: 1px solid {BORDER_CARD}; }}"
     )
     box = QVBoxLayout(frame)
@@ -306,7 +307,7 @@ def _card(title: str = "", header_action: QWidget | None = None) -> tuple[QFrame
             label = QLabel(title)
             # Karten-Titel: gedaempft, klein, semibold (Inhalt traegt die Betonung).
             label.setStyleSheet(
-                f"color: {MUTED}; font-weight: 600; font-size: 9pt;"
+                f"color: {MUTED}; font-weight: 600; font-size: {FS_TEXT}pt;"
                 f" letter-spacing: 0.3px; border: none;"
             )
             header.addWidget(label)
@@ -327,7 +328,7 @@ def _link_button(text: str) -> QPushButton:
     btn.setFocusPolicy(Qt.TabFocus)
     btn.setStyleSheet(
         f"QPushButton {{ color: {ACCENT_DIM}; background: transparent; border: none;"
-        f"  font-size: 8.5pt; padding: 0; }}"
+        f"  font-size: {FS_KLEIN}pt; padding: 0; }}"
         f"QPushButton:hover {{ color: {ACCENT}; }}"
     )
     return btn
@@ -339,7 +340,7 @@ def _metric(title: str, value: str = "0") -> tuple[QFrame, QVBoxLayout, QLabel]:
     frame, box = _card(title)
     value_label = QLabel(value)
     value_label.setStyleSheet(
-        f"color: {TEXT}; font-size: 21pt; font-weight: 600; border: none;"
+        f"color: {TEXT}; font-size: {FS_ZAHL}pt; font-weight: 600; border: none;"
     )
     box.addWidget(value_label)
     return frame, box, value_label
@@ -382,12 +383,12 @@ def _ranked_row(name_text: str, share: float, value_text: str) -> QWidget:
     h.setContentsMargins(0, 2, 0, 2)
     h.setSpacing(10)
     name = QLabel(name_text)
-    name.setStyleSheet(f"color: {TEXT}; font-size: 9.5pt; border: none;")
+    name.setStyleSheet(f"color: {TEXT}; font-size: {FS_LESE}pt; border: none;")
     name.setFixedWidth(96)
     bar = UsageBar()
     bar.set_share(share)
     value = QLabel(value_text)
-    value.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt; font-weight: 500; border: none;")
+    value.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt; font-weight: 500; border: none;")
     value.setFixedWidth(40)
     # AlignRight ALLEIN verwirft die vertikale Zentrierung des Labels — der Wert
     # saesse sonst hoeher als Balken und Name.
@@ -410,7 +411,7 @@ def _rebuild_ranked_list(box: QVBoxLayout, rows: list[QWidget], entries,
     new_rows = []
     if not entries:
         empty = QLabel(empty_text)
-        empty.setStyleSheet(f"color: {MUTED}; font-size: 9pt;")
+        empty.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
         box.addWidget(empty)
         new_rows.append(empty)
         return new_rows
@@ -435,8 +436,8 @@ def _suchfeld(platzhalter: str):
     feld.setClearButtonEnabled(True)
     feld.setStyleSheet(
         f"QLineEdit {{ background: {CARD}; color: {TEXT};"
-        f"  border: 1px solid {BORDER_CONTROL}; border-radius: 8px;"
-        f"  padding: 5px 9px; font-size: 9pt; }}"
+        f"  border: 1px solid {BORDER_CONTROL}; border-radius: {RADIUS_MITTEL}px;"
+        f"  padding: 5px 9px; font-size: {FS_TEXT}pt; }}"
         f"QLineEdit:focus {{ border-color: {ACCENT}; }}")
     return feld
 
@@ -585,13 +586,13 @@ class RueckgaengigLeiste(QFrame):
         self.setObjectName("rueckgaengig")
         self.setStyleSheet(
             f"QFrame#rueckgaengig {{ background: {NAV_ACTIVE_BG}; border: none;"
-            f"  border-radius: 8px; }}")
+            f"  border-radius: {RADIUS_MITTEL}px; }}")
         lay = QHBoxLayout(self)
         lay.setContentsMargins(12, 6, 6, 6)
         lay.setSpacing(10)
         self._text = QLabel("")
         self._text.setWordWrap(True)
-        self._text.setStyleSheet(f"color: {TEXT}; font-size: 9pt; background: transparent;")
+        self._text.setStyleSheet(f"color: {TEXT}; font-size: {FS_TEXT}pt; background: transparent;")
         self._knopf = style_button(QPushButton(tr("Rückgängig")))
         self._knopf.setToolTip(tr("Strg+Z"))
         self._knopf.clicked.connect(zurueckholen)

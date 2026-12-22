@@ -25,19 +25,22 @@ from PySide6.QtWidgets import (
 )
 
 from ..i18n import tr
-from .theme import AMBER, BG, BORDER_HAIRLINE, CARD, MUTED, TEXT, style_button
+from .theme import (
+    AMBER, BG, BORDER_HAIRLINE, CARD, FS_KLEIN, FS_LESE, FS_TEXT, FS_TITEL, MUTED,
+    RADIUS_MITTEL, TEXT, style_button,
+)
 
 log = logging.getLogger(__name__)
 
 _CODE_QSS = (f"background: {CARD}; color: {TEXT}; border: 1px solid {BORDER_HAIRLINE};"
-             f" border-radius: 8px; padding: 12px; font-family: Consolas, monospace;"
-             f" font-size: 12pt; letter-spacing: 1px;")
+             f" border-radius: {RADIUS_MITTEL}px; padding: 12px; font-family: Consolas, monospace;"
+             f" font-size: {FS_TITEL}pt; letter-spacing: 1px;")
 
 
-def _text(inhalt: str, farbe: str = MUTED, groesse: str = "9pt") -> QLabel:
+def _text(inhalt: str, farbe: str = MUTED, groesse: float = FS_TEXT) -> QLabel:
     label = QLabel(inhalt)
     label.setWordWrap(True)
-    label.setStyleSheet(f"color: {farbe}; font-size: {groesse};")
+    label.setStyleSheet(f"color: {farbe}; font-size: {groesse}pt;")
     return label
 
 
@@ -61,7 +64,7 @@ class CodeDialog(QDialog):
             outer.addWidget(_text(tr(
                 "Fleech hat deinen Verlauf, das gelernte Vokabular und die "
                 "Einstellungen verschlüsselt. Die alten Protokolle mit Diktattext "
-                "sind gelöscht."), TEXT, "10pt"))
+                "sind gelöscht."), TEXT, FS_LESE))
         outer.addWidget(_text(tr(
             "Der Schlüssel ist {ablage}. Geht dieses "
             "Konto verloren (Neuinstallation, neuer Rechner), öffnet nur dieser Code "
@@ -76,7 +79,7 @@ class CodeDialog(QDialog):
         outer.addWidget(code)
         outer.addWidget(_text(tr("Wer diesen Code und deine Dateien hat, kann sie "
                                  "lesen. Behandle ihn wie ein Passwort."),
-                              AMBER, "8.5pt"))
+                              AMBER, FS_KLEIN))
 
         knoepfe = QHBoxLayout()
         self._kopieren = style_button(QPushButton(tr("Kopieren")))
@@ -118,7 +121,7 @@ class EntsperrDialog(QDialog):
         outer.setContentsMargins(22, 18, 22, 16)
         outer.setSpacing(10)
         outer.addWidget(_text(tr("Deine Fleech-Daten sind verschlüsselt, aber der "
-                                 "Schlüssel fehlt auf diesem Konto."), TEXT, "10.5pt"))
+                                 "Schlüssel fehlt auf diesem Konto."), TEXT, FS_LESE))
         outer.addWidget(_text(tr(
             "Das passiert nach einer Neuinstallation von Windows, auf einem neuen "
             "Benutzerkonto oder wenn der Ordner von einem anderen Rechner stammt. "
@@ -129,7 +132,7 @@ class EntsperrDialog(QDialog):
         self._eingabe.setStyleSheet(_CODE_QSS)
         self._eingabe.returnPressed.connect(self._entsperre)
         outer.addWidget(self._eingabe)
-        self._meldung = _text("", AMBER, "9pt")
+        self._meldung = _text("", AMBER)
         self._meldung.hide()
         outer.addWidget(self._meldung)
 

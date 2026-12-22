@@ -13,44 +13,44 @@ es an der QApplication haengt. Seiten- und Widget-Stylesheets kommen obendrauf.
 from __future__ import annotations
 
 from .theme import (
-    ACCENT, ACCENT_DIM, BG, BORDER_CONTROL, CARD, MUTED, NAV_ACTIVE_BG, SIDEBAR, TEXT,
-    TRACK,
+    ACCENT, ACCENT_DIM, BG, BORDER_CONTROL, CARD, DEAKTIVIERT, FS_TEXT, MUTED,
+    NAV_ACTIVE_BG, RADIUS_KLEIN, RADIUS_MITTEL, SIDEBAR, TEXT, TOOLTIP_BG, TRACK,
 )
 
-# Deaktivierter Text. Bleibt unter 4,5:1 — WCAG nimmt deaktivierte Elemente
-# ausdruecklich aus, und sie sollen sich ja von bedienbaren abheben.
-_DISABLED = "#5A5C64"
-_TOOLTIP_BG = "#1F232B"
+# Deaktivierter Text (DEAKTIVIERT) bleibt unter 4,5:1 — WCAG nimmt deaktivierte
+# Elemente ausdruecklich aus, und sie sollen sich ja von bedienbaren abheben.
+_DISABLED = DEAKTIVIERT
+_TOOLTIP_BG = TOOLTIP_BG
 
 # Schlanke Scrollbars (ohne Pfeil-Buttons), dunkle Spinboxen mit gemalten Pfeilen,
 # dunkle Tooltips — das durchgaengige Dark-Design fuer Standard-Widgets.
 _GLOBAL_QSS = f"""
 QScrollBar:vertical {{ background: transparent; width: 12px; margin: 2px 2px 2px 0; }}
 QScrollBar::handle:vertical {{
-    background: rgba(255,255,255,0.13); border-radius: 4px; min-height: 34px;
+    background: rgba(255,255,255,0.13); border-radius: {RADIUS_KLEIN}px; min-height: 34px;
 }}
 QScrollBar::handle:vertical:hover {{ background: rgba(255,255,255,0.28); }}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; width: 0; }}
 QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: transparent; }}
 QScrollBar:horizontal {{ background: transparent; height: 12px; margin: 0 2px 2px 2px; }}
 QScrollBar::handle:horizontal {{
-    background: rgba(255,255,255,0.13); border-radius: 4px; min-width: 34px;
+    background: rgba(255,255,255,0.13); border-radius: {RADIUS_KLEIN}px; min-width: 34px;
 }}
 QScrollBar::handle:horizontal:hover {{ background: rgba(255,255,255,0.28); }}
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{ width: 0; height: 0; }}
 QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {{ background: transparent; }}
 QAbstractSpinBox {{
     background: {CARD}; color: {TEXT}; border: 1px solid {BORDER_CONTROL};
-    border-radius: 6px; padding: 3px 6px;
+    border-radius: {RADIUS_MITTEL}px; padding: 3px 6px;
 }}
 QAbstractSpinBox:focus {{ border-color: {ACCENT_DIM}; }}
 QAbstractSpinBox::up-button {{
     subcontrol-origin: border; subcontrol-position: top right; width: 20px;
-    border: none; border-left: 1px solid {TRACK}; border-top-right-radius: 6px;
+    border: none; border-left: 1px solid {TRACK}; border-top-right-radius: {RADIUS_MITTEL}px;
 }}
 QAbstractSpinBox::down-button {{
     subcontrol-origin: border; subcontrol-position: bottom right; width: 20px;
-    border: none; border-left: 1px solid {TRACK}; border-bottom-right-radius: 6px;
+    border: none; border-left: 1px solid {TRACK}; border-bottom-right-radius: {RADIUS_MITTEL}px;
 }}
 QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover {{
     background: {NAV_ACTIVE_BG};
@@ -66,7 +66,7 @@ QAbstractSpinBox::down-arrow:hover {{ image: url(__CHEV_DOWN_HL__); }}
 QPushButton, QToolButton, QCheckBox, QRadioButton {{ outline: none; }}
 QToolTip {{
     background: {_TOOLTIP_BG}; color: {TEXT}; border: 1px solid {TRACK};
-    border-radius: 6px; padding: 6px 8px; font-size: 9pt;
+    border-radius: {RADIUS_MITTEL}px; padding: 6px 8px; font-size: {FS_TEXT}pt;
 }}
 """
 
@@ -79,7 +79,7 @@ def wende_an(app) -> None:
     from .fokusring import installiere
 
     app.setStyle("Fusion")
-    app.setFont(QFont("Segoe UI", 9))
+    app.setFont(QFont("Segoe UI", FS_TEXT))
     pal = QPalette()
     pal.setColor(QPalette.Window, QColor(BG))
     pal.setColor(QPalette.WindowText, QColor(TEXT))

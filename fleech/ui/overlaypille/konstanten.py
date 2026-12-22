@@ -10,6 +10,7 @@ from __future__ import annotations
 from PySide6.QtGui import QColor
 
 from ...i18n import N_
+from ..theme import ACCENT, MODUS_FARBEN
 
 # Pillen-Optik: die groessere, randlose „cleane" Pille (bewusste Nutzer-Entscheidung
 # NACH dem Design-Import — das Konzept mit Punkt/Buttons bleibt, nur die Kapseln
@@ -19,7 +20,7 @@ _BG = QColor(24, 24, 28, 235)
 _BG_ARMED = QColor(16, 44, 52, 240)   # Befehls-Modus erkannt: dunkles Cyan
 _BG_PROMPT = QColor(56, 42, 16, 240)  # KI-Prompting aktiv: dunkles Amber
 _BG_PAUSED = QColor(30, 30, 34, 235)  # Pause: sichtbar matter als die Aufnahme
-_PROMPT_ACCENT = QColor(232, 161, 60)  # #E8A13C — Prompting-Akzent (Rahmen + Punkt)
+_PROMPT_ACCENT = QColor(MODUS_FARBEN["prompt"])  # Prompting-Akzent (Rahmen + Punkt)
 # Auto-Gain der Waveform (rein optisch, beeinflusst die Erkennung NICHT):
 # FLOOR = leiseste Lautstaerke, die noch als „da spricht jemand" gilt — darunter
 # wird nicht hochskaliert, sonst zappelt Stille auf Vollausschlag.
@@ -53,7 +54,7 @@ KEIN_TON_AB_S = 4.0
 # Fenster, ueber das der lauteste Rohpegel zaehlt — laenger als jede Sprechpause,
 # kurz genug, dass die Warnung noch waehrend des Diktats erscheint.
 KEIN_TON_FENSTER_S = 5.0
-_ACCENT = QColor(53, 192, 216)  # #35C0D8 — Brand-Akzent (✓, Edit-Modus-Rahmen)
+_ACCENT = QColor(ACCENT)  # Brand-Akzent (✓, Edit-Modus-Rahmen)
 _MARGIN = 24  # Abstand zum Bildschirmrand fuer die Presets
 _FALLBACK_FLASH_MS = 3000  # so lange bleibt der Haken nach einem Fallback amber
 # Formel-Vorschau: laenger als das normale Transkript, weil man eine Formel

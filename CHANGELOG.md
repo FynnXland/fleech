@@ -11,6 +11,29 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 6.6.5 — 2026-12-08 · nicht einzeln veröffentlicht
+
+**Die Oberfläche spricht eine Sprache.** Dieselbe Sache hieß bisher je nach Stelle
+anders. Jetzt heißt es überall *Pille* statt „Overlay“, *Töne* statt „UI-Sounds“,
+*Diktiertaste* und *Profiltaste* statt „Hotkey“, *Halten* und *Umschalten* statt
+„Hold-to-talk“ und „Toggle“, *„Nicht stören“* wie in Windows, *Vollbild-/Spiel-Erkennung*
+und *Wörter pro Minute* statt „WPM“. Die Karte „Kurz-Stats“ auf Home heißt jetzt
+*Auf einen Blick*.
+
+**Einstellungen springen nicht mehr.** Die Felder beginnen auf allen sechs Seiten an
+derselben Stelle, jede Seite trägt oben ihren Namen, und Knöpfe wie *Verlauf löschen …*
+sind nicht mehr über die ganze Breite gezogen.
+
+**Der Verlauf geht auch mit der Tastatur.** Mit Tab gelangst du in die Liste, mit den
+Pfeiltasten von Eintrag zu Eintrag. Enter öffnet den vollen Text, Entf löscht (mit
+*Rückgängig*), die Menütaste öffnet das Kontextmenü. Das × erscheint auch, wenn ein
+Eintrag den Fokus hat, nicht nur unter der Maus.
+
+**Einheitlichere Schrift, Ecken und Farben.** Statt 14 Schriftgrößen gibt es sechs Stufen,
+statt neun Eckenradien drei. Fehlermeldungen sind in einem helleren Rot geschrieben,
+Hinweise in einem helleren Grau, beide jetzt gut lesbar auf den Karten. Alle Titel
+haben dieselbe Größe: auf den Hauptseiten etwas größer, in der Einführung etwas kleiner.
+
 ## 6.6.4 — 2026-12-08 · nicht einzeln veröffentlicht
 
 **Gelöschte Verlaufseinträge lassen sich zurückholen.** Ein Klick auf das × an einem

@@ -20,8 +20,8 @@ from ...milestones import word_milestone
 from ..dialogs import WordDetailDialog
 from .anzeigetext import ganzzahl
 from ..theme import (
-    ACCENT, MUTED, PAGE_MARGINS, PAGE_SPACING, TEXT, page_title_qss,
-    style_button,
+    ACCENT, AKZENT_FLAECHE, FS_KLEIN, FS_TEXT, MUTED, PAGE_MARGINS, PAGE_SPACING, RADIUS_MITTEL,
+    TEXT, page_title_qss, style_button,
 )
 from ..widgets import (
     StreakCalendar, WpmGauge, _card, _diktierzeit_text, _link_button, _metric,
@@ -225,7 +225,7 @@ class InsightsPage(QWidget):
         row1.setSpacing(12)
         outer.addLayout(row1)
 
-        self._wpm_frame, wpm_box = _card(tr("WPM"))
+        self._wpm_frame, wpm_box = _card(tr("Tempo"))
         gauge_row = QHBoxLayout()
         self._gauge = WpmGauge()
         gauge_row.addStretch(1)
@@ -240,13 +240,13 @@ class InsightsPage(QWidget):
         self._time_label.setWordWrap(True)
         self._time_label.setAlignment(Qt.AlignCenter)
         self._time_label.setStyleSheet(
-            f"color: {MUTED}; font-size: 8.5pt; border: none;")
+            f"color: {MUTED}; font-size: {FS_KLEIN}pt; border: none;")
         wpm_box.addWidget(self._time_label)
         wpm_box.addStretch(1)
 
         self._fix_frame, fix_box, self._fix_value = _metric(tr("Korrekturen von Fleech"))
         self._fix_detail = QLabel("")
-        self._fix_detail.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt; border: none;")
+        self._fix_detail.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt; border: none;")
         fix_box.addWidget(self._fix_detail)
         fix_box.addStretch(1)
 
@@ -258,7 +258,7 @@ class InsightsPage(QWidget):
         # „etwa das 1,2-Fache von Momo" schon.
         self._local_label = QLabel("")
         self._local_label.setWordWrap(True)
-        self._local_label.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt; border: none;")
+        self._local_label.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt; border: none;")
         words_box.addWidget(self._local_label)
         words_box.addStretch(1)
 
@@ -278,7 +278,7 @@ class InsightsPage(QWidget):
         self._calendar = StreakCalendar()
         streak_box.addWidget(self._calendar)
         self._streak_label = QLabel("")
-        self._streak_label.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt; border: none;")
+        self._streak_label.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt; border: none;")
         streak_box.addWidget(self._streak_label)
         row2.addWidget(self._usage_frame, 1)
         row2.addWidget(self._streak_frame, 1)
@@ -302,7 +302,7 @@ class InsightsPage(QWidget):
         self._pattern_frame, pattern_box = _card(tr("Deine Muster"))
         self._pattern_label = QLabel("")
         self._pattern_label.setWordWrap(True)
-        self._pattern_label.setStyleSheet(f"color: {TEXT}; font-size: 9pt; border: none;")
+        self._pattern_label.setStyleSheet(f"color: {TEXT}; font-size: {FS_TEXT}pt; border: none;")
         pattern_box.addWidget(self._pattern_label)
         pattern_box.addStretch(1)
         row3.addWidget(self._pattern_frame, 1)
@@ -317,7 +317,7 @@ class InsightsPage(QWidget):
         self._processing_frame, processing_box = _card(tr("Verarbeitung"))
         self._processing_label = QLabel("")
         self._processing_label.setWordWrap(True)
-        self._processing_label.setStyleSheet(f"color: {TEXT}; font-size: 9pt; border: none;")
+        self._processing_label.setStyleSheet(f"color: {TEXT}; font-size: {FS_TEXT}pt; border: none;")
         processing_box.addWidget(self._processing_label)
         processing_box.addStretch(1)
         row3.addWidget(self._processing_frame, 1)
@@ -332,7 +332,7 @@ class InsightsPage(QWidget):
     def _advice_text(self, text: str) -> QWidget:
         label = QLabel(text)
         label.setWordWrap(True)
-        label.setStyleSheet(f"color: {TEXT}; font-size: 9pt; border: none;")
+        label.setStyleSheet(f"color: {TEXT}; font-size: {FS_TEXT}pt; border: none;")
         self._advice_box.addWidget(label)
         return label
 
@@ -348,7 +348,7 @@ class InsightsPage(QWidget):
             "„{falsch}“ wurde {n}× zu „{richtig}“ korrigiert — die Regel ersetzt "
             "„{falsch}“ künftig überall durch „{richtig}“.",
             falsch=wrong, richtig=right, n=count))
-        label.setStyleSheet(f"color: {TEXT}; font-size: 9pt; border: none;")
+        label.setStyleSheet(f"color: {TEXT}; font-size: {FS_TEXT}pt; border: none;")
         button = style_button(QPushButton(tr("Als Regel übernehmen")))
         # Daten am Button statt in einem Lambda: ein Lambda, das `self` faengt und in
         # einem Kind-Widget haengt, erzeugt einen Referenzzyklus (real: sporadische
@@ -388,7 +388,7 @@ class InsightsPage(QWidget):
             a=frage.haeufig, n_a=frage.haeufig_anzahl,
             b=frage.selten, n_b=frage.selten_anzahl))
         label.setWordWrap(True)
-        label.setStyleSheet(f"color: {TEXT}; font-size: 9pt; border: none;")
+        label.setStyleSheet(f"color: {TEXT}; font-size: {FS_TEXT}pt; border: none;")
         h.addWidget(label, 1)
         # Jede Seite ein Knopf „diese ist richtig": die ANDERE wird zur Regel
         # „falsch => richtig" und wirkt damit in beide Richtungen (Priming vor der
@@ -580,7 +580,7 @@ class InsightsPage(QWidget):
     def enable_hiding(self, settings, on_changed) -> None:
         """Jede Karte per Rechtsklick ausblendbar machen (statt Checkbox-Liste)."""
         for frame, title, attr in (
-            (self._wpm_frame, tr("Wörter/Minute"), "insights_show_wpm"),
+            (self._wpm_frame, tr("Wörter pro Minute"), "insights_show_wpm"),
             (self._fix_frame, tr("Korrekturen"), "insights_show_corrections"),
             (self._words_frame, tr("Wörter diktiert"), "insights_show_words"),
             (self._usage_frame, tr("App-Nutzung"), "insights_show_app_usage"),
@@ -623,9 +623,9 @@ class InsightsPage(QWidget):
             aktiv = key == self._range
             btn.setChecked(aktiv)
             btn.setStyleSheet(
-                f"QPushButton {{ background: {'#16333a' if aktiv else 'transparent'};"
+                f"QPushButton {{ background: {AKZENT_FLAECHE if aktiv else 'transparent'};"
                 f"  color: {ACCENT if aktiv else MUTED}; border: none;"
-                f"  border-radius: 7px; padding: 4px 11px; font-size: 8.5pt;"
+                f"  border-radius: {RADIUS_MITTEL}px; padding: 4px 11px; font-size: {FS_KLEIN}pt;"
                 f"  font-weight: {'600' if aktiv else '500'}; }}"
                 f"QPushButton:hover {{ color: {TEXT}; }}"
             )

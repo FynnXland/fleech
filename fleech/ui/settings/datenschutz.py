@@ -12,7 +12,7 @@ from __future__ import annotations
 from PySide6.QtWidgets import QPushButton
 
 from ...i18n import N_, tr
-from ..theme import style_button
+from ..theme import FS_KLEIN, WARNUNG, style_button
 from . import advanced
 from .common import hint
 from .mehr import angleichen, bereich
@@ -76,7 +76,7 @@ def _verschluesselung(panel, form) -> None:
     panel._code_offen = hint(tr("Noch nicht notiert. Ohne Code sind die Daten nach einer "
                                 "Neuinstallation weg."))
     panel._code_offen.setWordWrap(False)
-    panel._code_offen.setStyleSheet("color: #E0A030; font-size: 8pt;")
+    panel._code_offen.setStyleSheet(f"color: {WARNUNG}; font-size: {FS_KLEIN}pt;")
     panel._code_offen.setHidden(bool(s.general.wiederherstellung_notiert))
     form.addRow("", panel._code_offen)
 

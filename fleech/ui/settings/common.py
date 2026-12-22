@@ -10,13 +10,14 @@ from __future__ import annotations
 from PySide6.QtWidgets import QLabel
 
 from ...i18n import N_, tr
+from ..theme import FS_KLEIN, MUTED
 
 
 def hint(text: str) -> QLabel:
     """Einzeilige Seiten-Einordnung oben — der einzige dauerhaft sichtbare Hinweis."""
     label = QLabel(text)
     label.setWordWrap(True)
-    label.setStyleSheet("color: #808088; font-size: 8pt;")
+    label.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
     return label
 
 

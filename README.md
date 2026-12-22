@@ -257,7 +257,7 @@ after a start takes a few seconds longer while the models load.
 You can change every hotkey under Settings → *General* → *More options* and also bind mouse
 buttons 4, 5 and middle.
 
-- **Recording modes:** *Hold-to-talk* (default), *Toggle* (press to start, press again to
+- **Recording modes:** *Hold* (default), *Toggle* (press to start, press again to
   finish) or *Nudge*: press once, and the dictation ends after 1–4 s of silence.
 - **Safe word:** "Kimono, make that more formal" acts on what you just dictated; change it
   under Settings → *AI & Text* → *More options*. Off in *Business* and the rewriting profiles.

@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QCheckBox, QVBoxLayout, QWidget
 
-from ..theme import TEXT
+from ..theme import FS_LESE, TEXT
 from ...i18n import tr
 from .bausteine import notiz, text, titel
 
@@ -39,7 +39,7 @@ def build(dialog) -> QWidget:
     )))
     box = QCheckBox(tr("Diktate im Verlauf aufheben"))
     box.setChecked(bool(dialog.settings.general.save_history))
-    box.setStyleSheet(f"color: {TEXT}; font-size: 10pt;")
+    box.setStyleSheet(f"color: {TEXT}; font-size: {FS_LESE}pt;")
     box.toggled.connect(dialog._on_verlauf_toggled)
     dialog._verlauf_cb = box
     lay.addWidget(box)

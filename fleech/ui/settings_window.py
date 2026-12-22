@@ -24,8 +24,9 @@ from ..i18n import N_, tr
 from ..usersettings import UserSettings
 from . import autostart
 from .theme import (
-    ACCENT, ACCENT_DIM, BORDER_CONTROL, BORDER_HAIRLINE, CARD, MUTED, NAV_ACTIVE_BG, ROW_HOVER,
-    SIDEBAR, TEXT, TRACK, button_qss,
+    ACCENT, ACCENT_DIM, BORDER_CONTROL, BORDER_HAIRLINE, CARD, FS_LESE, FS_TEXT, MUTED,
+    NAV_ACTIVE_BG, RADIUS_KLEIN, RADIUS_MITTEL, ROW_HOVER, SIDEBAR, TEXT, TRACK, button_qss,
+    page_title_qss, rund,
 )
 from .settings.wortprobe import WortprobeMixin
 from .widgets import HelpBadge, benenne_felder
@@ -40,16 +41,16 @@ log = logging.getLogger(__name__)
 _PANEL_QSS = f"""
 QListWidget {{
     background: transparent; border: none; outline: none;
-    color: {MUTED}; font-size: 9.5pt; font-weight: 500;
+    color: {MUTED}; font-size: {FS_LESE}pt; font-weight: 500;
 }}
-QListWidget::item {{ padding: 6px 10px; border-radius: 8px; margin: 1px 6px; }}
+QListWidget::item {{ padding: 6px 10px; border-radius: {RADIUS_MITTEL}px; margin: 1px 6px; }}
 QListWidget::item:hover {{ background: {CARD}; color: {TEXT}; }}
 QListWidget::item:selected {{ background: {NAV_ACTIVE_BG}; color: {ACCENT}; }}
 QScrollArea {{ background: transparent; border: none; }}
 QScrollArea > QWidget > QWidget {{ background: transparent; }}
 QLineEdit, QComboBox, QPlainTextEdit {{
     background: {CARD}; color: {TEXT};
-    border: 1px solid {BORDER_CONTROL}; border-radius: 8px; padding: 5px 10px;
+    border: 1px solid {BORDER_CONTROL}; border-radius: {RADIUS_MITTEL}px; padding: 5px 10px;
 }}
 QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus {{ border-color: {ACCENT_DIM}; }}
 QComboBox:hover {{ background: {ROW_HOVER}; }}
@@ -63,22 +64,22 @@ QComboBox QAbstractItemView {{
     selection-background-color: {NAV_ACTIVE_BG}; selection-color: {ACCENT};
 }}
 QComboBox QAbstractItemView::item {{
-    min-height: 24px; padding: 4px 8px; border-radius: 5px;
+    min-height: 24px; padding: 4px 8px; border-radius: {RADIUS_KLEIN}px;
 }}
 {button_qss("default")}
 QCheckBox {{ color: {TEXT}; spacing: 8px; }}
 QCheckBox::indicator {{
-    width: 15px; height: 15px; border-radius: 4px;
+    width: 15px; height: 15px; border-radius: {RADIUS_KLEIN}px;
     border: 1.5px solid {BORDER_CONTROL}; background: transparent;
 }}
 QCheckBox::indicator:hover {{ border-color: {TEXT}; }}
 QCheckBox::indicator:checked {{
     background: {ACCENT}; border-color: {ACCENT}; image: url(__CHEV_CHECK__);
 }}
-QSlider::groove:horizontal {{ height: 4px; background: {TRACK}; border-radius: 2px; }}
-QSlider::sub-page:horizontal {{ background: {ACCENT}; border-radius: 2px; }}
+QSlider::groove:horizontal {{ height: 4px; background: {TRACK}; border-radius: {rund(4)}px; }}
+QSlider::sub-page:horizontal {{ background: {ACCENT}; border-radius: {rund(4)}px; }}
 QSlider::handle:horizontal {{
-    width: 13px; height: 13px; margin: -5px 0; border-radius: 6px; background: {TEXT};
+    width: 13px; height: 13px; margin: -5px 0; border-radius: {rund(13)}px; background: {TEXT};
 }}
 """
 
@@ -177,6 +178,11 @@ class SettingsPanel(WortprobeMixin, QWidget):
         holder = QWidget()
         outer = QVBoxLayout(holder)
         outer.setContentsMargins(20, 8, 20, 16)
+        # Seitentitel wie auf den Hauptseiten (Audit-Befund 5): Die Seite sagt selbst,
+        # wo man ist, nicht nur die markierte Zeile links.
+        titel = QLabel(tr(self.PAGES[self._pages.count()]))
+        titel.setStyleSheet(page_title_qss())
+        outer.addWidget(titel)
         form_holder = QWidget()
         form = QFormLayout(form_holder)
         # Linksbuendige Bezeichnungen (ruhiger als rechtsbuendig „flatternde" Labels).
@@ -494,8 +500,8 @@ class SettingsPanel(WortprobeMixin, QWidget):
         box.setValue(float(current or lo))
         box.setStyleSheet(apply_chevrons(
             f"QDoubleSpinBox {{ background: {CARD}; color: {TEXT};"
-            f"  border: 1px solid {BORDER_CONTROL}; border-radius: 8px;"
-            f"  padding: 5px 8px; font-size: 9.5pt; }}"
+            f"  border: 1px solid {BORDER_CONTROL}; border-radius: {RADIUS_MITTEL}px;"
+            f"  padding: 5px 8px; font-size: {FS_LESE}pt; }}"
             f"QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {{"
             f"  width: 16px; border: none; background: transparent; }}"
             f"QDoubleSpinBox::up-arrow {{ image: url(__CHEV_UP__);"
@@ -515,7 +521,7 @@ class SettingsPanel(WortprobeMixin, QWidget):
         value_label.setFixedWidth(44)
         value_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         # Design-System: Live-Wert in Akzent, semibold (SliderField).
-        value_label.setStyleSheet(f"color: {ACCENT}; font-size: 9pt; font-weight: 600;")
+        value_label.setStyleSheet(f"color: {ACCENT}; font-size: {FS_TEXT}pt; font-weight: 600;")
 
         def on_change(v):
             value_label.setText(f"{v} %")
@@ -601,8 +607,6 @@ class SettingsPanel(WortprobeMixin, QWidget):
         seiten.build_all(self)
 
 
-
-
     def _on_overlay_edit_clicked(self) -> None:
         toggle = self._overlay_hooks.get("edit_toggle")
         if toggle is None:
@@ -612,7 +616,7 @@ class SettingsPanel(WortprobeMixin, QWidget):
     def set_overlay_editing(self, editing: bool) -> None:
         """Beschriftung des Bearbeiten-Buttons mit dem Overlay-Zustand synchron halten."""
         self._overlay_edit_btn.setText(
-            tr("Fertig – Position speichern") if editing else tr("Overlay bearbeiten")
+            tr("Fertig – Position speichern") if editing else tr("Pille bearbeiten")
         )
 
     def _check_updates(self) -> None:

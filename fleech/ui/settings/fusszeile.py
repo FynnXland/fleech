@@ -20,7 +20,7 @@ import errno
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QWidget
 
 from ...i18n import tr
-from ..theme import DANGER_TEXT, MUTED, style_button
+from ..theme import DANGER_TEXT, FS_KLEIN, FS_TEXT, MUTED, style_button
 
 
 def speichere_und_melde(settings, fuss: "Fusszeile") -> bool:
@@ -58,10 +58,10 @@ class Fusszeile(QWidget):
         lay.setContentsMargins(8, 2, 4, 0)
         lay.setSpacing(10)
         self._hinweis = QLabel(tr("Änderungen werden automatisch gespeichert."))
-        self._hinweis.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt;")
+        self._hinweis.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
         self._fehler = QLabel("")
         self._fehler.setWordWrap(True)
-        self._fehler.setStyleSheet(f"color: {DANGER_TEXT}; font-size: 9pt;")
+        self._fehler.setStyleSheet(f"color: {DANGER_TEXT}; font-size: {FS_TEXT}pt;")
         self._erneut = style_button(QPushButton(tr("Erneut versuchen")))
         self._erneut.clicked.connect(erneut)
         lay.addWidget(self._hinweis)

@@ -99,7 +99,8 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   `tr("…", platzhalter=…)` beim Anzeigen (nie auf Modulebene, Konstanten mit `N_()`), Englisch in
   `fleech/i18n/en/<bereich>.json`. **Neuer sichtbarer Text = `tr()` + englischer Eintrag**
   (`tests/test_i18n.py` wacht; Suchhilfe `python -m fleech.i18n.pruefung --offen <pfad>`).
-  Logs und Prompts nie durch `tr()`. Umschalten wirkt nach Neustart.
+  Logs und Prompts nie durch `tr()`. Umschalten wirkt nach Neustart. Wörter nach
+  `docs/glossar.de.md` (Pille, Töne, Taste, „Nicht stören“ … — der Test kennt die verbotenen).
 - `fleech/history.py` — SQLite-Verlauf (`history.db`), Stats für Insights; je Eintrag seit 5.10.4
   auch `reason`/`profile`/`title`/`dropped`. `fleech/gruende.py` — die Grund-Texte dazu.
 - `fleech/ui/` — `desktop.py` (Aufbau, Aufnahme-Lebenszyklus, Hotkeys, Verdrahtung),
@@ -114,11 +115,16 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   Löschen = sofort + `widgets.RueckgaengigLeiste`, keine Rückfrage, wenn es umkehrbar ist
   (Profile, Verlauf via `HistoryStore.entnehme`/`lege_zurueck`, Titel-Ausnahmen); nur „alles
   löschen“ fragt. Neue Felder ohne QFormLayout-Zeile bekommen `setAccessibleName`.
+  **Schriftgröße, Radius, Farbe nur als Token aus `theme.py`** (`FS_*`-Skala mit sechs Stufen
+  nach Rolle, `RADIUS_*`, `rund(hoehe)` für runde Formen, `ERFOLG`/`WARNUNG`/`FEHLER` …) —
+  `tests/test_design_token.py` findet jede Zahl und jeden Hex-Wert außerhalb. Formulare der
+  Einstellungen: `mehr.angleichen` setzt die Spalte auf `FORM_LABEL_W`, Knöpfe ungestreckt.
 - `fleech/ui/pages/` — die vier Seiten des Hauptfensters (home, insights, apps, profiles);
   dazu `verlauffilter` (Suche/Zeitraum/Export der Home-Timeline), `jetztzeile`
   („Wenn du jetzt diktierst …" auf der Apps-Seite, ohne Qt prüfbar), `titelvorschlag`
   (Titel per Knopf übernehmen), `appsvorschlaege` (Zuordnungs-Karte der Apps-Seite) und
-  `titelregeln` (Titel-Ausnahmen: Zeile mit ×, Entfernen/Zurücklegen ohne Qt).
+  `titelregeln` (Titel-Ausnahmen: Zeile mit ×, Entfernen/Zurücklegen ohne Qt) und
+  `verlaufzeile` (eine Verlaufszeile: ein Tab-Stopp für die Liste, Pfeile, Enter, Entf).
 - `fleech/varianten.py` — Schreibvarianten desselben Begriffs (Cloud-Code/Claude Code)
   für die Vorschlagskarte; `fleech/profilexport.py` — Profile als JSON sichern/einlesen;
   `fleech/settingsheilung.py`, `fleech/gruende.py` s. o.

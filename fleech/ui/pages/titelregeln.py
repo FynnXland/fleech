@@ -16,7 +16,7 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QWidget
 
 from ...i18n import tr
-from ..theme import MUTED, TEXT, TRACK
+from ..theme import FS_LESE, MUTED, RADIUS_MITTEL, TEXT, TRACK
 from ..widgets import _x_icon
 
 
@@ -58,7 +58,7 @@ class RegelZeile(QWidget):
         self.setMinimumHeight(32)
         lay.setSpacing(6)
         beschriftung = QLabel(text)
-        beschriftung.setStyleSheet(f"color: {TEXT}; font-size: 9.5pt; background: transparent;")
+        beschriftung.setStyleSheet(f"color: {TEXT}; font-size: {FS_LESE}pt; background: transparent;")
         lay.addWidget(beschriftung, 1)
         self.knopf = QPushButton()
         self.knopf.setIcon(_x_icon(MUTED))
@@ -68,7 +68,7 @@ class RegelZeile(QWidget):
         self.knopf.setToolTip(tr("Ausnahme entfernen"))
         self.knopf.setAccessibleName(tr("Ausnahme „{titel}“ entfernen", titel=titel))
         self.knopf.setStyleSheet(
-            "QPushButton { background: transparent; border: none; border-radius: 8px; }"
+            f"QPushButton {{ background: transparent; border: none; border-radius: {RADIUS_MITTEL}px; }}"
             f"QPushButton:hover {{ background: {TRACK}; }}")
         self.knopf.clicked.connect(entfernen)
         lay.addWidget(self.knopf)

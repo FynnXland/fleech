@@ -22,7 +22,10 @@ from PySide6.QtWidgets import (
 
 from ..i18n import tr
 from ..usersettings import SETTINGS_DIR
-from .theme import ACCENT, BORDER_HAIRLINE, CARD, MUTED, TEXT, style_button
+from .theme import (
+    ACCENT, BORDER_HAIRLINE, CARD, FS_LESE, FS_TEXT, FS_TITEL, MUTED, RADIUS_MITTEL, TEXT, rund,
+    style_button,
+)
 from .updates import download_update, install_update
 
 log = logging.getLogger(__name__)
@@ -62,7 +65,7 @@ class UpdateDialog(QDialog):
         lay.setSpacing(12)
 
         titel = QLabel(tr("Fleech {version} ist verfügbar", version=self._info.get("latest", "?")))
-        titel.setStyleSheet(f"color: {TEXT}; font-size: 14pt; font-weight: 600;")
+        titel.setStyleSheet(f"color: {TEXT}; font-size: {FS_TITEL}pt; font-weight: 600;")
         titel.setWordWrap(True)
         lay.addWidget(titel)
 
@@ -72,7 +75,7 @@ class UpdateDialog(QDialog):
             tr("Installiert: {version} · Download {mb} MB", version=aktuell,
                mb=f"{groesse / (1024 * 1024):.0f}")
             if groesse else tr("Installiert: {version}", version=aktuell))
-        unter.setStyleSheet(f"color: {MUTED}; font-size: 9pt;")
+        unter.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
         lay.addWidget(unter)
 
         notizen = str(self._info.get("notes") or "").strip()
@@ -83,8 +86,8 @@ class UpdateDialog(QDialog):
             feld.setFixedHeight(140)
             feld.setStyleSheet(
                 f"QTextEdit {{ background: rgba(255,255,255,0.03); color: {TEXT};"
-                f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: 8px;"
-                f"  font-size: 9.5pt; padding: 8px; }}"
+                f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: {RADIUS_MITTEL}px;"
+                f"  font-size: {FS_LESE}pt; padding: 8px; }}"
             )
             lay.addWidget(feld)
 
@@ -93,15 +96,15 @@ class UpdateDialog(QDialog):
         self._bar.setFixedHeight(6)
         self._bar.setStyleSheet(
             f"QProgressBar {{ background: rgba(255,255,255,0.07); border: none;"
-            f"  border-radius: 3px; }}"
-            f"QProgressBar::chunk {{ background: {ACCENT}; border-radius: 3px; }}"
+            f"  border-radius: {rund(6)}px; }}"
+            f"QProgressBar::chunk {{ background: {ACCENT}; border-radius: {rund(6)}px; }}"
         )
         self._bar.hide()
         lay.addWidget(self._bar)
 
         self._status = QLabel("")
         self._status.setWordWrap(True)
-        self._status.setStyleSheet(f"color: {MUTED}; font-size: 9pt;")
+        self._status.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
         lay.addWidget(self._status)
 
         knoepfe = QHBoxLayout()

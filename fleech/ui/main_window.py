@@ -28,7 +28,11 @@ from .. import __version__
 from ..i18n import tr
 from ..history import HistoryStore
 from ..usersettings import UserSettings
-from .theme import ACCENT, CARD, MUTED, SIDEBAR, TEXT
+from .theme import (
+    ACCENT, ACCENT_DIM, BG, BORDER_CARD, BORDER_HAIRLINE, CARD, DANGER_TEXT, FS_LESE, FS_MARKE,
+    MUTED, NAV_ACTIVE_BG, ON_ACCENT, RADIUS_FENSTER, RADIUS_MITTEL, ROW_HOVER, SIDEBAR, TEXT,
+    TRACK, _STREAK_SHADES, button_qss, style_button,
+)
 
 # -- Weiterhin von hier erreichbar (Re-Export, siehe Modul-Docstring) --------------
 from .dialogs import (  # noqa: F401
@@ -42,10 +46,6 @@ from .pages.insights import (  # noqa: F401
     InsightsPage, _latency_trend_line, _processing_summary,
 )
 from .pages.profiles import ProfilesPage  # noqa: F401
-from .theme import (  # noqa: F401
-    _STREAK_SHADES, ACCENT_DIM, BG, BORDER_CARD, BORDER_HAIRLINE, DANGER_TEXT,
-    NAV_ACTIVE_BG, ON_ACCENT, ROW_HOVER, TRACK, button_qss, style_button,
-)
 from .widgets import (  # noqa: F401
     HelpBadge, StreakCalendar, UsageBar, WpmGauge, _ElidedLabel, _card, _dauer,
     _diktierzeit_text, _link_button, _metric, _no_hscroll, _passt, _ranked_row,
@@ -194,7 +194,7 @@ class MainWindow(QMainWindow):
         logo = QLabel()
         logo.setPixmap(_logo_pixmap(30, self.devicePixelRatioF()))
         brand_name = QLabel("Fleech")
-        brand_name.setStyleSheet(f"color: {TEXT}; font-size: 15pt; font-weight: 600;")
+        brand_name.setStyleSheet(f"color: {TEXT}; font-size: {FS_MARKE}pt; font-weight: 600;")
         brand.addWidget(logo)
         brand.addWidget(brand_name)
         brand.addStretch(1)
@@ -213,8 +213,8 @@ class MainWindow(QMainWindow):
             # Design-System: gedaempft → Hover hellt auch die SCHRIFT auf → aktiv Akzent.
             btn.setStyleSheet(
                 f"QPushButton {{ color: {MUTED}; background: transparent; border: none;"
-                f"  border-radius: 8px; padding: 0 10px; text-align: left;"
-                f"  font-size: 10pt; font-weight: 500; }}"
+                f"  border-radius: {RADIUS_MITTEL}px; padding: 0 10px; text-align: left;"
+                f"  font-size: {FS_LESE}pt; font-weight: 500; }}"
                 f"QPushButton:hover {{ background: {CARD}; color: {TEXT}; }}"
                 f"QPushButton:checked {{ background: {NAV_ACTIVE_BG}; color: {ACCENT}; }}"
             )
@@ -272,7 +272,7 @@ class MainWindow(QMainWindow):
         content = QWidget()
         content.setObjectName("content")
         content.setStyleSheet(
-            f"QWidget#content {{ background: {BG}; border-top-left-radius: 16px; }}"
+            f"QWidget#content {{ background: {BG}; border-top-left-radius: {RADIUS_FENSTER}px; }}"
         )
         content_lay = QVBoxLayout(content)
         content_lay.setContentsMargins(0, 0, 0, 0)

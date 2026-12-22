@@ -62,3 +62,18 @@ def test_vorgabe_ist_systemsprache():
     from fleech.usersettings import UserSettings
 
     assert UserSettings().general.ui_language == "auto"
+
+
+# Glossar (docs/glossar.de.md): Diese Wörter stehen in keinem sichtbaren deutschen
+# Text mehr — bis 6.6.4 hieß dieselbe Sache je nach Seite „Overlay“ oder „Pille“.
+GLOSSAR_VERBOTEN = ["Overlay", "Hotkey", "Sound", "Toast", "WPM", "Gaming", "Fullscreen",
+                    "Do Not Disturb", "DND", "Hold-to-talk", "Toggle"]
+
+
+def test_sichtbare_texte_halten_das_glossar_ein():
+    funde = []
+    for datei in sorted(i18n.katalog_dir("en").glob("*.json")):
+        for deutsch in json.loads(datei.read_text(encoding="utf-8")):
+            funde += [(datei.stem, wort, deutsch[:60]) for wort in GLOSSAR_VERBOTEN
+                      if wort in deutsch]
+    assert not funde, f"Wort laut docs/glossar.de.md ersetzen: {funde}"

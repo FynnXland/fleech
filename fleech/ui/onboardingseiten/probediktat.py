@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QLabel, QPlainTextEdit, QVBoxLayout, QWidget
 
 from ... import i18n
 from ...i18n import tr
-from ..theme import BORDER_CONTROL, TEXT
+from ..theme import BORDER_CONTROL, FS_LESE, RADIUS_MITTEL, TEXT
 from .bausteine import GRUEN, NOTIZ_STIL, notiz, text, titel
 from .taste import tasten_name
 
@@ -35,8 +35,8 @@ def build(dialog) -> QWidget:
     beispiel = QLabel("")
     beispiel.setWordWrap(True)
     beispiel.setStyleSheet(
-        f"color: {TEXT}; font-size: 10.5pt; font-style: italic;"
-        f" background: rgba(255,255,255,0.05); border-radius: 8px; padding: 10px;"
+        f"color: {TEXT}; font-size: {FS_LESE}pt; font-style: italic;"
+        f" background: rgba(255,255,255,0.05); border-radius: {RADIUS_MITTEL}px; padding: 10px;"
     )
     dialog._probe_beispiel = beispiel
     lay.addWidget(beispiel)
@@ -46,8 +46,8 @@ def build(dialog) -> QWidget:
     feld.setFixedHeight(90)
     feld.setStyleSheet(
         f"QPlainTextEdit {{ background: rgba(255,255,255,0.04); color: {TEXT};"
-        f"  border: 1px solid {BORDER_CONTROL}; border-radius: 8px; padding: 6px;"
-        f"  font-size: 10.5pt; }}"
+        f"  border: 1px solid {BORDER_CONTROL}; border-radius: {RADIUS_MITTEL}px; padding: 6px;"
+        f"  font-size: {FS_LESE}pt; }}"
     )
     feld.textChanged.connect(dialog._on_probe_text)
     dialog._probe_feld = feld

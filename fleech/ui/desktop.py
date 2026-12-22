@@ -95,7 +95,7 @@ class DesktopApp(
             self.settings, self._on_setting_changed, list_input_devices,
             test_hooks={
                 "toast": lambda: self.notifier.toast(
-                    "background_info", "Fleech", tr("Test-Toast — Kanal funktioniert."),
+                    "background_info", "Fleech", tr("Test-Benachrichtigung — Kanal funktioniert."),
                     bypass_cooldown=True,
                 ),
                 "sound": lambda: self.notifier.sound("commit"),

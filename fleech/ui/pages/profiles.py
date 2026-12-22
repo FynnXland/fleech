@@ -29,8 +29,9 @@ from ...usersettings import UserSettings
 from ..chevron import apply_chevrons
 from ..dialogs import PromptDialog
 from ..theme import (
-    ACCENT, BORDER_CONTROL, CARD, MUTED, NAV_ACTIVE_BG, PAGE_MARGINS,
-    PAGE_SPACING, ROW_HOVER, SIDEBAR, TEXT, TRACK, page_title_qss, style_button,
+    ACCENT, BORDER_CONTROL, CARD, FS_KLEIN, FS_LESE, FS_TEXT, FS_UNTERTITEL, MODUS_FARBEN,
+    MUTED, NAV_ACTIVE_BG, PAGE_MARGINS, PAGE_SPACING, RADIUS_KLEIN, RADIUS_MITTEL, ROW_HOVER,
+    SIDEBAR, TEXT, TRACK, page_title_qss, rund, style_button,
 )
 from ..settings.fusszeile import Fusszeile, speichere_und_melde
 from ..widgets import HelpBadge, RueckgaengigLeiste, _card, _no_hscroll, _passt, _suchfeld
@@ -40,16 +41,16 @@ log = logging.getLogger(__name__)
 # Design-System: Zeilen 7/10-Padding, Radius 8; Hover eine Flaechenstufe heller.
 _LIST_QSS = (
     f"QListWidget {{ background: transparent; border: none; outline: none;"
-    f"  color: {TEXT}; font-size: 9.5pt; }}"
-    f"QListWidget::item {{ padding: 7px 10px; border-radius: 8px; }}"
+    f"  color: {TEXT}; font-size: {FS_LESE}pt; }}"
+    f"QListWidget::item {{ padding: 7px 10px; border-radius: {RADIUS_MITTEL}px; }}"
     f"QListWidget::item:hover {{ background: {ROW_HOVER}; }}"
     f"QListWidget::item:selected {{ background: {NAV_ACTIVE_BG}; color: {ACCENT}; }}"
 )
 # Checkbox im Design-System: 15px, Radius 4, BORDER_CONTROL-Rahmen (3:1) → Akzent-Fuellung mit
 # dunklem Haken (generiertes Icon, QSS kann keinen Haken zeichnen).
 _CB_QSS = (
-    f"QCheckBox {{ color: {TEXT}; font-size: 9.5pt; spacing: 8px; }}"
-    f"QCheckBox::indicator {{ width: 15px; height: 15px; border-radius: 4px;"
+    f"QCheckBox {{ color: {TEXT}; font-size: {FS_LESE}pt; spacing: 8px; }}"
+    f"QCheckBox::indicator {{ width: 15px; height: 15px; border-radius: {RADIUS_KLEIN}px;"
     f"  border: 1.5px solid {BORDER_CONTROL}; background: transparent; }}"
     f"QCheckBox::indicator:hover {{ border-color: {TEXT}; }}"
     f"QCheckBox::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT};"
@@ -61,7 +62,7 @@ _CB_QSS = (
 _COMBO_QSS = (
     f"QComboBox {{ background: {CARD}; color: {TEXT};"
     f"  border: 1px solid {BORDER_CONTROL};"
-    f"  border-radius: 8px; padding: 5px 10px; font-size: 9.5pt; }}"
+    f"  border-radius: {RADIUS_MITTEL}px; padding: 5px 10px; font-size: {FS_LESE}pt; }}"
     f"QComboBox:hover {{ background: {ROW_HOVER}; }}"
     f"QComboBox::drop-down {{ border: none; width: 22px; }}"
     f"QComboBox::down-arrow {{ width: 11px; height: 11px; margin-right: 6px;"
@@ -70,7 +71,7 @@ _COMBO_QSS = (
     f"  border: 1px solid {TRACK}; outline: none; padding: 4px;"
     f"  selection-background-color: {NAV_ACTIVE_BG}; selection-color: {ACCENT}; }}"
     f"QComboBox QAbstractItemView::item {{ min-height: 24px; padding: 4px 8px;"
-    f"  border-radius: 5px; }}"
+    f"  border-radius: {RADIUS_KLEIN}px; }}"
 )
 
 
@@ -84,7 +85,7 @@ def _abschnitt(text: str, tip: str) -> QWidget:
     lay.setContentsMargins(0, 4, 0, 0)
     lay.setSpacing(6)
     lab = QLabel(text)
-    lab.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt; font-weight: 600;")
+    lab.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt; font-weight: 600;")
     lay.addWidget(lab)
     lay.addWidget(HelpBadge(tip))
     lay.addStretch(1)
@@ -161,8 +162,8 @@ class ProfilesPage(QWidget):
         self._global_cb.setChecked(self.settings.profiles.enabled)
         self._global_cb.setCursor(Qt.PointingHandCursor)
         self._global_cb.setStyleSheet(apply_chevrons(
-            f"QCheckBox {{ color: {TEXT}; font-size: 9.5pt; spacing: 8px; }}"
-            f"QCheckBox::indicator {{ width: 22px; height: 22px; border-radius: 6px;"
+            f"QCheckBox {{ color: {TEXT}; font-size: {FS_LESE}pt; spacing: 8px; }}"
+            f"QCheckBox::indicator {{ width: 22px; height: 22px; border-radius: {RADIUS_KLEIN}px;"
             f"  border: 1.5px solid {BORDER_CONTROL}; background: transparent; }}"
             f"QCheckBox::indicator:hover {{ border-color: {TEXT}; }}"
             f"QCheckBox::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT};"
@@ -174,7 +175,7 @@ class ProfilesPage(QWidget):
         hint = QLabel(tr("Ein Profil bestimmt, was aus dem Diktat wird. Welche App "
                          "welches Profil bekommt, steht auf der Seite „Apps“ — hier "
                          "gilt „Alle“ als Standard."))
-        hint.setStyleSheet(f"color: {MUTED}; font-size: 9pt;")
+        hint.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
         hint.setWordWrap(True)
         outer.addWidget(hint)
         self._baue_jetzt_aktiv(outer)
@@ -192,7 +193,7 @@ class ProfilesPage(QWidget):
         zeile = QHBoxLayout()
         zeile.setSpacing(8)
         beschriftung = QLabel(tr("Jetzt aktiv"))
-        beschriftung.setStyleSheet(f"color: {MUTED}; font-size: 9pt;")
+        beschriftung.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
         zeile.addWidget(beschriftung)
         self._aktiv_combo = QComboBox()
         self._aktiv_combo.setStyleSheet(apply_chevrons(_COMBO_QSS))
@@ -205,7 +206,7 @@ class ProfilesPage(QWidget):
         self._aktiv_combo.currentIndexChanged.connect(self._on_aktiv_gewaehlt)
         zeile.addWidget(self._aktiv_combo)
         zeile.addWidget(HelpBadge(tr(
-            "Dasselbe, was der Profil-Hotkey und der Punkt an der Pille tun — nur "
+            "Dasselbe, was die Profiltaste und der Punkt an der Pille tun — nur "
             "ohne laufende Aufnahme. Das Standardprofil steht bewusst nicht zur "
             "Wahl: Von Hand gewählt legte es die App-Zuordnung still, dafür gibt "
             "es „App-Standard“.")))
@@ -367,7 +368,7 @@ class ProfilesPage(QWidget):
         self._quick_cb.setCursor(Qt.PointingHandCursor)
         self._quick_cb.setStyleSheet(apply_chevrons(_CB_QSS))
         self._quick_cb.setToolTip(tr(
-            "Punkt in der Pille, Profil-Hotkey und Auswahlliste gehen nur durch "
+            "Punkt in der Pille, Profiltaste und Auswahlliste gehen nur durch "
             "diese Profile. Wer viele pflegt, aber im Alltag zwischen zweien "
             "wechselt, blendet den Rest hier aus. Das Standardprofil läuft nie "
             "mit — dafür gibt es die Station „App-Standard“ am Ende des Zyklus, "
@@ -387,7 +388,7 @@ class ProfilesPage(QWidget):
         self._detail_title = QLineEdit("")
         self._detail_title.setFrame(False)
         self._detail_title.setStyleSheet(
-            f"QLineEdit {{ color: {TEXT}; font-size: 11pt; font-weight: 600;"
+            f"QLineEdit {{ color: {TEXT}; font-size: {FS_UNTERTITEL}pt; font-weight: 600;"
             f"  background: transparent; border: none; padding: 0; }}"
             f"QLineEdit:focus {{ border-bottom: 1px solid {ACCENT}; }}"
         )
@@ -626,11 +627,10 @@ class ProfilesPage(QWidget):
         ensure_default_profile(self._items())
         self._refresh_profiles(keep_row=True)
 
-    # BEWUSST OHNE die Brand-Akzentfarbe (#35C0D8): die steht im ganzen Programm
+    # BEWUSST OHNE die Brand-Akzentfarbe (ACCENT): die steht im ganzen Programm
     # fuer „ausgewaehlt". Als Kategoriefarbe gelesen wirkte der E-Mail-Punkt wie
     # eine Markierung — genau so wurde es gemeldet.
-    _MODE_DOT_COLORS = {"math": "#AA78F0", "prompt": "#E8A13C",
-                        "email": "#6E86C8", "summary": "#7FD1A6"}
+    _MODE_DOT_COLORS = MODUS_FARBEN
     # Kurzform des Ausgabeformats hinter dem Namen. Beantwortet die Frage „was macht
     # dieses Profil?" in der LISTE — vorher musste man jedes Profil anklicken.
     # („Formeln" ist hier entfallen — das Format gab es nur in der Liste, nie im
@@ -913,9 +913,9 @@ class ProfilesPage(QWidget):
         Der Ring liegt AUSSEN und faerbt nicht die Flaeche: Waere die Auswahl ein
         Haken oder eine Aufhellung, wuerde man die Farbe selbst nicht mehr richtig
         sehen — und genau die soll man ja beurteilen."""
-        rand = ("border: 2px solid #E8E8EC;" if gewaehlt
+        rand = (f"border: 2px solid {TEXT};" if gewaehlt
                 else "border: 1px solid rgba(255,255,255,0.10);")
-        return (f"QPushButton {{ background: {farbe}; border-radius: 12px; {rand} }}"
+        return (f"QPushButton {{ background: {farbe}; border-radius: {rund(24)}px; {rand} }}"
                 f"QPushButton:hover {{ border: 2px solid rgba(232,232,236,0.55); }}")
 
     def _farbe_gewaehlt(self, farbe: str) -> None:

@@ -11,7 +11,7 @@ from ...i18n import N_, tr
 
 def zeilen(panel, form, mehr) -> None:
     s = panel.settings
-    panel._check(form, tr("UI-Sounds"), s.sounds.enabled, "sounds",
+    panel._check(form, tr("Töne"), s.sounds.enabled, "sounds",
                  lambda v: setattr(s.sounds, "enabled", v),
                  tr("Alle Töne an/aus."))
     panel._slider(form, tr("Lautstärke"), s.sounds.volume, "sounds",

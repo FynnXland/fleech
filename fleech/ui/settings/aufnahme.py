@@ -40,7 +40,7 @@ def zeilen(panel, form, mehr) -> None:
 
     panel._combo(
         form, tr("Bedienmodus"),
-        [("hold", tr("Hold-to-talk (halten)")), ("toggle", tr("Toggle (drücken/drücken)")),
+        [("hold", tr("Halten (gedrückt halten)")), ("toggle", tr("Umschalten (drücken, nochmal drücken)")),
          ("nudge", tr("Anstupsen (endet von selbst)"))],
         s.recording.mode, "recording", modus_gesetzt,
         help_map={
@@ -60,7 +60,7 @@ def zeilen(panel, form, mehr) -> None:
     pausen_zeilen.append((form, panel._sprechpause_box))
     form.setRowVisible(panel._sprechpause_box, s.recording.mode == "nudge")
     panel._add_hotkey_field(
-        form, tr("Diktat-Hotkey"), "hotkey", "dictate", "f9",
+        form, tr("Diktiertaste"), "hotkey", "dictate", "f9",
         hint_text=tr("„Aufnehmen“ klicken, dann Taste, Kombination oder Maustaste "
                      "4/5/Mitte drücken. Esc, Entf oder Backspace = Bindung löschen."),
     )

@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QPushButton, QWidg
 
 from ...i18n import tr
 from .common import hint
+from ..theme import FS_KLEIN, FS_UNTERTITEL, MUTED, WARNUNG
 
 
 def updates(panel, form, mehr) -> None:
@@ -32,7 +33,7 @@ def updates(panel, form, mehr) -> None:
                "{limits}\nUnter einer X11-Sitzung laufen sie vollständig.",
                limits=limits)
         )
-        warn.setStyleSheet("color: #E8A13C; font-size: 8pt;")
+        warn.setStyleSheet(f"color: {WARNUNG}; font-size: {FS_KLEIN}pt;")
         label_w, _ = panel._row_label(
             tr("Sitzung"), tr("Plattform-Einschränkungen der aktuellen Sitzungsart."))
         form.addRow(label_w, warn)
@@ -40,7 +41,7 @@ def updates(panel, form, mehr) -> None:
     from ...version import version_string
 
     version_label = QLabel(f"Fleech {version_string()}")
-    version_label.setStyleSheet("font: 600 11pt 'Segoe UI';")
+    version_label.setStyleSheet(f"font-size: {FS_UNTERTITEL}pt; font-weight: 600;")
     mehr.addRow(tr("Version"), version_label)
 
     update_row = QWidget()
@@ -48,7 +49,7 @@ def updates(panel, form, mehr) -> None:
     urow.setContentsMargins(0, 0, 0, 0)
     check_btn = QPushButton(tr("Nach Updates suchen"))
     panel._update_status = QLabel("")
-    panel._update_status.setStyleSheet("color: #808088; font-size: 8pt;")
+    panel._update_status.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
     check_btn.clicked.connect(panel._check_updates)
     urow.addWidget(check_btn)
     urow.addWidget(panel._update_status, 1)

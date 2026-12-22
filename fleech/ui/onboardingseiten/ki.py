@@ -35,6 +35,7 @@ from ...llm.providers import ANBIETER, AUS, EIGENER, OLLAMA, anbieter, modelle_a
 from ...i18n import tr
 from ..settings.ki import datenschutz_satz, fehlertext
 from .bausteine import GELB, GRUEN, NOTIZ_STIL, ROT, auswahl, notiz, text, titel
+from ..theme import FS_KLEIN, FS_TEXT
 
 log = logging.getLogger(__name__)
 
@@ -247,7 +248,8 @@ class KiSeite(QWidget):
         self._cloud_box.setVisible(weg not in (OLLAMA, AUS))
         satz, stil = datenschutz_satz(weg)
         self._satz.setText(satz)
-        self._satz.setStyleSheet(stil.replace("8pt", "9pt"))
+        # Einfuehrung: eine Stufe groesser als in den Einstellungen.
+        self._satz.setStyleSheet(stil.replace(f"{FS_KLEIN}pt", f"{FS_TEXT}pt"))
         self.zeige_fehler("")
         if weg == OLLAMA and not self._lokal_geladen:
             self._lade_lokal()

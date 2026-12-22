@@ -24,7 +24,10 @@ from PySide6.QtWidgets import (
 
 from ..provisioning import SetupRunner, build_steps
 from ..i18n import tr
-from .theme import ACCENT, BORDER_HAIRLINE, MUTED, TEXT, style_button
+from .theme import (
+    ACCENT, BORDER_HAIRLINE, FEHLER, FS_LESE, FS_TEXT, FS_TITEL, FS_UNTERTITEL, MUTED,
+    RADIUS_GROSS, TEXT, WARNUNG, rund, style_button,
+)
 
 log = logging.getLogger(__name__)
 
@@ -34,8 +37,8 @@ _GLYPHEN = {
     "pending": ("○", MUTED),
     "running": ("◐", ACCENT),
     "done": ("✓", ACCENT),
-    "failed": ("!", "#E08585"),
-    "manual": ("↗", "#E0B585"),
+    "failed": ("!", FEHLER),
+    "manual": ("↗", WARNUNG),
 }
 
 
@@ -55,7 +58,7 @@ class _StepRow(QFrame):
         self.setObjectName("stepRow")
         self.setStyleSheet(
             f"QFrame#stepRow {{ background: rgba(255,255,255,0.03);"
-            f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: 10px; }}"
+            f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: {RADIUS_GROSS}px; }}"
         )
         self.key = step.key
         lay = QVBoxLayout(self)
@@ -70,18 +73,18 @@ class _StepRow(QFrame):
         kopf.addWidget(self._glyph)
 
         self._title = QLabel(step.title)
-        self._title.setStyleSheet(f"color: {TEXT}; font-size: 10pt; font-weight: 600;")
+        self._title.setStyleSheet(f"color: {TEXT}; font-size: {FS_LESE}pt; font-weight: 600;")
         kopf.addWidget(self._title)
         kopf.addStretch(1)
         self._note = QLabel(step.note)
-        self._note.setStyleSheet(f"color: {MUTED}; font-size: 9pt;")
+        self._note.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
         kopf.addWidget(self._note)
         lay.addLayout(kopf)
 
         if step.detail:
             detail = QLabel(step.detail)
             detail.setWordWrap(True)
-            detail.setStyleSheet(f"color: {MUTED}; font-size: 9pt;")
+            detail.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
             detail.setContentsMargins(26, 0, 0, 0)
             lay.addWidget(detail)
 
@@ -90,8 +93,8 @@ class _StepRow(QFrame):
         self._bar.setFixedHeight(6)
         self._bar.setStyleSheet(
             f"QProgressBar {{ background: rgba(255,255,255,0.07); border: none;"
-            f"  border-radius: 3px; margin-left: 26px; }}"
-            f"QProgressBar::chunk {{ background: {ACCENT}; border-radius: 3px; }}"
+            f"  border-radius: {rund(6)}px; margin-left: 26px; }}"
+            f"QProgressBar::chunk {{ background: {ACCENT}; border-radius: {rund(6)}px; }}"
         )
         self._bar.hide()
         lay.addWidget(self._bar)
@@ -99,7 +102,7 @@ class _StepRow(QFrame):
         self._hint = QLabel("")
         self._hint.setWordWrap(True)
         self._hint.setContentsMargins(26, 0, 0, 0)
-        self._hint.setStyleSheet(f"color: {MUTED}; font-size: 9pt;")
+        self._hint.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
         self._hint.hide()
         lay.addWidget(self._hint)
 
@@ -110,7 +113,7 @@ class _StepRow(QFrame):
     def set_state(self, state: str, note: str = "") -> None:
         glyphe, farbe = _GLYPHEN.get(state, _GLYPHEN["pending"])
         self._glyph.setText(glyphe)
-        self._glyph.setStyleSheet(f"color: {farbe}; font-size: 11pt;")
+        self._glyph.setStyleSheet(f"color: {farbe}; font-size: {FS_UNTERTITEL}pt;")
         if note:
             self._note.setText(note)
         if state != "running":
@@ -166,7 +169,7 @@ class SetupPage(QWidget):
         lay.setContentsMargins(0, 0, 0, 0)
 
         titel = QLabel(tr("Einrichtung"))
-        titel.setStyleSheet(f"color: {TEXT}; font-size: 14pt; font-weight: 600;")
+        titel.setStyleSheet(f"color: {TEXT}; font-size: {FS_TITEL}pt; font-weight: 600;")
         lay.addWidget(titel)
         self._intro = QLabel(tr(
             "Damit die Erkennung ohne Internet läuft, müssen die Modelle einmal auf "
@@ -174,7 +177,7 @@ class SetupPage(QWidget):
             "weiterklicken, der Download läuft im Hintergrund weiter."
         ))
         self._intro.setWordWrap(True)
-        self._intro.setStyleSheet(f"color: {TEXT}; font-size: 10pt;")
+        self._intro.setStyleSheet(f"color: {TEXT}; font-size: {FS_LESE}pt;")
         lay.addWidget(self._intro)
 
         self._rows_box = QVBoxLayout()
@@ -193,7 +196,7 @@ class SetupPage(QWidget):
 
         self._status = QLabel("")
         self._status.setWordWrap(True)
-        self._status.setStyleSheet(f"color: {MUTED}; font-size: 9pt;")
+        self._status.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
         lay.addWidget(self._status)
         lay.addStretch(1)
 

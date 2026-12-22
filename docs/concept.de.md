@@ -1386,7 +1386,7 @@ folgen diesen sechs Seiten:
 
 | Seite | oben | unter „Mehr Optionen“ |
 |---|---|---|
-| Allgemein | Sprache, Bedienmodus (+ Sprechpause), Diktat-Hotkey, Mikrofon, Autostart, unter Wayland ein Hinweis | übrige Hotkeys, gesperrte Geräte, Anzeigename, Einführung, Karten, Version und Updates |
+| Allgemein | Sprache, Bedienmodus (+ Sprechpause), Diktiertaste, Mikrofon, Autostart, unter Wayland ein Hinweis | übrige Hotkeys, gesperrte Geräte, Anzeigename, Einführung, Karten, Version und Updates |
 | KI & Text | Anbieter (+ Schlüssel, Adresse, Modell, Test), Eingriffsgrad | Neuere Modelle, Cloud-Ausweiche, Formel-Erkennung, Safe-Word, gesprochene Zeichen, Cursor-Rückkehr, Spracherkennung, GPU, Warmhaltung |
 | Wörterbuch | Wörterbuch, Einsprech-Test, Textbausteine, Gedächtnis | Ignorier-Liste, gelernte Begriffe vergessen |
 | Pille & Töne | Sichtbarkeit (+ Auto-Hide), Größe, Position, Bearbeiten, Töne an/aus, Lautstärke | Pillen-Rand, Rand-Buttons, Transparenz, Pegel, Click-Through, Maus-Bildschirm, Live-Transkription, Transkript über der Pille, Klangstil, einzelne Töne |
@@ -1411,7 +1411,7 @@ und Karten stehen unter „Mehr Optionen“. Verlauf speichern und löschen lieg
 
 #### Aufnahme und Hotkeys
 
-Bis 6.4 eine eigene Seite „Aufnahme“. Bedienmodus, Sprechpause, Diktat-Hotkey und
+Bis 6.4 eine eigene Seite „Aufnahme“. Bedienmodus, Sprechpause, Diktiertaste und
 Mikrofon stehen oben auf *Allgemein*; die übrigen Hotkeys (KI-Prompting, Rohtext,
 Profil, Pause) und „Gesperrte Geräte“ unter „Mehr Optionen“.
 
@@ -1419,7 +1419,7 @@ Profil, Pause) und „Gesperrte Geräte“ unter „Mehr Optionen“.
 |---|---|---|
 | Bedienmodus | **Hold** (halten) · **Toggle** (drücken/drücken) · **Anstupsen** (drücken, endet von selbst) | Hold |
 | Sprechpause bis Ende | nur bei *Anstupsen* sichtbar: so lange still = fertig (1–4 s) | 2,0 s |
-| Diktat-Hotkey | Taste, Kombination oder Maustaste 4/5/Mitte | F9 |
+| Diktiertaste | Taste, Kombination oder Maustaste 4/5/Mitte | F9 |
 | KI-Prompting | **nur während einer Aufnahme**: dieses Diktat wird zum Prompt (dauerhaft: Profil „KI-Prompt“ wählen) | Strg+Alt+P |
 | Rohtext einsetzen | ersetzt die zuletzt eingefügte Fassung durch das wörtliche Transkript — einmal je Ausgabe, nur innerhalb von zwei Minuten und nur, solange das Fenster nicht gewechselt wurde | Strg+Alt+Z |
 | Profil wechseln | kurz drücken = nächstes Profil, gedrückt halten = Auswahlliste am Mauszeiger; gedacht für eine Maus-Zusatztaste | unbelegt |
@@ -1575,11 +1575,11 @@ Position und Bearbeiten, dazu Töne an/aus und Lautstärke; alles andere unter �
 | Rand-Buttons | Profil-Punkt und Pause-Knopf als getrennte Inseln oder alles in einer durchgehenden Pille | getrennte Inseln |
 | Transparenz | Deckkraft (20–100 %) | 90 % |
 | Pegel-Empfindlichkeit | wie stark die Wellenform ausschlägt (20–300 %) | 100 % |
-| Click-Through | Mausklicks gehen durch die Pille hindurch — dabei auch durch ihre eigenen Knöpfe (✕, ✓, Pause, Ziehen); Rückweg über „Overlay bearbeiten“ | aus |
+| Click-Through | Mausklicks gehen durch die Pille hindurch — dabei auch durch ihre eigenen Knöpfe (✕, ✓, Pause, Ziehen); Rückweg über „Pille bearbeiten“ | aus |
 | Folgt dem Maus-Bildschirm | Pille erscheint auf dem Monitor des Zeigers | an |
 | Live-Transkription (experimentell) | Echtzeit-Vorschau beim Sprechen über ein eigenes kleines Whisper-Modell (~0,5 GB VRAM extra); Voraussetzung für die cyan „Befehl erkannt“-Optik | aus |
 | Erkannten Text über Overlay zeigen | fertigen Text kurz über der Pille einblenden | an |
-| Position | vier Presets, freies Ziehen im Bearbeiten-Modus („Overlay bearbeiten“), Zurücksetzen | rechts |
+| Position | vier Presets, freies Ziehen im Bearbeiten-Modus („Pille bearbeiten“), Zurücksetzen | rechts |
 
 #### Töne
 
@@ -1615,7 +1615,7 @@ Der Regler gilt für **beide** Absenk-Modi: Die Oberfläche legt seinen Wert auf
 | Sounds bei DND stumm | zusätzlich alle Fleech-Töne stumm | aus |
 | Windows-Banner | *Nichts* / *Wichtiges* / *Alles* — „Wichtiges“ meldet nur Probleme (kritische Fehler, Anbieter-Quota), „Alles“ zusätzlich Statusmeldungen | Alles |
 | Akzent-Sound bei kritischen Toasts | eigener Ton | aus |
-| Gaming-/Fullscreen-Erkennung | erkennt Spiele und Vollbild-Apps | an |
+| Vollbild-/Spiel-Erkennung | erkennt Spiele und Vollbild-Apps | an |
 | Overlay im Gaming-Modus | *Nur bei Aufnahme* / *Compact* / *Versteckt* / *Unverändert* | Nur bei Aufnahme |
 | Fleech-Töne im Spiel | Lautstärkefaktor, 0 % = stumm | 50 % |
 | Ausnahmen (Prozesse) | Programme, die nicht als Spiel gelten | leer |

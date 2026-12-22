@@ -22,7 +22,7 @@ from PySide6.QtGui import QCursor, QPainter
 from PySide6.QtWidgets import QApplication, QPushButton, QVBoxLayout, QWidget
 
 from ..profiles import APP_STANDARD, anzeigename
-from .theme import ACCENT, TEXT
+from .theme import ACCENT, FS_LESE, RADIUS_MITTEL, TEXT
 
 log = logging.getLogger(__name__)
 
@@ -59,8 +59,8 @@ class ProfilePicker(QWidget):
         farbe = ACCENT if aktiv else TEXT
         btn.setStyleSheet(
             f"QPushButton {{ background: transparent; color: {farbe};"
-            f"  border: none; border-radius: 6px; padding: 4px 12px;"
-            f"  text-align: left; font-size: 9.5pt;"
+            f"  border: none; border-radius: {RADIUS_MITTEL}px; padding: 4px 12px;"
+            f"  text-align: left; font-size: {FS_LESE}pt;"
             f"  font-weight: {'600' if aktiv else '500'}; }}"
             f"QPushButton:hover {{ background: rgba(255,255,255,0.08); }}"
         )

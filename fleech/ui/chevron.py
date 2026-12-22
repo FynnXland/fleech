@@ -18,10 +18,12 @@ from pathlib import Path
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 
+from .theme import ACCENT, MUTED, ON_ACCENT
+
 log = logging.getLogger(__name__)
 
-_MUTED = "#9AA0AA"
-_ACCENT = "#35C0D8"
+_MUTED = MUTED
+_ACCENT = ACCENT
 _CACHE: dict[str, str] | None = None
 
 
@@ -76,7 +78,7 @@ def _paths() -> dict[str, str]:
             _chevron_pixmap(direction, color).save(str(f), "PNG")
             out[key] = f.as_posix()
         f = target / "chev_check.png"
-        _check_pixmap("#0E2126").save(str(f), "PNG")  # dunkler Haken auf Akzent
+        _check_pixmap(ON_ACCENT).save(str(f), "PNG")  # dunkler Haken auf Akzent
         out["CHEV_CHECK"] = f.as_posix()
     except Exception:
         log.debug("Chevron-Icons konnten nicht erzeugt werden.", exc_info=True)

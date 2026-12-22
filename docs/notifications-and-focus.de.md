@@ -21,7 +21,7 @@ statt auf der Grafikkarte rechnet.
 
 | Art | Wann | kritisch? |
 |---|---|---|
-| `background_info` | „läuft im Hintergrund“ beim ersten Schließen des Fensters; Update gefunden; Test-Toast | nein |
+| `background_info` | „läuft im Hintergrund“ beim ersten Schließen des Fensters; Update gefunden; Test-Benachrichtigung | nein |
 | `critical_error` | Verarbeitung fehlgeschlagen; Diktat liegt in der Zwischenablage statt im Feld | ja |
 | `provider_quota` | Ein Cloud-Anbieter lehnt den API-Schlüssel ab (401/403) oder meldet ein erschöpftes Kontingent (429). Fleech wiederholt nicht, der Text kommt unbereinigt an. | nein |
 | `long_processing` | Diktat war erst nach mehr als 15 s fertig | nein |
@@ -86,14 +86,14 @@ Aufnahme/Verarbeitung“.
 ## Einstellungen (Seite „Ruhe“)
 
 Bis 6.4 eine eigene Seite „Benachrichtigungen“, seit 6.5.0 zusammen mit dem Audio-Fokus
-auf „Ruhe“. Oben: Windows Do Not Disturb respektieren · Windows-Banner
-(Nichts/Wichtiges/Alles) · Gaming-/Fullscreen-Erkennung. Unter „Mehr Optionen“: Sounds bei
-DND stummschalten · Akzent-Sound bei kritischen Toasts · Overlay im Gaming-Modus ·
-Fleech-eigene Töne im Spiel · Ausnahmen (Prozesse) · Testen (Test-Toast, Test-Sound).
+auf „Ruhe“. Oben: „Nicht stören“ von Windows beachten · Windows-Banner
+(Nichts/Wichtiges/Alles) · Vollbild-/Spiel-Erkennung. Unter „Mehr Optionen“: Töne bei
+„Nicht stören“ stumm · Ton bei wichtigen Benachrichtigungen · Pille im Spiel ·
+Fleech-eigene Töne im Spiel · Ausnahmen (Prozesse) · Testen (Test-Benachrichtigung, Ton testen).
 
-Der Test-Toast läuft absichtlich durch die echte Policy: Unter „Nicht stören“ oder im
-Spiel wird er unterdrückt, und das Protokoll vermerkt das. Er zählt als Statusmeldung —
-bei der Stufe „Wichtiges“ erscheint er deshalb nicht.
+Die Test-Benachrichtigung läuft absichtlich durch die echte Policy: Unter „Nicht stören“ oder im
+Spiel wird sie unterdrückt, und das Protokoll vermerkt das. Sie zählt als Statusmeldung —
+bei der Stufe „Wichtiges“ erscheint sie deshalb nicht.
 
 ## Vorgaben in `settings.json`
 

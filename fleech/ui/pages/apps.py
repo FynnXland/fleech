@@ -21,8 +21,9 @@ from ...i18n import N_, tr
 from ...profiles import anzeigename as profilname
 from ...usersettings import UserSettings
 from ..theme import (
-    ACCENT, ACCENT_DIM, BORDER_CONTROL, BORDER_HAIRLINE, CARD, MUTED, NAV_ACTIVE_BG, PAGE_MARGINS,
-    PAGE_SPACING, ROW_HOVER, SIDEBAR, TEXT, TRACK, page_title_qss, style_button,
+    ACCENT, ACCENT_DIM, AMBER, BORDER_CONTROL, BORDER_HAIRLINE, CARD, FS_KLEIN, FS_LESE,
+    FS_TEXT, FS_UNTERTITEL, MUTED, NAV_ACTIVE_BG, PAGE_MARGINS, PAGE_SPACING, RADIUS_GROSS,
+    RADIUS_KLEIN, RADIUS_MITTEL, ROW_HOVER, SIDEBAR, TEXT, TRACK, page_title_qss, style_button,
 )
 from ..settings.fusszeile import Fusszeile, speichere_und_melde
 from ..widgets import RueckgaengigLeiste, _card, _no_hscroll, _passt, _suchfeld
@@ -82,10 +83,10 @@ class AppsPage(QWidget):
         layout.addWidget(titel)
         unter = QLabel(tr("Anwendung links wählen. In der Mitte, welches Profil "
                           "Fleech dort automatisch nimmt — rechts, zwischen welchen "
-                          "der Profil-Hotkey dort wechselt. Ohne Zuordnung gilt das "
+                          "die Profiltaste dort wechselt. Ohne Zuordnung gilt das "
                           "Standardprofil oder das, was du von Hand gewählt hast."))
         unter.setWordWrap(True)
-        unter.setStyleSheet(f"color: {MUTED}; font-size: 9pt;")
+        unter.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
         layout.addWidget(unter)
         self._baue_vorschlagskarte(layout)
         self._baue_jetzt_zeile(layout)
@@ -96,8 +97,8 @@ class AppsPage(QWidget):
 
         list_style = (
             f"QListWidget {{ background: transparent; border: none; outline: none;"
-            f"  color: {TEXT}; font-size: 9.5pt; }}"
-            f"QListWidget::item {{ padding: 7px 10px; border-radius: 8px; }}"
+            f"  color: {TEXT}; font-size: {FS_LESE}pt; }}"
+            f"QListWidget::item {{ padding: 7px 10px; border-radius: {RADIUS_MITTEL}px; }}"
             f"QListWidget::item:hover {{ background: {ROW_HOVER}; }}"
             f"QListWidget::item:selected {{ background: {NAV_ACTIVE_BG}; color: {ACCENT}; }}"
         )
@@ -115,16 +116,16 @@ class AppsPage(QWidget):
         rechts, rechts_box = _card(tr("Zuordnung"))
         self._app_titel = QLabel("")
         self._app_titel.setStyleSheet(
-            f"color: {TEXT}; font-size: 11pt; font-weight: 600;")
+            f"color: {TEXT}; font-size: {FS_UNTERTITEL}pt; font-weight: 600;")
         rechts_box.addWidget(self._app_titel)
 
         hinweis = QLabel(tr("Profil für diese Anwendung"))
-        hinweis.setStyleSheet(f"color: {MUTED}; font-size: 9pt;")
+        hinweis.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
         rechts_box.addWidget(hinweis)
         self._profil_combo = QComboBox()
         self._profil_combo.setStyleSheet(apply_chevrons(
             f"QComboBox {{ background: {CARD}; color: {TEXT};"
-            f"  border: 1px solid {BORDER_CONTROL}; border-radius: 8px;"
+            f"  border: 1px solid {BORDER_CONTROL}; border-radius: {RADIUS_MITTEL}px;"
             f"  padding: 6px 10px; }}"
             f"QComboBox::drop-down {{ border: none; width: 22px; }}"
             f"QComboBox::down-arrow {{ width: 11px; height: 11px;"
@@ -143,13 +144,13 @@ class AppsPage(QWidget):
         dritte, dritte_box = _card(tr("Schnellwechsel"))
         self._app_titel2 = QLabel("")
         self._app_titel2.setStyleSheet(
-            f"color: {TEXT}; font-size: 11pt; font-weight: 600;")
+            f"color: {TEXT}; font-size: {FS_UNTERTITEL}pt; font-weight: 600;")
         dritte_box.addWidget(self._app_titel2)
         schnell_hinweis = QLabel(tr(
-            "Was der Profil-Hotkey in dieser Anwendung durchtippt — und beim "
+            "Was die Profiltaste in dieser Anwendung durchtippt — und beim "
             "Halten zur Auswahl stellt. Alles angehakt = keine Einschränkung."))
         schnell_hinweis.setWordWrap(True)
-        schnell_hinweis.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt;")
+        schnell_hinweis.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
         dritte_box.addWidget(schnell_hinweis)
         self._schnell = QListWidget()
         # Ankreuz-Kaestchen im Design-System (15px, Radius 4, Akzent-Fuellung mit
@@ -158,7 +159,7 @@ class AppsPage(QWidget):
         self._schnell.setStyleSheet(apply_chevrons(
             list_style
             + f"QListWidget::indicator {{ width: 15px; height: 15px;"
-              f"  border-radius: 4px; border: 1.5px solid {BORDER_CONTROL};"
+              f"  border-radius: {RADIUS_KLEIN}px; border: 1.5px solid {BORDER_CONTROL};"
               f"  background: transparent; margin-right: 4px; }}"
               f"QListWidget::indicator:hover {{ border-color: {TEXT}; }}"
               f"QListWidget::indicator:checked {{ background: {ACCENT};"
@@ -173,7 +174,7 @@ class AppsPage(QWidget):
             "verschiedene Kontexte (ein Editor mit Code, einer mit Notizen). "
             "Eine Ausnahme gewinnt gegen das Profil oben. Das × entfernt sie."))
         regel_hinweis.setWordWrap(True)
-        regel_hinweis.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt;")
+        regel_hinweis.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
         rechts_box.addWidget(regel_hinweis)
         self._regeln = QListWidget()
         # Eigene Zeilen-Widgets (RegelZeile) tragen ihre Ränder selbst: Item-Padding
@@ -197,8 +198,8 @@ class AppsPage(QWidget):
         self._regel_titel.setPlaceholderText(tr("Titel …"))
         self._regel_titel.setStyleSheet(
             f"QLineEdit {{ background: {CARD}; color: {TEXT};"
-            f"  border: 1px solid {BORDER_CONTROL}; border-radius: 8px;"
-            f"  padding: 6px 10px; font-size: 9.5pt; }}"
+            f"  border: 1px solid {BORDER_CONTROL}; border-radius: {RADIUS_MITTEL}px;"
+            f"  padding: 6px 10px; font-size: {FS_LESE}pt; }}"
             f"QLineEdit:focus {{ border-color: {ACCENT}; }}")
         self._regel_titel.returnPressed.connect(self._regel_hinzufuegen)
         neu_row.addWidget(self._regel_titel, 3)
@@ -243,7 +244,7 @@ class AppsPage(QWidget):
         self._vorschlag_karte.setObjectName("vorschlagKarte")
         self._vorschlag_karte.setStyleSheet(
             f"QFrame#vorschlagKarte {{ background: {CARD};"
-            f"  border: 1px solid {ACCENT_DIM}; border-radius: 10px; }}")
+            f"  border: 1px solid {ACCENT_DIM}; border-radius: {RADIUS_GROSS}px; }}")
         self._vorschlag_lay = QVBoxLayout(self._vorschlag_karte)
         self._vorschlag_lay.setContentsMargins(12, 10, 12, 10)
         self._vorschlag_lay.setSpacing(8)
@@ -277,7 +278,7 @@ class AppsPage(QWidget):
         lay.setSpacing(6)
         text = QLabel(vorschlag.satz())
         text.setWordWrap(True)
-        text.setStyleSheet(f"color: {TEXT}; font-size: 9pt;")
+        text.setStyleSheet(f"color: {TEXT}; font-size: {FS_TEXT}pt;")
         lay.addWidget(text)
         knopfreihe = QHBoxLayout()
         knopfreihe.setSpacing(6)
@@ -364,8 +365,8 @@ class AppsPage(QWidget):
         self._jetzt = QLabel("")
         self._jetzt.setWordWrap(True)
         self._jetzt.setStyleSheet(
-            f"color: {TEXT}; font-size: 8.5pt; background: {CARD};"
-            f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: 8px;"
+            f"color: {TEXT}; font-size: {FS_KLEIN}pt; background: {CARD};"
+            f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: {RADIUS_MITTEL}px;"
             f"  padding: 7px 10px;")
         self._jetzt.setToolTip(tr(
             "Führt die Zuordnung vor, statt sie zu behaupten: Vordergrund-App, "
@@ -434,7 +435,7 @@ class AppsPage(QWidget):
         zeile.addWidget(self._titel_knopf)
         self._titel_hinweis = QLabel("")
         self._titel_hinweis.setWordWrap(True)
-        self._titel_hinweis.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt;")
+        self._titel_hinweis.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
         zeile.addWidget(self._titel_hinweis, 1)
         box.addLayout(zeile)
 
@@ -861,8 +862,6 @@ class AppsPage(QWidget):
         Suchfeld abzufragen waere spuerbar traege.
         """
         from PySide6.QtGui import QColor
-
-        from ..theme import AMBER
 
         suche = self._app_suche.text()
         self._loading = True

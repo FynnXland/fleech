@@ -49,3 +49,11 @@ def test_gedaempfter_text_mindestens_4_5_zu_1():
 def test_haupttext_mindestens_4_5_zu_1():
     for flaeche in (theme.BG, theme.SIDEBAR, theme.CARD, theme.ROW_HOVER):
         assert kontrast(theme.TEXT, flaeche) >= 4.5, flaeche
+
+
+def test_zustandsfarben_fuer_text_mindestens_4_5_zu_1():
+    """Erfolg, Warnung und Fehler stehen als Text in 8,5–9 pt auf Karten. Bis 6.6.4
+    hatte das Fehlerrot (#E5484D) dort nur 3,9:1, das Hinweisgrau (#808088) 3,9:1."""
+    for farbe in (theme.ERFOLG, theme.WARNUNG, theme.FEHLER, theme.DANGER_TEXT):
+        for flaeche in (theme.BG, theme.SIDEBAR, theme.CARD, theme.ROW_HOVER):
+            assert kontrast(farbe, flaeche) >= 4.5, (farbe, flaeche)

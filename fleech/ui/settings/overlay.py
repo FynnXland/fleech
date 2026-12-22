@@ -90,7 +90,7 @@ def zeilen(panel, form, mehr) -> None:
                  lambda v: setattr(s.overlay, "click_through", v),
                  tr("Mausklicks gehen durch die Pille hindurch — auch auf die "
                     "Knöpfe der Pille: ✕, ✓, Pause und Ziehen sind dann nicht mehr "
-                    "bedienbar. Rückweg: „Overlay bearbeiten“ weiter oben."))
+                    "bedienbar. Rückweg: „Pille bearbeiten“ weiter oben."))
     panel._check(mehr, tr("Folgt dem Maus-Bildschirm"), s.overlay.follow_mouse_screen,
                  "overlay", lambda v: setattr(s.overlay, "follow_mouse_screen", v),
                  tr("Die Pille erscheint auf dem Monitor des Mauszeigers."))
@@ -98,7 +98,7 @@ def zeilen(panel, form, mehr) -> None:
                  "overlay", lambda v: setattr(s.overlay, "live_preview", v),
                  tr("Grobe Echtzeit-Vorschau beim Sprechen (zusätzliches Modell, "
                     "~0,5 GB VRAM)."))
-    panel._check(mehr, tr("Erkannten Text über Overlay zeigen"), s.overlay.show_transcript,
+    panel._check(mehr, tr("Erkannten Text über der Pille zeigen"), s.overlay.show_transcript,
                  "overlay", lambda v: setattr(s.overlay, "show_transcript", v),
                  tr("Zeigt den fertigen Text kurz über der Pille."))
 
@@ -125,7 +125,7 @@ def zeilen(panel, form, mehr) -> None:
     erow = QHBoxLayout(edit_row)
     erow.setContentsMargins(0, 0, 0, 0)
     erow.setSpacing(6)
-    panel._overlay_edit_btn = QPushButton(tr("Overlay bearbeiten"))
+    panel._overlay_edit_btn = QPushButton(tr("Pille bearbeiten"))
     panel._overlay_edit_btn.setCursor(Qt.PointingHandCursor)
     panel._overlay_edit_btn.clicked.connect(panel._on_overlay_edit_clicked)
     reset_btn = QPushButton(tr("Position zurücksetzen"))

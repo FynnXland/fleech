@@ -38,7 +38,7 @@ def session_kind() -> str:
 # formuliert, damit UI und Log dieselbe Aussage treffen.
 WAYLAND_LIMITS = (
     N_("Cursor-Rückkehr springt nur zum Fenster, nicht ins genaue Textfeld"),
-    N_("Vollbild-/Spiel-Erkennung greift nicht (Overlay- und RAM-Automatik entfallen)"),
+    N_("Vollbild-/Spiel-Erkennung greift nicht (Pillen- und RAM-Automatik entfallen)"),
     N_("gebundene Maustasten lösen zusätzlich ihre normale Funktion aus"),
 )
 

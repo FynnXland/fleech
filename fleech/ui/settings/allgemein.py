@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QLineEdit, QPushButton
 from ... import i18n
 from ...i18n import tr
 from .. import autostart
-from ..theme import style_button
+from ..theme import FEHLER, FS_KLEIN, style_button
 from . import advanced, aufnahme
 from .common import hint
 from .mehr import angleichen, bereich
@@ -43,7 +43,7 @@ def build(panel) -> None:
         tr("Startet Fleech automatisch beim Windows-Anmelden."),
     )
     panel._autostart_warn = hint("")
-    panel._autostart_warn.setStyleSheet("color: #E0574A; font-size: 8pt;")
+    panel._autostart_warn.setStyleSheet(f"color: {FEHLER}; font-size: {FS_KLEIN}pt;")
     panel._autostart_warn.hide()
     form.addRow("", panel._autostart_warn)
     auto.toggled.connect(panel._apply_autostart)

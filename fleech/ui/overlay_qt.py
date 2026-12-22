@@ -156,7 +156,7 @@ class OverlayWindow(GeometrieMixin, EinblendungenMixin, ZustandMixin, QWidget):
             "Zeigt das Profil, das für das nächste Diktat gilt — es bestimmt, "
             "WAS aus dem Diktat wird: normaler Text, eine E-Mail oder ein "
             "KI-Prompt. Ein Klick wechselt reihum durch deine Profile, aber nur "
-            "während einer laufenden Aufnahme. Vorher: Profil-Hotkey oder "
+            "während einer laufenden Aufnahme. Vorher: Profiltaste oder "
             "Profilseite."
         )
         self._math_dot.setToolTip(self._dot_tooltip_base)

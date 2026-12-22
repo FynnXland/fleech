@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 
 from ..hotkey import HotkeySpec
 from ..i18n import tr
+from .theme import ACCENT, CARD, FS_KLEIN, FS_TITEL, FS_UNTERTITEL, MUTED, RADIUS_MITTEL, WARNUNG
 
 log = logging.getLogger(__name__)
 
@@ -109,7 +110,7 @@ class HotkeyRecorderDialog(QDialog):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(tr("Hotkey aufnehmen"))
+        self.setWindowTitle(tr("Taste aufnehmen"))
         self.setModal(True)
         self.result_spec: HotkeySpec | None = None
         self.cleared = False
@@ -119,15 +120,15 @@ class HotkeyRecorderDialog(QDialog):
 
         layout = QVBoxLayout(self)
         self._title = QLabel(tr("Drücke jetzt die gewünschte Tastenkombination"))
-        self._title.setStyleSheet("font: 600 11pt 'Segoe UI';")
+        self._title.setStyleSheet(f"font-size: {FS_UNTERTITEL}pt; font-weight: 600;")
         self._live = QLabel("…")
         self._live.setAlignment(Qt.AlignCenter)
-        self._live.setStyleSheet("font: 14pt 'Segoe UI'; color: #4a90d9; padding: 12px;")
+        self._live.setStyleSheet(f"font-size: {FS_TITEL}pt; color: {ACCENT}; padding: 12px;")
         hint = QLabel(tr("Auch Maustaste 4/5 oder Mitte: einfach hier im Dialog klicken.\n"
                          "G-/Makrotasten (Corsair, Logitech …) funktionieren, wenn sie in\n"
                          "iCUE/G HUB eine Taste senden (z. B. F13–F24).\n"
                          "Esc, Entf oder Backspace = Bindung löschen"))
-        hint.setStyleSheet("color: #808088; font-size: 8pt;")
+        hint.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
         layout.addWidget(self._title)
         layout.addWidget(self._live)
         layout.addWidget(hint)
@@ -274,8 +275,8 @@ class HotkeyField(QWidget):
         self._display = QLabel()
         # Design-System: Karten-Feld mit Hairline, 8px Radius (wie Combos).
         self._display.setStyleSheet(
-            "padding: 5px 10px; background: #22262E; font-weight: 500;"
-            " border: 1px solid rgba(255,255,255,0.06); border-radius: 8px;"
+            f"padding: 5px 10px; background: {CARD}; font-weight: 500;"
+            f" border: 1px solid rgba(255,255,255,0.06); border-radius: {RADIUS_MITTEL}px;"
             " min-width: 140px;"
         )
         self._button = QPushButton(tr("Aufnehmen"))
@@ -284,7 +285,7 @@ class HotkeyField(QWidget):
         row.addWidget(self._button)
         outer.addLayout(row)
         self._warning = QLabel("")
-        self._warning.setStyleSheet("color: #d08030; font-size: 8pt;")
+        self._warning.setStyleSheet(f"color: {WARNUNG}; font-size: {FS_KLEIN}pt;")
         self._warning.setVisible(False)
         outer.addWidget(self._warning)
         self._refresh()

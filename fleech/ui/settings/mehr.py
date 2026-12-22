@@ -13,10 +13,10 @@ beim Aufklappen nicht mehr auseinanderhalten.
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QFormLayout, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFormLayout, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from ...i18n import N_, tr
-from ..theme import MUTED, TEXT
+from ..theme import FORM_LABEL_W, FS_TEXT, MUTED, TEXT
 
 ZU = N_("Mehr Optionen ▸")
 AUF = N_("Weniger Optionen ▾")
@@ -35,7 +35,7 @@ def bereich(seite, form: QFormLayout) -> QFormLayout:
     knopf.setStyleSheet(
         f"QPushButton#mehrOptionen {{ color: {MUTED}; background: transparent; "
         f"border: none; padding: 4px 0; margin-left: {rand.left()}px; "
-        f"text-align: left; font-size: 9pt; }}"
+        f"text-align: left; font-size: {FS_TEXT}pt; }}"
         f"QPushButton#mehrOptionen:hover {{ color: {TEXT}; }}")
     behaelter = QWidget()
     behaelter.setObjectName("mehrBereich")
@@ -62,8 +62,14 @@ def bereich(seite, form: QFormLayout) -> QFormLayout:
 
 
 def angleichen(*formulare: QFormLayout) -> None:
-    """Die Bezeichnungen aller Formulare einer Seite gleich breit machen — sonst
-    springt die Steuerelement-Spalte zwischen oberem Teil und „Mehr Optionen"."""
+    """Bezeichnungsspalte auf FORM_LABEL_W bringen und Knoepfe nicht strecken.
+
+    Bis 6.6.4 nahm jede Seite ihre eigene laengste Bezeichnung: Innerhalb einer
+    Seite standen oberer Teil und „Mehr Optionen" buendig, aber beim Durchklicken
+    sprang die Feldspalte (Audit-Befund 5). Jetzt ist die Spalte auf allen Seiten
+    gleich breit; `tests/test_design_token.py` misst, dass jede Bezeichnung
+    hineinpasst. Knoepfe in der Feldspalte behalten ihre natuerliche Breite — ein
+    ueber die ganze Zeile gezogener Knopf liest sich wie ein Balken."""
     labels = []
     for form in formulare:
         for zeile in range(form.rowCount()):
@@ -71,9 +77,13 @@ def angleichen(*formulare: QFormLayout) -> None:
             w = item.widget() if item is not None else None
             if w is not None:
                 labels.append(w)
-    if not labels:
-        return
-    breite = max(w.sizeHint().width() for w in labels)
+            feld = form.itemAt(zeile, QFormLayout.FieldRole)
+            knopf = feld.widget() if feld is not None else None
+            if isinstance(knopf, QPushButton):
+                knopf.setSizePolicy(QSizePolicy.Fixed, knopf.sizePolicy().verticalPolicy())
+    # Passt eine Bezeichnung nicht hinein, wird die GANZE Seite breiter — oben und
+    # „Mehr Optionen" fluchten weiter, nur diese Seite weicht von den anderen ab.
+    breite = max([FORM_LABEL_W] + [w.sizeHint().width() for w in labels])
     for w in labels:
         w.setMinimumWidth(breite)
 

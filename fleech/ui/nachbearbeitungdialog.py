@@ -28,7 +28,8 @@ from PySide6.QtWidgets import (
 
 from ..i18n import tr
 from .theme import (
-    ACCENT, AMBER, BG, BORDER_HAIRLINE, CARD, MUTED, TEXT, TRACK, style_button,
+    ACCENT, AMBER, BG, BORDER_HAIRLINE, CARD, FS_KLEIN, FS_LESE, FS_TEXT, MUTED, RADIUS_MITTEL,
+    TEXT, TRACK, rund, style_button,
 )
 
 
@@ -55,7 +56,7 @@ class NachbearbeitungDialog(QDialog):
 
         kopf = QLabel(tr("NEU BEREINIGEN ALS {format}", format=format_name.upper()))
         kopf.setStyleSheet(
-            f"color: {MUTED}; font-size: 9pt; font-weight: 600; letter-spacing: 0.5px;")
+            f"color: {MUTED}; font-size: {FS_TEXT}pt; font-weight: 600; letter-spacing: 0.5px;")
         outer.addWidget(kopf)
 
         # Alles hier ist Beiwerk: Ein Eintrag ohne Zeitstempel (Altbestand, Test)
@@ -70,7 +71,7 @@ class NachbearbeitungDialog(QDialog):
             teile.append(entry["app"].removesuffix(".exe"))
         if teile:
             quelle = QLabel(tr("Quelle: {quelle}", quelle=" · ".join(teile)))
-            quelle.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt;")
+            quelle.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
             outer.addWidget(quelle)
         outer.addSpacing(6)
 
@@ -83,8 +84,8 @@ class NachbearbeitungDialog(QDialog):
         self._balken.setTextVisible(False)
         self._balken.setFixedHeight(4)
         self._balken.setStyleSheet(
-            f"QProgressBar {{ background: {TRACK}; border: none; border-radius: 2px; }}"
-            f"QProgressBar::chunk {{ background: {ACCENT}; border-radius: 2px; }}")
+            f"QProgressBar {{ background: {TRACK}; border: none; border-radius: {rund(4)}px; }}"
+            f"QProgressBar::chunk {{ background: {ACCENT}; border-radius: {rund(4)}px; }}")
         outer.addWidget(self._balken)
 
         self._ergebnis = QTextEdit()
@@ -93,7 +94,7 @@ class NachbearbeitungDialog(QDialog):
         self._ergebnis.setStyleSheet(
             f"QTextEdit {{ background: {CARD}; color: {MUTED};"
             f"  border: 1px solid {BORDER_HAIRLINE};"
-            f"  border-radius: 8px; padding: 8px; font-size: 10pt; }}")
+            f"  border-radius: {RADIUS_MITTEL}px; padding: 8px; font-size: {FS_LESE}pt; }}")
         outer.addWidget(self._ergebnis, 2)
 
         roh = (roh or "").strip()
@@ -106,13 +107,13 @@ class NachbearbeitungDialog(QDialog):
             roh_feld.setStyleSheet(
                 f"QTextEdit {{ background: {CARD}; color: {MUTED};"
                 f"  border: 1px solid {BORDER_HAIRLINE};"
-                f"  border-radius: 8px; padding: 8px; font-size: 9.5pt; }}")
+                f"  border-radius: {RADIUS_MITTEL}px; padding: 8px; font-size: {FS_LESE}pt; }}")
             outer.addWidget(roh_feld, 1)
         outer.addSpacing(8)
 
         knoepfe = QHBoxLayout()
         self._hinweis = QLabel(tr("läuft …"))
-        self._hinweis.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt;")
+        self._hinweis.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
         self._hinweis.setWordWrap(True)
         knoepfe.addWidget(self._hinweis, 1)
         schliessen = style_button(QPushButton(tr("Schließen")), "ghost")
@@ -128,7 +129,7 @@ class NachbearbeitungDialog(QDialog):
     def _abschnitt(text: str) -> QLabel:
         lab = QLabel(text)
         lab.setStyleSheet(
-            f"color: {MUTED}; font-size: 7.5pt; font-weight: 500; letter-spacing: 1px;")
+            f"color: {MUTED}; font-size: {FS_KLEIN}pt; font-weight: 500; letter-spacing: 1px;")
         return lab
 
     # -- Ergebnis ----------------------------------------------------------------------

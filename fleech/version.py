@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-APP_VERSION = "6.6.4"  # 6.6.4: Ein Löschmuster für alles Einzelne
+APP_VERSION = "6.6.5"  # 6.6.5: Ein Design-System aus theme.py, ein Glossar
 
 
 def _read_build() -> str:

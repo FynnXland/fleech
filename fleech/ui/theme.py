@@ -40,11 +40,81 @@ BORDER_CONTROL = "#6B727E"
 # Fokusring fuer Tastaturbedienung (fleech/ui/fokusring.py).
 FOCUS_RING = "#35C0D8"
 ON_ACCENT = "#0E2126"                       # dunkle Glyphe/Schrift AUF Akzentflaeche
-DANGER_TEXT = "#E08585"                     # Danger-Buttons (Verlauf löschen)
 # „Schau hier bitte nach" — kein Fehler, aber auch nicht glattgelaufen. Dieselbe
 # Bedeutung wie der amberne Haken der Pille nach einem Rueckfall; jetzt auch im
 # Verlauf, wo der Grund steht.
 AMBER = "#E0A030"
+
+# -- Zustandsfarben fuer Text --------------------------------------------------------
+#
+# Bis 6.6.4 standen Gruen, Gelb und Rot als Hex-Werte in jeder Datei, die sie
+# brauchte — vier Rottoene, drei Gelbtoene, und das Fehlerrot #E5484D hatte auf
+# Kartenflaeche nur 3,9:1. Jetzt je Bedeutung EIN Wert, alle ≥ 4,5:1 auf BG,
+# SIDEBAR, CARD und ROW_HOVER (tests/test_theme_kontrast.py).
+ERFOLG = "#4CC38A"
+WARNUNG = AMBER
+FEHLER = "#EE7777"
+DANGER_TEXT = FEHLER                        # Danger-Knoepfe (Verlauf löschen)
+DEAKTIVIERT = "#5A5C64"                     # gesperrter Text (von WCAG ausgenommen)
+TOOLTIP_BG = "#1F232B"
+AKZENT_FLAECHE = "#16333A"                  # aktiver Filter-Chip (Zeitraum)
+AUFNAHME = "#E04848"                        # Tray-Symbol waehrend der Aufnahme
+FEHLER_SYMBOL = "#B03060"                   # Tray-Symbol bei Fehler — karmesin, damit es
+                                            # sich vom Aufnahme-Rot unterscheidet (kein Text)
+SCHLIESSEN_HOVER = "#B4373C"                # Schliessen-Knopf der Titelleiste
+
+# Modusfarben (Punkt in der Profilliste, Rahmen der Pille) — bewusst OHNE den
+# Akzent, der im ganzen Programm „aktiv/ausgewaehlt" heisst. Wie die Profilfarben
+# eine dokumentierte Ausnahme: nur als Punkt oder Rahmen, nie als Knopf-Flaeche.
+MODUS_FARBEN = {"math": "#AA78F0", "prompt": "#E8A13C",
+                "email": "#6E86C8", "summary": "#7FD1A6"}
+
+# -- Schrift ------------------------------------------------------------------------
+#
+# Sechs Stufen nach Rolle, nicht nach Gefuehl. Bis 6.6.4 standen 14 Groessen im
+# Code (7,5 bis 21 pt, darunter 8, 8,5, 9 und 9,5 nebeneinander). Zuordnung:
+#
+#   FS_KLEIN      8,5  Hinweise, Abschnittsmarken („HEUTE"), Chips, Badges   (war 7,5 · 8 · 8,5)
+#   FS_TEXT       9    Grundschrift (app.setFont), Formularzeilen            (war 9)
+#   FS_LESE       10   Lesetext in Dialogen/Einfuehrung, Knoepfe, Listen     (war 9,5 · 10 · 10,5)
+#   FS_UNTERTITEL 11   Ueberschrift innerhalb einer Karte („Code.exe")       (war 11)
+#   FS_TITEL      13   Seiten- und Dialogtitel, Zahl im Tacho                (war 12 · 12,5 · 13 · 14 · 16)
+#   FS_ZAHL       21   grosse Kennzahlen                                     (war 21)
+#
+# Dazu FS_MARKE (15, wie bisher) fuer den Schriftzug „Fleech" neben dem Logo — Teil der Marke,
+# keine Textstufe. `tests/test_design_token.py` haelt fest, dass ausserhalb dieser
+# Datei keine Schriftgroesse, kein Radius und kein Hex-Wert als Zahl steht.
+FS_KLEIN = 8.5
+FS_TEXT = 9
+FS_LESE = 10
+FS_UNTERTITEL = 11
+FS_TITEL = 13
+FS_ZAHL = 21
+FS_MARKE = 15
+SCHRIFTSTUFEN = (FS_KLEIN, FS_TEXT, FS_LESE, FS_UNTERTITEL, FS_TITEL, FS_ZAHL)
+
+# -- Radien -------------------------------------------------------------------------
+#
+# Drei Stufen plus die Fensterkurve (bis 6.6.4: zehn Werte von 2 bis 16 px). Runde Formen — Balken,
+# Schieberegler-Griff, Farbkreis — nehmen die halbe Hoehe: `rund(hoehe)`.
+RADIUS_KLEIN = 4      # Checkbox-Kaestchen, Scroll-Griffe, Menue-Eintraege, Badges
+RADIUS_MITTEL = 8     # Bedienelemente: Knoepfe, Felder, Chips, Tooltips, Menues
+RADIUS_GROSS = 10     # Karten und Flaechen, die Inhalt tragen
+RADIUS_FENSTER = 16   # die Inhaltsflaeche des Hauptfensters gegen die Seitenleiste
+
+
+def rund(hoehe: int) -> int:
+    """Radius fuer eine durchgehend runde Form der Hoehe `hoehe`."""
+    return hoehe // 2
+
+
+# -- Formulare ----------------------------------------------------------------------
+#
+# Feste Breite der Bezeichnungsspalte aller Einstellungsseiten. Bis 6.6.4 nahm
+# jede Seite ihre laengste Bezeichnung — die Feldspalte sprang beim Durchklicken
+# zwischen x≈488 und x≈623. Die laengste Bezeichnung samt „?" passt hinein
+# (tests/test_design_token.py misst nach).
+FORM_LABEL_W = 240
 
 _STREAK_SHADES = ["#2A313B", "#12525F", "#219FB8", "#35C0D8"]
 
@@ -61,7 +131,7 @@ _STREAK_SHADES = ["#2A313B", "#12525F", "#219FB8", "#35C0D8"]
 # passiert; `tests/test_ui_struktur.py` haelt es zusaetzlich fest.
 PAGE_MARGINS = (20, 18, 20, 18)     # links, oben, rechts, unten
 PAGE_SPACING = 12                   # Karten-Grid-Gap des Design-Systems
-PAGE_TITLE_PT = 12                  # Seitentitel („Insights", „Profile", „Apps")
+PAGE_TITLE_PT = FS_TITEL            # Seitentitel („Insights", „Profile", „Apps")
 
 
 def page_title_qss() -> str:
@@ -72,9 +142,9 @@ def page_title_qss() -> str:
 def button_qss(variant: str = "default") -> str:
     """Button-Stile des Design-Systems: default (Karte + Hairline), primary
     (Akzent, dunkle Schrift), danger (rote Schrift, roter Hover), ghost (nackt)."""
-    base = ("QPushButton { font-size: 9.5pt; font-weight: 500; border-radius: 8px;"
-            "  padding: 6px 14px; outline: none; }"
-            "QPushButton:disabled { color: rgba(232,232,236,0.35); }")
+    base = (f"QPushButton {{ font-size: {FS_LESE}pt; font-weight: 500;"
+            f"  border-radius: {RADIUS_MITTEL}px; padding: 6px 14px; outline: none; }}"
+            f"QPushButton:disabled {{ color: {DEAKTIVIERT}; }}")
     variants = {
         "default": (
             f"QPushButton {{ background: {CARD}; color: {TEXT};"

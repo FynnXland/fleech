@@ -20,6 +20,8 @@ import ctypes
 import logging
 import sys
 
+from .theme import RADIUS_MITTEL, SCHLIESSEN_HOVER, SIDEBAR, TEXT, TRACK
+
 log = logging.getLogger(__name__)
 
 _DWMWA_USE_IMMERSIVE_DARK_MODE = 20  # Win10 1903+: dunkle Titelleiste
@@ -27,9 +29,9 @@ _DWMWA_BORDER_COLOR = 34             # Win11: Fensterrahmen-Farbe
 _DWMWA_CAPTION_COLOR = 35            # Win11: Titelleisten-Hintergrund
 _DWMWA_TEXT_COLOR = 36               # Win11: Titelleisten-Text
 
-_CAPTION = "#1A1D22"  # SIDEBAR — nahtlos zum App-Header
-_BORDER = "#2E3742"   # TRACK — dezenter, abgestimmter Rahmen
-_TEXT = "#E8E8EC"     # TEXT
+_CAPTION = SIDEBAR  # nahtlos zum App-Header
+_BORDER = TRACK     # dezenter, abgestimmter Rahmen
+_TEXT = TEXT
 
 
 def _colorref(hex_color: str) -> int:
@@ -140,7 +142,7 @@ class LinuxTitleBar:
     ICON = 15
 
     def __init__(self, window, bg: str, fg: str, hover_bg: str,
-                 close_hover: str = "#B4373C"):
+                 close_hover: str = SCHLIESSEN_HOVER):
         self.window = window
         self.bg, self.fg, self.hover_bg, self.close_hover = bg, fg, hover_bg, close_hover
         self._max_button = None
@@ -180,7 +182,7 @@ class LinuxTitleBar:
             btn.setFixedSize(self.BTN_W, self.BTN_H)
             btn.setCursor(Qt.ArrowCursor)
             btn.setStyleSheet(
-                f"QToolButton {{ background: transparent; border: none; border-radius: 6px; }}"
+                f"QToolButton {{ background: transparent; border: none; border-radius: {RADIUS_MITTEL}px; }}"
                 f"QToolButton:hover {{ background: {hover}; }}"
             )
             btn.clicked.connect(handler)

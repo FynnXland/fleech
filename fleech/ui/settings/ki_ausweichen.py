@@ -22,13 +22,14 @@ from ...i18n import N_, tr
 from ...llm import apikeys
 from ...llm.frist import ausweich_modell
 from ...llm.providers import ANBIETER, anbieter, modelle_abrufen
+from ..theme import ERFOLG, FEHLER, FS_KLEIN, FS_TEXT, MUTED, WARNUNG
 
 log = logging.getLogger(__name__)
 
-_GRAU = "color: #808088; font-size: 8pt;"
-_GRUEN = "color: #4CC38A; font-size: 8pt;"
-_ROT = "color: #E5484D; font-size: 8pt;"
-_GELB = "color: #E8A13C; font-size: 9pt;"
+_GRAU = f"color: {MUTED}; font-size: {FS_KLEIN}pt;"
+_GRUEN = f"color: {ERFOLG}; font-size: {FS_KLEIN}pt;"
+_ROT = f"color: {FEHLER}; font-size: {FS_KLEIN}pt;"
+_GELB = f"color: {WARNUNG}; font-size: {FS_TEXT}pt;"
 
 AUS_TEXT = N_("Nicht ausweichen — der Text bleibt auf diesem Rechner")
 

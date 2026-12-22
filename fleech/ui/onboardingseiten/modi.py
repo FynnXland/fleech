@@ -5,7 +5,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
-from ..theme import ACCENT, TEXT
+from ..theme import ACCENT, FS_LESE, TEXT
 from ...i18n import tr
 from .bausteine import notiz, titel
 
@@ -32,7 +32,7 @@ def build(dialog) -> QWidget:
                      f"<span style='color:{TEXT};'> — {beschreibung}</span>")
         row.setWordWrap(True)
         row.setTextFormat(Qt.RichText)
-        row.setStyleSheet("font-size: 10pt;")
+        row.setStyleSheet(f"font-size: {FS_LESE}pt;")
         lay.addWidget(row)
     lay.addSpacing(6)
     lay.addWidget(notiz(tr(

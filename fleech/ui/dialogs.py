@@ -24,7 +24,8 @@ from ..history import HistoryStore
 from ..i18n import tr
 from ..profiles import anzeigename
 from .theme import (
-    ACCENT, AMBER, BG, BORDER_CONTROL, BORDER_HAIRLINE, CARD, MUTED, TEXT, style_button,
+    ACCENT, AMBER, BG, BORDER_CONTROL, BORDER_HAIRLINE, CARD, FS_KLEIN, FS_LESE, FS_TEXT,
+    FS_TITEL, MUTED, RADIUS_MITTEL, TEXT, style_button,
 )
 from .widgets import _ranked_row
 
@@ -77,7 +78,7 @@ class PromptDialog(QDialog):
         kopf = QLabel(tr("SYSTEM-PROMPT · {name}.MD", name=name.upper()) + "  ·  "
                       + (tr("EIGENE FASSUNG") if eigen else tr("WERKSZUSTAND")))
         kopf.setStyleSheet(
-            f"color: {ACCENT if eigen else MUTED}; font-size: 9pt;"
+            f"color: {ACCENT if eigen else MUTED}; font-size: {FS_TEXT}pt;"
             f" font-weight: 600; letter-spacing: 0.5px;")
         outer.addWidget(kopf)
 
@@ -87,19 +88,19 @@ class PromptDialog(QDialog):
             "zu den Text-Markern ergänzt Fleech notfalls selbst — sie lässt sich "
             "nicht wegkürzen."))
         hinweis.setWordWrap(True)
-        hinweis.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt;")
+        hinweis.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
         outer.addWidget(hinweis)
 
         self._edit = QTextEdit()
         self._edit.setPlainText(text)
         self._edit.setStyleSheet(
             f"QTextEdit {{ background: {CARD}; color: {TEXT};"
-            f"  border: 1px solid {BORDER_CONTROL}; border-radius: 8px;"
-            f"  padding: 10px; font-family: Consolas, monospace; font-size: 9.5pt; }}")
+            f"  border: 1px solid {BORDER_CONTROL}; border-radius: {RADIUS_MITTEL}px;"
+            f"  padding: 10px; font-family: Consolas, monospace; font-size: {FS_LESE}pt; }}")
         outer.addWidget(self._edit, 1)
 
         self._meldung = QLabel("")
-        self._meldung.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt;")
+        self._meldung.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
         outer.addWidget(self._meldung)
 
         knoepfe = QHBoxLayout()
@@ -168,7 +169,7 @@ class TranscriptDetailDialog(QDialog):
         ts = _dt.datetime.fromtimestamp(entry["ts"])
         header = QLabel(tr("TRANSKRIPT · {datum}", datum=_datum(ts)))
         header.setStyleSheet(
-            f"color: {MUTED}; font-size: 9pt; font-weight: 600; letter-spacing: 0.5px;"
+            f"color: {MUTED}; font-size: {FS_TEXT}pt; font-weight: 600; letter-spacing: 0.5px;"
         )
         outer.addWidget(header)
 
@@ -187,14 +188,14 @@ class TranscriptDetailDialog(QDialog):
                 continue
             zeile = QLabel(tr("{feld}: {wert}", feld=beschriftung, wert=wert))
             zeile.setWordWrap(True)
-            zeile.setStyleSheet(f"color: {farbe}; font-size: 8.5pt;")
+            zeile.setStyleSheet(f"color: {farbe}; font-size: {FS_KLEIN}pt;")
             outer.addWidget(zeile)
         outer.addSpacing(6)
 
         def _section(caption: str) -> None:
             lab = QLabel(caption)
             lab.setStyleSheet(
-                f"color: {MUTED}; font-size: 7.5pt; font-weight: 500;"
+                f"color: {MUTED}; font-size: {FS_KLEIN}pt; font-weight: 500;"
                 f" letter-spacing: 1px;"
             )
             outer.addWidget(lab)
@@ -206,7 +207,7 @@ class TranscriptDetailDialog(QDialog):
         self._edit.setStyleSheet(
             f"QTextEdit {{ background: {CARD}; color: {TEXT};"
             f"  border: 1px solid {BORDER_HAIRLINE};"
-            f"  border-radius: 8px; padding: 8px; font-size: 10pt; }}"
+            f"  border-radius: {RADIUS_MITTEL}px; padding: 8px; font-size: {FS_LESE}pt; }}"
         )
         outer.addWidget(self._edit, 2)
 
@@ -220,7 +221,7 @@ class TranscriptDetailDialog(QDialog):
             raw_edit.setStyleSheet(
                 f"QTextEdit {{ background: {CARD}; color: {MUTED};"
                 f"  border: 1px solid {BORDER_HAIRLINE};"
-                f"  border-radius: 8px; padding: 8px; font-size: 9.5pt; }}"
+                f"  border-radius: {RADIUS_MITTEL}px; padding: 8px; font-size: {FS_LESE}pt; }}"
             )
             outer.addWidget(raw_edit, 1)
         outer.addSpacing(8)
@@ -233,7 +234,7 @@ class TranscriptDetailDialog(QDialog):
         meta_parts.append(tr("{n} Wörter", n=entry.get("words", len(self._text.split()))))
         meta_parts.append(tr("lokal verarbeitet"))
         meta = QLabel(" · ".join(meta_parts))
-        meta.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt;")
+        meta.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
         buttons.addWidget(meta)
         buttons.addStretch(1)
         if ki_anzahl:
@@ -284,11 +285,11 @@ class WordDetailDialog(QDialog):
         outer.setContentsMargins(20, 16, 20, 14)
         title = QLabel(tr("ALLE WÖRTER"))
         title.setStyleSheet(
-            f"color: {MUTED}; font-size: 9pt; font-weight: 600; letter-spacing: 0.5px;"
+            f"color: {MUTED}; font-size: {FS_TEXT}pt; font-weight: 600; letter-spacing: 0.5px;"
         )
         outer.addWidget(title)
         hint = QLabel(tr("Gesamter Verlauf, ohne Füllwörter wie „der“, „die“, „das“."))
-        hint.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt;")
+        hint.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
         outer.addWidget(hint)
         outer.addSpacing(8)
 
@@ -306,7 +307,7 @@ class WordDetailDialog(QDialog):
         words = store.top_words(limit=50)
         if not words:
             empty = QLabel(tr("Noch keine Daten."))
-            empty.setStyleSheet(f"color: {MUTED}; font-size: 9pt;")
+            empty.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
             box.addWidget(empty)
         else:
             for word, count, share in words:
@@ -340,11 +341,11 @@ class DictionarySuggestionDialog(QDialog):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(20, 18, 20, 16)
         title = QLabel(tr("Meintest du „{wort}“?", wort=meant))
-        title.setStyleSheet(f"color: {TEXT}; font-size: 12.5pt; font-weight: 600;")
+        title.setStyleSheet(f"color: {TEXT}; font-size: {FS_TITEL}pt; font-weight: 600;")
         outer.addWidget(title)
         sub = QLabel(tr("Erkannt wurde „{erkannt}“ — das liegt nah an deinem "
                         "Wörterbuch-Begriff „{gemeint}“.", erkannt=recognized, gemeint=meant))
-        sub.setStyleSheet(f"color: {MUTED}; font-size: 9pt;")
+        sub.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
         sub.setWordWrap(True)
         outer.addWidget(sub)
         outer.addSpacing(6)
@@ -357,8 +358,8 @@ class DictionarySuggestionDialog(QDialog):
         sentence_label.setText(tr("„{satz}“", satz=highlighted))
         sentence_label.setWordWrap(True)
         sentence_label.setStyleSheet(
-            f"color: {TEXT}; font-size: 10pt; background: {CARD};"
-            f" border-radius: 8px; padding: 10px;"
+            f"color: {TEXT}; font-size: {FS_LESE}pt; background: {CARD};"
+            f" border-radius: {RADIUS_MITTEL}px; padding: 10px;"
         )
         outer.addWidget(sentence_label, 1)
 
@@ -419,7 +420,7 @@ class WortprobeDialog(QDialog):
         lay.setSpacing(10)
 
         titel = QLabel(tr("Sag „{begriff}“", begriff=begriff))
-        titel.setStyleSheet(f"color: {TEXT}; font-size: 13pt; font-weight: 600;")
+        titel.setStyleSheet(f"color: {TEXT}; font-size: {FS_TITEL}pt; font-weight: 600;")
         lay.addWidget(titel)
 
         hinweis = QLabel(
@@ -432,12 +433,12 @@ class WortprobeDialog(QDialog):
                   "nicht betont langsam."))
         )
         hinweis.setWordWrap(True)
-        hinweis.setStyleSheet(f"color: {MUTED}; font-size: 9pt;")
+        hinweis.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
         lay.addWidget(hinweis)
 
         self._meldung = QLabel("")
         self._meldung.setWordWrap(True)
-        self._meldung.setStyleSheet(f"color: {TEXT}; font-size: 10pt;")
+        self._meldung.setStyleSheet(f"color: {TEXT}; font-size: {FS_LESE}pt;")
         self._meldung.setMinimumHeight(52)
         lay.addWidget(self._meldung)
 

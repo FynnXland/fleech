@@ -33,7 +33,10 @@ from PySide6.QtWidgets import (
 from ..i18n import tr
 from .onboardingseiten import modi, probediktat, taste, verlauf, willkommen
 from .onboardingseiten.bausteine import NOTIZ_STIL, auswahl, notiz, text, titel
-from .theme import ACCENT, BORDER_CONTROL, CARD, MUTED, TEXT, style_button
+from .theme import (
+    ACCENT, BORDER_CONTROL, CARD, FS_LESE, FS_TEXT, MUTED, RADIUS_MITTEL, TEXT, rund,
+    style_button,
+)
 
 log = logging.getLogger(__name__)
 
@@ -60,12 +63,12 @@ class OnboardingDialog(QDialog):
         self.setStyleSheet(
             f"QDialog {{ background: {CARD}; }}"
             f"QComboBox {{ background: {CARD}; color: {TEXT};"
-            f"  border: 1px solid {BORDER_CONTROL}; border-radius: 8px;"
+            f"  border: 1px solid {BORDER_CONTROL}; border-radius: {RADIUS_MITTEL}px;"
             f"  padding: 6px 10px; }}"
             f"QLineEdit {{ background: rgba(255,255,255,0.04); color: {TEXT};"
-            f"  border: 1px solid {BORDER_CONTROL}; border-radius: 8px;"
+            f"  border: 1px solid {BORDER_CONTROL}; border-radius: {RADIUS_MITTEL}px;"
             f"  padding: 6px 10px; }}"
-            f"QRadioButton {{ color: {TEXT}; font-size: 10pt; spacing: 8px; }}"
+            f"QRadioButton {{ color: {TEXT}; font-size: {FS_LESE}pt; spacing: 8px; }}"
         )
         self.settings = settings
         self._on_changed = on_changed
@@ -115,7 +118,7 @@ class OnboardingDialog(QDialog):
                                      "Allgemein → Mehr Optionen."))
         self._skip_btn.setStyleSheet(
             f"QPushButton {{ color: {MUTED}; background: transparent; border: none;"
-            f"  font-size: 9pt; }} QPushButton:hover {{ color: {TEXT}; }}"
+            f"  font-size: {FS_TEXT}pt; }} QPushButton:hover {{ color: {TEXT}; }}"
         )
         self._skip_btn.setCursor(Qt.PointingHandCursor)
         nav.addWidget(self._skip_btn)
@@ -209,8 +212,8 @@ class OnboardingDialog(QDialog):
         bar.setFixedHeight(10)
         bar.setStyleSheet(
             f"QProgressBar {{ background: rgba(255,255,255,0.07); border: none;"
-            f"  border-radius: 5px; }}"
-            f"QProgressBar::chunk {{ background: {ACCENT}; border-radius: 5px; }}"
+            f"  border-radius: {rund(10)}px; }}"
+            f"QProgressBar::chunk {{ background: {ACCENT}; border-radius: {rund(10)}px; }}"
         )
         self._level_bar = bar
         lay.addWidget(bar)

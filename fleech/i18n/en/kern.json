@@ -101,7 +101,7 @@
   "E-Mail wird formuliert …": "Writing email…",
   "Stichpunkte werden gebildet …": "Making bullet points…",
   "Cursor-Rückkehr springt nur zum Fenster, nicht ins genaue Textfeld": "Return to cursor only jumps to the window, not to the exact text field",
-  "Vollbild-/Spiel-Erkennung greift nicht (Overlay- und RAM-Automatik entfallen)": "Fullscreen/game detection doesn’t apply (automatic pill and RAM handling are off)",
+  "Vollbild-/Spiel-Erkennung greift nicht (Pillen- und RAM-Automatik entfallen)": "Fullscreen/game detection doesn’t apply (automatic pill and RAM handling are off)",
   "gebundene Maustasten lösen zusätzlich ihre normale Funktion aus": "bound mouse buttons also trigger their normal function",
   "App-Standard": "App default",
   "Wie Einstellungen": "Same as Settings",

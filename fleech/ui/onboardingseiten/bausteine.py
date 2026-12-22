@@ -5,14 +5,14 @@ from __future__ import annotations
 from PySide6.QtWidgets import QComboBox, QLabel
 
 from ..chevron import apply_chevrons
-from ..theme import MUTED, TEXT
+from ..theme import ERFOLG, FEHLER, FS_LESE, FS_TEXT, FS_TITEL, MUTED, TEXT, WARNUNG
 
-TITEL_STIL = f"color: {TEXT}; font-size: 14pt; font-weight: 600;"
-TEXT_STIL = f"color: {TEXT}; font-size: 10pt;"
-NOTIZ_STIL = f"color: {MUTED}; font-size: 9pt;"
-ROT = "color: #E5484D; font-size: 9pt;"
-GRUEN = "color: #4CC38A; font-size: 9pt;"
-GELB = "color: #E8A13C; font-size: 9pt;"
+TITEL_STIL = f"color: {TEXT}; font-size: {FS_TITEL}pt; font-weight: 600;"
+TEXT_STIL = f"color: {TEXT}; font-size: {FS_LESE}pt;"
+NOTIZ_STIL = f"color: {MUTED}; font-size: {FS_TEXT}pt;"
+ROT = f"color: {FEHLER}; font-size: {FS_TEXT}pt;"
+GRUEN = f"color: {ERFOLG}; font-size: {FS_TEXT}pt;"
+GELB = f"color: {WARNUNG}; font-size: {FS_TEXT}pt;"
 
 
 def titel(text: str) -> QLabel:

@@ -10,14 +10,15 @@ from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
 from ..i18n import N_, tr
 from .state import AppState
+from .theme import AUFNAHME, FEHLER_SYMBOL, MUTED, WARNUNG
 
 log = logging.getLogger(__name__)
 
 _STATE_COLOR = {
-    AppState.IDLE: "#8a8a92",
-    AppState.LISTENING: "#e04848",
-    AppState.PROCESSING: "#e0a030",
-    AppState.ERROR: "#b03060",
+    AppState.IDLE: MUTED,
+    AppState.LISTENING: AUFNAHME,
+    AppState.PROCESSING: WARNUNG,
+    AppState.ERROR: FEHLER_SYMBOL,
 }
 _STATE_TOOLTIP = {
     AppState.IDLE: N_("Fleech — bereit"),
@@ -72,7 +73,7 @@ class TrayController:
             self._update_action.triggered.connect(actions["open_update"])
         self._record_action = QAction(tr("Aufnahme starten"))
         self._record_action.triggered.connect(actions["toggle_recording"])
-        self._overlay_action = QAction(tr("Overlay ein/aus"))
+        self._overlay_action = QAction(tr("Pille ein/aus"))
         self._overlay_action.triggered.connect(actions["toggle_overlay"])
         # Der Freihand-Schnellschalter ist mit der Freihand-Oberflaeche in 5.11.0
         # entfallen: Er meldete einen Zustand („Freihand: an"), den der stillgelegte

@@ -15,10 +15,10 @@ from ...usersettings import TOAST_LEVELS, apply_toast_level, toast_level
 def zeilen(panel, form, mehr) -> None:
     s = panel.settings
     f = s.focus
-    panel._check(form, tr("Windows Do Not Disturb respektieren"), f.respect_dnd, "focus",
+    panel._check(form, tr("„Nicht stören“ von Windows beachten"), f.respect_dnd, "focus",
                  lambda v: setattr(f, "respect_dnd", v),
                  tr("Bei „Nicht stören“: keine unwichtigen Banner."))
-    panel._check(mehr, tr("Sounds bei DND stummschalten"), f.dnd_mute_sounds, "focus",
+    panel._check(mehr, tr("Töne bei „Nicht stören“ stumm"), f.dnd_mute_sounds, "focus",
                  lambda v: setattr(f, "dnd_mute_sounds", v),
                  tr("Bei „Nicht stören“ zusätzlich alle Fleech-Töne stumm."))
     # Frueher fuenf einzelne Toast-Schalter. Die Entscheidung, die man wirklich
@@ -31,14 +31,14 @@ def zeilen(panel, form, mehr) -> None:
         hint_text=tr("„Wichtiges“ meldet nur Probleme (Fehler, Anbieter-Quota); "
                      "„Alles“ zusätzlich Statusmeldungen wie „läuft im Hintergrund“."),
     )
-    panel._check(mehr, tr("Akzent-Sound bei kritischen Toasts"), f.notification_sounds,
+    panel._check(mehr, tr("Ton bei wichtigen Benachrichtigungen"), f.notification_sounds,
                  "focus", lambda v: setattr(f, "notification_sounds", v),
                  tr("Eigener Ton bei kritischen Bannern."))
-    panel._check(form, tr("Gaming-/Fullscreen-Erkennung"), f.gaming_detection, "focus",
+    panel._check(form, tr("Vollbild-/Spiel-Erkennung"), f.gaming_detection, "focus",
                  lambda v: setattr(f, "gaming_detection", v),
                  tr("Erkennt Spiele und Vollbild-Apps automatisch."))
     panel._combo(
-        mehr, tr("Overlay im Gaming-Modus"),
+        mehr, tr("Pille im Spiel"),
         [("activity_only", tr("Nur bei Aufnahme/Verarbeitung (empfohlen)")),
          ("compact", tr("Compact")), ("hidden", tr("Versteckt")),
          ("unchanged", tr("Unverändert"))],
@@ -62,9 +62,9 @@ def zeilen(panel, form, mehr) -> None:
     buttons = QWidget()
     row = QHBoxLayout(buttons)
     row.setContentsMargins(0, 0, 0, 0)
-    test_toast = QPushButton(tr("Test-Toast"))
+    test_toast = QPushButton(tr("Test-Benachrichtigung"))
     test_toast.clicked.connect(lambda: panel._test_hooks.get("toast", lambda: None)())
-    test_sound = QPushButton(tr("Test-Sound"))
+    test_sound = QPushButton(tr("Ton testen"))
     test_sound.clicked.connect(lambda: panel._test_hooks.get("sound", lambda: None)())
     row.addWidget(test_toast)
     row.addWidget(test_sound)

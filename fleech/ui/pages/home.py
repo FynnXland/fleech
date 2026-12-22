@@ -11,12 +11,11 @@ import datetime as _dt
 import getpass
 import logging
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
+    QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget,
 )
 
-from ...gruende import anzeige as grund_text
 from ...history import HistoryStore, treffer_als_markdown
 from ...i18n import tr
 from ...usersettings import UserSettings
@@ -24,103 +23,14 @@ from ..dialogs import TranscriptDetailDialog
 from .anzeigetext import datum
 from .verlaufbestand import bestand_zeile
 from .verlauffilter import VerlaufFilter
+from .verlaufzeile import HistoryEntryRow, tabstopp_setzen, zeilen_in
 from ..theme import (
-    ACCENT, AMBER, MUTED, NAV_ACTIVE_BG, PAGE_MARGINS, PAGE_SPACING, ROW_HOVER,
-    SIDEBAR, TEXT, TRACK, page_title_qss,
+    ACCENT, FS_KLEIN, FS_LESE, FS_ZAHL, MUTED, NAV_ACTIVE_BG, PAGE_MARGINS, PAGE_SPACING,
+    RADIUS_KLEIN, RADIUS_MITTEL, SIDEBAR, TEXT, TRACK, page_title_qss,
 )
-from ..widgets import RueckgaengigLeiste, _ElidedLabel, _card, _x_icon, enable_card_hiding
+from ..widgets import RueckgaengigLeiste, _card, enable_card_hiding
 
 log = logging.getLogger(__name__)
-
-
-class HistoryEntryRow(QFrame):
-    """Flache Verlaufszeile (Design-System): Uhrzeit · einzeiliger Text · Loeschen.
-    Transparent, hebt sich beim Hover an (ROW_HOVER); der Loeschen-Button erscheint
-    erst beim Hover. Klick auf die Zeile oeffnet den vollen Text; der Loeschen-Button
-    verschluckt seinen Klick (Qt liefert das Event dem Button, nicht dem Parent)."""
-
-    clicked = Signal()
-    # Rechtsklick — der Aufrufer haengt daran das Kontextmenue (Nachbearbeitung).
-    # Als Signal statt fest verdrahtetem Menue: Die Zeile weiss nichts von Profilen
-    # und Pipeline, sie meldet nur, dass jemand rechts geklickt hat.
-    context_requested = Signal(object)      # QPoint (global)
-
-    def __init__(self, entry: dict, on_delete):
-        super().__init__()
-        self.setObjectName("entry")
-        self.setStyleSheet(
-            f"QFrame#entry {{ background: transparent; border-radius: 8px; }}"
-            f"QFrame#entry:hover {{ background: {ROW_HOVER}; }}"
-        )
-        self.setCursor(Qt.PointingHandCursor)
-        self.setToolTip(tr("Klicken für den vollen Text"))
-        self.entry_id = entry["id"]
-
-        row = QHBoxLayout(self)
-        row.setContentsMargins(8, 6, 8, 6)
-        row.setSpacing(10)
-        time_label = QLabel(_dt.datetime.fromtimestamp(entry["ts"]).strftime("%H:%M"))
-        time_label.setStyleSheet(f"color: {MUTED}; font-size: 9pt; background: transparent;")
-        time_label.setFixedWidth(44)
-        text_label = _ElidedLabel()
-        text_label.setStyleSheet(f"color: {TEXT}; font-size: 9.5pt; background: transparent;")
-        text_label.setFullText(entry["cleaned"])
-
-        self._del_btn = del_btn = QPushButton()
-        del_btn.setIcon(_x_icon(MUTED))
-        del_btn.setIconSize(QSize(14, 14))
-        del_btn.setFixedSize(24, 24)
-        del_btn.setCursor(Qt.PointingHandCursor)
-        del_btn.setToolTip(tr("Eintrag löschen"))
-        del_btn.setFocusPolicy(Qt.NoFocus)
-        del_btn.setStyleSheet(
-            f"QPushButton {{ background: transparent; border: none; border-radius: 8px; }}"
-            f"QPushButton:hover {{ background: {TRACK}; }}"
-        )
-        del_btn.clicked.connect(lambda: on_delete(self.entry_id))
-        # Erst beim Hover sichtbar — Platz bleibt reserviert (keine Layout-Spruenge).
-        sp = del_btn.sizePolicy()
-        sp.setRetainSizeWhenHidden(True)
-        del_btn.setSizePolicy(sp)
-        del_btn.hide()
-        row.addWidget(time_label)
-        row.addWidget(text_label, 1)
-        # Amberner Punkt, wenn etwas nicht glatt lief (V-1). Bisher sah ein Diktat,
-        # bei dem der Rohtext einsprang oder Woerter wegfielen, im Verlauf aus wie
-        # jedes andere — der Grund war nur im Moment des Einfuegens sichtbar.
-        # Feste Breite und nur ein Zeichen: kein Layoutbruch in der Zeile.
-        grund = grund_text(str(entry.get("reason", "") or "").strip())
-        if grund:
-            mark = QLabel("●")
-            mark.setStyleSheet(
-                f"color: {AMBER}; font-size: 8pt; background: transparent;")
-            mark.setFixedWidth(12)
-            mark.setToolTip(grund)
-            row.addWidget(mark)
-            self.setToolTip(tr("{grund} — klicken für den vollen Text", grund=grund))
-        row.addWidget(del_btn)
-
-    def mousePressEvent(self, event) -> None:
-        if event.button() == Qt.RightButton:
-            self.context_requested.emit(event.globalPosition().toPoint())
-            return
-        super().mousePressEvent(event)
-
-    def enterEvent(self, event) -> None:
-        super().enterEvent(event)
-        self._del_btn.show()
-
-    def leaveEvent(self, event) -> None:
-        super().leaveEvent(event)
-        self._del_btn.hide()
-
-    def mouseReleaseEvent(self, event) -> None:
-        # Wie ein Button: nur ausloesen, wenn der Klick auch AUF der Karte endet
-        # (Press-und-wieder-rausgezogen soll den Dialog nicht oeffnen).
-        if event.button() == Qt.LeftButton and \
-                self.rect().contains(event.position().toPoint()):
-            self.clicked.emit()
-        super().mouseReleaseEvent(event)
 
 
 class HomePage(QWidget):
@@ -181,23 +91,23 @@ class HomePage(QWidget):
         # Wie gross der Verlauf gerade ist (Datei, Diktate, KI-Aufrufe).
         self._bestand = QLabel("")
         self._bestand.setWordWrap(True)
-        self._bestand.setStyleSheet(f"color: {MUTED}; font-size: 8pt; padding-left: 8px;")
+        self._bestand.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt; padding-left: 8px;")
         links.addWidget(self._bestand)
         body.addLayout(links, 1)
 
         # Kurz-Stats (rechts) — Design-System: grosse Kennzahl + kleines Label,
         # der erste Wert (Woerter gesamt) traegt den Akzent.
-        self._stats_frame, stats_box = _card(tr("Kurz-Stats"))
+        self._stats_frame, stats_box = _card(tr("Auf einen Blick"))
         self._stats_frame.setFixedWidth(190)
         stats_box.setSpacing(12)
 
         def _stat(color: str, caption: str) -> QLabel:
             value = QLabel("")
             value.setStyleSheet(
-                f"color: {color}; font-size: 21pt; font-weight: 600; border: none;"
+                f"color: {color}; font-size: {FS_ZAHL}pt; font-weight: 600; border: none;"
             )
             label = QLabel(caption)
-            label.setStyleSheet(f"color: {MUTED}; font-size: 8.5pt; border: none;")
+            label.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt; border: none;")
             holder = QVBoxLayout()
             holder.setSpacing(3)
             holder.addWidget(value)
@@ -206,7 +116,7 @@ class HomePage(QWidget):
             return value
 
         self._stat_words = _stat(ACCENT, tr("Wörter gesamt"))
-        self._stat_wpm = _stat(TEXT, tr("WPM"))
+        self._stat_wpm = _stat(TEXT, tr("Wörter pro Minute"))
         self._stat_streak = _stat(TEXT, tr("Tage-Serie"))
         stats_box.addStretch(1)
         side = QVBoxLayout()
@@ -260,9 +170,9 @@ class HomePage(QWidget):
             empty = QLabel(
                 tr("Keine Treffer — anderer Suchbegriff, andere Anwendung oder "
                    "größerer Zeitraum.") if self.filter.aktiv()
-                else tr("Noch keine Diktate — halte den Hotkey und sprich los.")
+                else tr("Noch keine Diktate — halte die Diktiertaste und sprich los.")
             )
-            empty.setStyleSheet(f"color: {MUTED}; font-size: 10pt;")
+            empty.setStyleSheet(f"color: {MUTED}; font-size: {FS_LESE}pt;")
             self._timeline.insertWidget(0, empty)
             return
         today = _dt.date.today()
@@ -277,13 +187,16 @@ class HomePage(QWidget):
                          else datum(day).upper())
                 header = QLabel(title)
                 header.setStyleSheet(
-                    f"color: {MUTED}; font-size: 7.5pt; font-weight: 600;"
+                    f"color: {MUTED}; font-size: {FS_KLEIN}pt; font-weight: 600;"
                     f" letter-spacing: 1px; margin-top: 10px; padding-left: 8px;"
                 )
                 self._timeline.insertWidget(insert_at, header)
                 insert_at += 1
             self._timeline.insertWidget(insert_at, self._entry_row(entry))
             insert_at += 1
+        erste = zeilen_in(self._timeline_holder)
+        if erste:
+            tabstopp_setzen(erste[0])    # Tab fuehrt einmal in die Liste hinein
 
     # -- Suche und Ausgabe (V-12) ------------------------------------------------------
 
@@ -373,8 +286,8 @@ class HomePage(QWidget):
         menu = QMenu(self)
         menu.setStyleSheet(
             f"QMenu {{ background: {SIDEBAR}; color: {TEXT};"
-            f"  border: 1px solid {TRACK}; border-radius: 8px; padding: 4px; }}"
-            f"QMenu::item {{ padding: 6px 22px 6px 12px; border-radius: 5px; }}"
+            f"  border: 1px solid {TRACK}; border-radius: {RADIUS_MITTEL}px; padding: 4px; }}"
+            f"QMenu::item {{ padding: 6px 22px 6px 12px; border-radius: {RADIUS_KLEIN}px; }}"
             f"QMenu::item:selected {{ background: {NAV_ACTIVE_BG}; color: {ACCENT}; }}"
             f"QMenu::separator {{ height: 1px; background: {TRACK}; margin: 4px 8px; }}")
 

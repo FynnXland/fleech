@@ -448,3 +448,115 @@ def test_seiten_und_einfuehrung_benennen_ihre_felder(qapp, tmp_path, monkeypatch
     dialog = OnboardingDialog(settings, lambda: ["Mikrofon A"])
     assert not _namenlose_felder(dialog)
     dialog.deleteLater()
+
+
+# -- 6.6.5: Verlauf per Tastatur ------------------------------------------------------
+
+def test_verlauf_ist_ein_tab_stopp_und_per_tastatur_bedienbar(qapp, tmp_path, monkeypatch):
+    from PySide6.QtCore import QEvent, Qt
+    from PySide6.QtGui import QKeyEvent
+
+    from fleech.ui.pages.verlaufzeile import HistoryEntryRow, zeilen_in
+
+    window, _p, store, _s, _c = make_main_window(tmp_path, monkeypatch, with_data=True)
+    home = window.home
+    window.show_page("home")
+    zeilen = zeilen_in(home._timeline_holder)
+    assert len(zeilen) >= 3
+    # Genau EIN Tab-Stopp in der Liste — nicht 40.
+    assert [z.focusPolicy() == Qt.StrongFocus for z in zeilen].count(True) == 1
+    assert zeilen[0].focusPolicy() == Qt.StrongFocus
+    assert zeilen[0].accessibleName()
+
+    geoeffnet = []
+    zeilen[1].clicked.connect(lambda: geoeffnet.append(True))
+    zeilen[1].keyPressEvent(QKeyEvent(QEvent.KeyPress, Qt.Key_Return, Qt.NoModifier))
+    assert geoeffnet == [True]
+
+    menue = []
+    zeilen[1].context_requested.connect(menue.append)
+    zeilen[1].keyPressEvent(QKeyEvent(QEvent.KeyPress, Qt.Key_Menu, Qt.NoModifier))
+    assert len(menue) == 1
+
+    # Entf loescht DIESEN Eintrag — mit dem Rueckgaengig der Seite.
+    weg = zeilen[1].entry_id
+    zeilen[1].keyPressEvent(QKeyEvent(QEvent.KeyPress, Qt.Key_Delete, Qt.NoModifier))
+    assert weg not in [e["id"] for e in store.recent(50)]
+    assert home._rueckgaengig.offen()
+    home._loeschen_zurueck()
+    assert weg in [e["id"] for e in store.recent(50)]
+    assert all(isinstance(z, HistoryEntryRow) for z in zeilen_in(home._timeline_holder))
+
+
+def test_fokus_zeigt_das_loeschkreuz_wie_hover(qapp, tmp_path, monkeypatch):
+    from PySide6.QtCore import QEvent, Qt
+    from PySide6.QtGui import QFocusEvent
+
+    from fleech.ui.pages.verlaufzeile import zeilen_in
+
+    window, *_ = make_main_window(tmp_path, monkeypatch, with_data=True)
+    window.show_page("home")
+    zeile = zeilen_in(window.home._timeline_holder)[2]
+    assert zeile._del_btn.isHidden()
+    zeile.focusInEvent(QFocusEvent(QEvent.FocusIn, Qt.TabFocusReason))
+    assert not zeile._del_btn.isHidden()
+    # Wer fokussiert wird, wird der Tab-Stopp (Tab fuehrt dorthin zurueck).
+    assert zeile.focusPolicy() == Qt.StrongFocus
+    assert [z.focusPolicy() == Qt.StrongFocus
+            for z in zeilen_in(window.home._timeline_holder)].count(True) == 1
+    zeile.focusOutEvent(QFocusEvent(QEvent.FocusOut, Qt.TabFocusReason))
+    assert zeile._del_btn.isHidden()
+
+
+def test_pfeiltasten_wandern_und_scrollen_mit(qapp, tmp_path, monkeypatch):
+    """Mit gezeigtem Fenster: Pfeil runter fokussiert die naechste Zeile UND scrollt sie
+    ins Bild; nach Entf steht der Fokus auf der Zeile, die an dieselbe Stelle rueckt."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from fleech.ui.pages.verlaufzeile import fokussiere, zeilen_in
+
+    import time
+
+    from fleech.history import DictationRecord
+
+    window, _p, store, _s, _c = make_main_window(tmp_path, monkeypatch, with_data=True)
+    for i in range(3, 30):                     # genug Zeilen, dass die Liste scrollen muss
+        store.add(DictationRecord(ts=time.time() - i * 600, raw=f"eintrag {i}",
+                                  cleaned=f"Eintrag {i}.", audio_seconds=2.0, app="Code.exe"))
+    window.home.refresh()
+    window.show()
+    window.activateWindow()
+    if not QTest.qWaitForWindowActive(window):
+        pytest.skip("Fenster wird auf dieser Plattform nicht aktiv")
+    window.show_page("home")
+    home = window.home
+    leiste = home._scroll.verticalScrollBar()
+    for _ in range(40):                        # Layout setzt die Scrollleiste erst in der Schleife
+        if leiste.maximum() > 0:
+            break
+        QTest.qWait(50)
+    zeilen = zeilen_in(home._timeline_holder)
+    if leiste.maximum() == 0:
+        window.close()
+        pytest.skip("Liste passt ganz ins Fenster — nichts zu scrollen")
+
+    fokussiere(zeilen[0])
+    qapp.processEvents()
+    for i in range(len(zeilen) - 1):
+        assert zeilen[i].hasFocus(), i
+        QTest.keyClick(zeilen[i], Qt.Key_Down)
+        qapp.processEvents()
+    assert zeilen[-1].hasFocus()
+    assert leiste.value() > 0                  # die letzte Zeile wurde ins Bild geholt
+
+    stelle = 1
+    fokussiere(zeilen[stelle])
+    qapp.processEvents()
+    nachrueckend = zeilen[stelle + 1].entry_id
+    QTest.keyClick(zeilen[stelle], Qt.Key_Delete)
+    qapp.processEvents()
+    neu = zeilen_in(home._timeline_holder)
+    assert neu[stelle].entry_id == nachrueckend
+    assert neu[stelle].hasFocus()
+    window.close()

@@ -26,6 +26,7 @@ from .konstanten import (
     _ACCENT,
     _KEIN_TON,
 )
+from ..theme import FS_LESE, TEXT
 
 class WaveformWidget(QWidget):
     """Pegelanzeige: scrollende Balken (Aufnahme), Sinus-Welle (Verarbeitung),
@@ -429,7 +430,7 @@ class TranscriptCaption(QWidget):
         self._label = QLabel(self)
         self._label.setWordWrap(True)
         self._label.setAlignment(Qt.AlignCenter)
-        self._label.setStyleSheet("color: #E8E8EC; font-size: 10pt;")
+        self._label.setStyleSheet(f"color: {TEXT}; font-size: {FS_LESE}pt;")
         layout = QHBoxLayout(self)
         layout.setContentsMargins(14, 9, 14, 9)
         layout.addWidget(self._label)

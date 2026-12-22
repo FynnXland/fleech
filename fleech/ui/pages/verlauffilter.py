@@ -18,7 +18,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QPushButton, QWidget
 
 from ...i18n import N_, tr
-from ..theme import ACCENT, MUTED, TEXT, style_button
+from ..theme import ACCENT, AKZENT_FLAECHE, FS_KLEIN, MUTED, RADIUS_MITTEL, TEXT, style_button
 from ..widgets import _suchfeld
 
 # Zeitraum-Knoepfe nach dem Muster der Insights (`INSIGHT_RANGES`): vier Stueck,
@@ -140,9 +140,9 @@ class VerlaufFilter(QWidget):
             aktiv = key == self._range
             btn.setChecked(aktiv)
             btn.setStyleSheet(
-                f"QPushButton {{ background: {'#16333a' if aktiv else 'transparent'};"
+                f"QPushButton {{ background: {AKZENT_FLAECHE if aktiv else 'transparent'};"
                 f"  color: {ACCENT if aktiv else MUTED}; border: none;"
-                f"  border-radius: 7px; padding: 4px 11px; font-size: 8.5pt;"
+                f"  border-radius: {RADIUS_MITTEL}px; padding: 4px 11px; font-size: {FS_KLEIN}pt;"
                 f"  font-weight: {'600' if aktiv else '500'}; }}"
                 f"QPushButton:hover {{ color: {TEXT}; }}"
             )
