@@ -42,6 +42,23 @@ def _x_icon(color: str) -> QIcon:
     return QIcon(pm)
 
 
+def ton_icon(color: str, laeuft: bool) -> QIcon:
+    """Dreieck (abspielen) oder Quadrat (anhalten), gemalt wie `_x_icon`."""
+    pm = QPixmap(48, 48)
+    pm.setDevicePixelRatio(3)            # scharf auf skalierten Anzeigen
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(color))
+    if laeuft:
+        p.drawRect(QRectF(4, 4, 8, 8))
+    else:
+        p.drawPolygon([QPointF(5, 3), QPointF(13, 8), QPointF(5, 13)])
+    p.end()
+    return QIcon(pm)
+
+
 class HelpBadge(QLabel):
     """„?" neben einer Bezeichnung. Die Erklaerung erscheint als Tooltip UNTERHALB
     des Badges — beim Ueberfahren mit der Maus, beim Klick und, wenn man per Tab

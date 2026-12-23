@@ -27,7 +27,8 @@ from .theme import (
     ACCENT, AMBER, BG, BORDER_CONTROL, BORDER_HAIRLINE, CARD, FS_KLEIN, FS_LESE, FS_TEXT,
     FS_TITEL, MUTED, RADIUS_MITTEL, TEXT, style_button,
 )
-from .widgets import _ranked_row
+from .widgets import _ranked_row, ton_icon
+from .pages.anzeigetext import dauer, modelle
 
 log = logging.getLogger(__name__)
 
@@ -151,6 +152,7 @@ class TranscriptDetailDialog(QDialog):
 
     # „KI-Austausch …" geklickt — die Seite oeffnet den Dialog dazu (`kiaustauschdialog`).
     ki_gewuenscht = Signal()
+    ton_gewuenscht = Signal(int)      # „Aufnahme anhören" — Diktatnummer
 
     def __init__(self, entry: dict, parent=None, raw: str = "", ki_anzahl: int = 0):
         # Bewusst NICHT modal: der Dialog soll sich schliessen, sobald man daneben
@@ -180,6 +182,7 @@ class TranscriptDetailDialog(QDialog):
         for beschriftung, wert, farbe in (
             (tr("Profil"), anzeigename(entry.get("profile", "")), MUTED),
             (tr("Fenster"), entry.get("title", ""), MUTED),
+            (tr("Modelle"), modelle(entry), MUTED),
             (tr("Grund"), gruende.anzeige(entry.get("reason", "")), AMBER),
             (tr("Verworfen (Rohtext-Ende)"), entry.get("dropped", ""), AMBER),
         ):
@@ -190,6 +193,17 @@ class TranscriptDetailDialog(QDialog):
             zeile.setWordWrap(True)
             zeile.setStyleSheet(f"color: {farbe}; font-size: {FS_KLEIN}pt;")
             outer.addWidget(zeile)
+        self._ton_btn = None
+        if entry.get("ton"):
+            self._nummer, self._dauer = entry["id"], dauer(entry.get("audio_seconds", 0))
+            self._ton_btn = style_button(QPushButton(), "ghost")
+            self._ton_btn.clicked.connect(self._melde_ton)
+            self.zeige_wiedergabe(0)
+            reihe = QHBoxLayout()
+            reihe.addWidget(self._ton_btn)
+            reihe.addStretch(1)
+            outer.addSpacing(4)
+            outer.addLayout(reihe)
         outer.addSpacing(6)
 
         def _section(caption: str) -> None:
@@ -251,6 +265,17 @@ class TranscriptDetailDialog(QDialog):
         buttons.addWidget(close_btn)
         buttons.addWidget(self._copy_btn)
         outer.addLayout(buttons)
+
+    def _melde_ton(self) -> None:
+        self.ton_gewuenscht.emit(self._nummer)
+
+    def zeige_wiedergabe(self, nummer: int) -> None:
+        if self._ton_btn is None:
+            return
+        laeuft = nummer == self._nummer
+        self._ton_btn.setIcon(ton_icon(ACCENT if laeuft else MUTED, laeuft))
+        self._ton_btn.setText(tr("Wiedergabe anhalten") if laeuft
+                              else tr("Aufnahme anhören ({dauer})", dauer=self._dauer))
 
     def _copy(self) -> None:
         from ..clipboard import copy_text   # privat: nicht im Win+V-Verlauf

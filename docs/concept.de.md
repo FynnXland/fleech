@@ -1634,6 +1634,7 @@ Seit 6.5.0 eine eigene Seite; bis 6.4 standen diese Zeilen auf „Allgemein“ u
 | Diktat-Verlauf speichern | lokale Historie für Home und Insights | an |
 | Verlauf löschen | endgültiges Löschen, bestätigt durch getipptes „Delete“ | — |
 | Verlauf aufbewahren | ältere Diktate löscht Fleech automatisch; die Zahlen für Insights bleiben | 90 Tage |
+| Tonaufnahmen speichern | hebt zu jedem Diktat im Verlauf den Ton auf (FLAC, verschlüsselt, höchstens 5 GB); geht mit dem Diktat | aus |
 | Verschlüsselung | „Wiederherstellungscode …“ — öffnet die Daten, falls das Windows-Konto verloren geht | — |
 | Debug-Logging | wirkt **ab dem nächsten Start** (Log-Level DEBUG statt INFO) — bis 5.10.2 wurde der Haken zwar gespeichert, aber von nichts gelesen | aus |
 | Diktattexte ins Protokoll | nur zur Fehlersuche: erkannter und eingefügter Text unverschlüsselt in `fleech.log` | aus |

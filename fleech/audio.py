@@ -199,7 +199,7 @@ _RESUME_GAP_S = 0.35
 # ein 5-s-Fenster ab (Befund H-B2); 10 s Vorrat sind grosszuegig genug fuer
 # spaetere Fragen und kosten bei ~50 Bloecken je Sekunde nur ein paar hundert
 # Zahlenpaare.
-_ROHPEGEL_VORRAT_S = 10.0
+_ROHPEGEL_VORRAT_S = 25.0
 
 
 class Recorder:

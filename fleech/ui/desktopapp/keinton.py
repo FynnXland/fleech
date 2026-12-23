@@ -23,6 +23,7 @@ import logging
 from ..overlaypille.konstanten import (
     KEIN_TON_AB_S,
     KEIN_TON_FENSTER_S,
+    KEIN_TON_NACH_TON_S,
     TOTES_MIKRO_SCHWELLE,
 )
 
@@ -66,12 +67,14 @@ class KeinTonMixin:
             return  # am Anfang ist Stille normal (Taste gedrueckt, Luft geholt)
         # Seit 6.6.6 gegen TOTES_MIKRO_SCHWELLE statt 0,002: Eine Denkpause
         # rauscht mit 0,0003–0,0007 und loeste bis dahin in 97 % der Faelle
-        # falsch aus; ein toter Kanal liefert 0,00002 — am Anfang wie mittendrin.
+        # falsch aus; ein toter Kanal liefert 0,00002.
         pegel = self.recorder.rohpegel_max(KEIN_TON_FENSTER_S)
         if pegel >= TOTES_MIKRO_SCHWELLE:
             # Es kommt (wieder) Ton — eine stehende Warnung nimmt sich zurueck.
             self.overlay.set_kein_ton(False)
             return
+        if self.recorder.rohpegel_max(KEIN_TON_NACH_TON_S) >= TOTES_MIKRO_SCHWELLE:
+            return  # eben war noch Ton da: Sprechpause, kein Ausfall (6.6.8)
         if self._kein_ton_gemeldet:
             return  # genau EINMAL je Aufnahme: eine Warnung, kein Dauerfeuer
         self._kein_ton_gemeldet = True

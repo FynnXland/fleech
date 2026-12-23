@@ -47,6 +47,7 @@ from .desktopapp.vorerkennung import (
 # re-exportiert, weil `packaging/stop_fleech.py` ihn von `fleech.ui.desktop` holt —
 # und weil `_wake_running_instance()` unten die Gegenstelle ist.
 from .desktopapp.lebenszyklus import IPC_NAME  # noqa: F401
+from . import tonwiedergabe
 from .windowsfocus import MAX_TITLE_LEN, FocusProbe
 
 log = logging.getLogger(__name__)
@@ -286,6 +287,7 @@ class DesktopApp(
         strom = getattr(self, "_freihand", None)
         if strom is not None:
             strom.pausiere(True)     # nie zwei sammelnde Wege gleichzeitig
+        tonwiedergabe.stoppe()       # sonst naehme das Mikrofon eine alte Aufnahme auf
         try:
             self.recorder.start()
         except Exception:
@@ -513,10 +515,11 @@ class DesktopApp(
                 profile=prof.name,
                 title=(getattr(self, "_record_title", "") or "")[:MAX_TITLE_LEN],
                 dropped=self.pipeline.last_dropped_tail,
+                stt_modell=self.config.stt.model_size,
                 # Was die KI bekam und zurueckgab, auch wenn ein Guard es verwarf.
                 ki=aufrufe_von(self.pipeline),
             )
-            self.store.add(record)
+            self._hebe_ton_auf(self.store.add(record), audio)
             self.bus.history_changed.emit()
         if result in ("ok", "fallback") and self.pipeline.last_injected:
             # Rueckgaengig-Weg vorbereiten: Was steht im Dokument, und was hat der

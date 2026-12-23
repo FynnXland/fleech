@@ -103,6 +103,7 @@ def aufwaermen(endpoint, system_prompt: str) -> Messung | None:
     import urllib.request
 
     from .client import OLLAMA_KEEP_ALIVE, ollama_root
+    from .modellprompt import nachrichten
     from .providers import ist_lokales_ollama
     from ..textutils import wrap_transcript
 
@@ -114,8 +115,7 @@ def aufwaermen(endpoint, system_prompt: str) -> Messung | None:
         options["num_ctx"] = num_ctx
     body = {
         "model": endpoint.model, "stream": False, "keep_alive": OLLAMA_KEEP_ALIVE,
-        "messages": [{"role": "system", "content": system_prompt},
-                     {"role": "user", "content": wrap_transcript("Test.")}],
+        "messages": nachrichten(system_prompt, wrap_transcript("Test.")),
         "options": options,
     }
     aufwand = str(getattr(endpoint, "reasoning_effort", "") or "").lower()

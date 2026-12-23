@@ -303,13 +303,17 @@ Konto, während Fleech läuft.
 |---|---|
 | `settings.json` | Einstellungen, Profile und Wörterbuch (verschlüsselt); abgesichert durch `settings.json.bak` und datierte Sicherungen in `sicherungen/` |
 | `history.db` | Diktat-Verlauf (Roh- und bereinigter Text, verschlüsselt); standardmäßig nach 90 Tagen gelöscht, unter Einstellungen → *Datenschutz* abschaltbar und löschbar |
+| `ton/` | Tonaufnahmen deiner Diktate (verschlüsselt), nur wenn du sie einschaltest; höchstens 5 GB |
 | `kontext.db` | Gedächtnis (verschlüsselt): je Programm gelernte Begriffe, nur für die lokale Spracherkennung |
 | `schluessel.dpapi` | Der Datenschlüssel, von Windows geschützt (DPAPI); auf einem anderen Konto oder PC nutzlos |
 | `fleech.log` | Protokoll (rotiert bei 20 MB). Enthält keinen Diktattext, nur Wortzahlen, außer du schaltest zur Fehlersuche *Diktattexte ins Protokoll* ein |
 | `prompts/` | Prompts, die du im Prompt-Editor geändert hast |
 | `updates/` | heruntergeladene Installer |
 
-Aufnahmen werden nie gespeichert, außer du sicherst die letzte Aufnahme über das Tray-Menü als WAV.
+Aufnahmen werden standardmäßig nicht gespeichert. Es gibt zwei Ausnahmen, beide nur auf
+deinen Wunsch: Du sicherst die letzte Aufnahme über das Tray-Menü als WAV, oder du schaltest
+*Tonaufnahmen speichern* ein (Einstellungen → *Datenschutz* → *Mehr Optionen*). Dann liegt der
+Ton verschlüsselt neben dem Verlauf und wird mit dem Diktat gelöscht.
 Eingefügte Diktate bleiben aus dem Windows-Zwischenablageverlauf (Win+V) und der
 Cloud-Zwischenablage heraus. API-Schlüssel liegen im Schlüsselbund des Systems
 (Windows-Anmeldeinformationsverwaltung, unter Linux Secret Service). Die Deinstallation

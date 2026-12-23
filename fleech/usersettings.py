@@ -40,6 +40,9 @@ class GeneralSettings:
     # Diktat-Historie fuer Home/Insights (lokal, %APPDATA%/Fleech/history.db).
     save_history: bool = True
     verlauf_tage: int = 90              # Aufbewahrungsfrist, 0 = unbegrenzt (history)
+    # Tonaufnahme je Verlaufseintrag aufheben (tonarchiv.py) — bewusst aus: Ohne
+    # diesen Schalter legt Fleech keinen Ton auf die Platte.
+    ton_speichern: bool = False
     wiederherstellung_notiert: bool = False   # Tresor-Code als notiert bestaetigt
     # Anzeigename fuer die Begruessung; leer = Windows-Benutzername.
     display_name: str = ""

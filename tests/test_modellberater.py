@@ -128,8 +128,11 @@ def test_auch_gemessen_kein_vielfaches_der_schlanken_fassung(monkeypatch):
     Fassung (2,5 GB) — wer Speicher sparen will, bekommt es nicht vorgeschlagen."""
     monkeypatch.setattr(berater, "registry_groesse_gb",
                         lambda name, timeout=6.0: 6.6 if name == "gemma4:latest" else None)
-    assert berater.pruefe("ollama", "gemma3:4b-text",
-                          daten=berater.mitgelieferter_katalog()) is None
+    daten = berater.mitgelieferter_katalog()
+    # Die kleine Schwester (4,6 GB) passt und kommt zuerst — ohne sie bleibt nichts.
+    assert berater.pruefe("ollama", "gemma3:4b-text", daten=daten).neuer == "gemma4:e2b"
+    daten["ollama"] = [m for m in daten["ollama"] if m["modell"] != "gemma4:e2b"]
+    assert berater.pruefe("ollama", "gemma3:4b-text", daten=daten) is None
 
 
 def test_ollama_neue_generation_aus_der_registry(monkeypatch):

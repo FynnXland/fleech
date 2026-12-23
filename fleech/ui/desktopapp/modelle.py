@@ -307,12 +307,11 @@ class ModelleMixin:
         jede Minute. Nur der Grund-Prompt ohne Profil-Zusaetze — die stehen am
         Ende, der gemeinsame Anfang liegt danach im Cache."""
         from ...llm.messung import aufwaermen
+        from ...llm.modellprompt import waehle
 
         pipeline = getattr(self, "pipeline", None)
-        prompt = getattr(pipeline, "cleanup_prompt", "") or ""
-        if str(getattr(pipeline, "sprache", "")).startswith("en"):
-            prompt = getattr(pipeline, "cleanup_prompt_en", "") or prompt
-        aufwaermen(endpoint, prompt)
+        if pipeline is not None:
+            aufwaermen(endpoint, waehle(pipeline, endpoint))
 
     def _pruefe_ki_auf_grafikkarte(self, endpoint) -> None:
         """Warnen, wenn Ollama auf dem Prozessor rechnet, obwohl eine Grafikkarte da ist.

@@ -9,7 +9,7 @@ Aufbewahrung, Wiederherstellungscode und Loeschen; das Protokoll unter
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QPushButton
+from PySide6.QtWidgets import QMessageBox, QPushButton
 
 from ...i18n import N_, tr
 from ..theme import FS_KLEIN, WARNUNG, style_button
@@ -51,8 +51,50 @@ def build(panel) -> None:
     label_w, _ = panel._row_label(
         tr("Verlauf"), tr("Löscht alle Diktate endgültig — dazu „Delete“ eintippen."))
     form.addRow(label_w, clear_btn)
+    _tonaufnahmen(panel, mehr)
     advanced.protokoll(panel, mehr)
     angleichen(form, mehr)
+
+
+def ton_bestand(anzahl: int, groesse: int) -> str:
+    """„12 Aufnahmen · 9,4 MB" — ohne Qt pruefbar."""
+    if not anzahl:
+        return tr("Keine Aufnahmen gespeichert.")
+    from ..pages.verlaufbestand import groesse_text
+
+    return (tr("{n} Aufnahme", n=anzahl) if anzahl == 1 else tr("{n} Aufnahmen", n=anzahl)
+            ) + " · " + groesse_text(groesse)
+
+
+def _tonaufnahmen(panel, mehr) -> None:
+    """Schalter und Loeschknopf fuer die Aufnahmen (`tonarchiv.py`), Vorgabe aus."""
+    from ...tonarchiv import TonArchiv
+
+    s = panel.settings
+    panel._check(mehr, tr("Tonaufnahmen speichern"), s.general.ton_speichern, "general",
+                 lambda v: setattr(s.general, "ton_speichern", v),
+                 tr("Hebt zu jedem Diktat im Verlauf auch den Ton auf, etwa um später "
+                    "andere Erkennungsmodelle an deiner Stimme zu testen. Nur auf diesem "
+                    "Rechner, verschlüsselt, höchstens 5 GB. Löschst du ein Diktat oder "
+                    "läuft es ab, geht der Ton mit. Ausschalten behält Vorhandenes."))
+    knopf = style_button(QPushButton(tr("Aufnahmen löschen …")), "danger")
+    stand = hint(ton_bestand(*TonArchiv().bestand()))
+    label_w, _ = panel._row_label(
+        tr("Tonaufnahmen"), tr("Löscht nur die Aufnahmen. Die Texte im Verlauf bleiben."))
+    mehr.addRow(label_w, knopf)
+    mehr.addRow("", stand)
+
+    def loesche() -> None:
+        archiv = TonArchiv()
+        anzahl, groesse = archiv.bestand()
+        if anzahl and QMessageBox.question(
+                knopf.window(), tr("Aufnahmen löschen"),
+                tr("{bestand} endgültig löschen? Die Texte im Verlauf bleiben.",
+                   bestand=ton_bestand(anzahl, groesse))) == QMessageBox.Yes:
+            archiv.leere()
+        stand.setText(ton_bestand(*archiv.bestand()))
+
+    knopf.clicked.connect(loesche)
 
 
 def _verschluesselung(panel, form) -> None:

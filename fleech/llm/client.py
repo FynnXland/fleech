@@ -16,6 +16,7 @@ import re
 import time
 
 from ..i18n import tr
+from .modellprompt import nachrichten
 from .messung import Messung, aus_anthropic, aus_ollama, aus_openai
 from .providers import ANTHROPIC_VERSION, anbieter, ist_lokales_ollama
 
@@ -404,10 +405,7 @@ class ChatClient:
         self.last_truncated = False
         body = {
             "model": self.cfg.model,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_text},
-            ],
+            "messages": nachrichten(system_prompt, user_text),
         }
         if not str(self.cfg.model).lower().startswith(("o1", "o3", "o4", "gpt-5")):
             body["temperature"] = self.cfg.temperature
@@ -426,12 +424,13 @@ class ChatClient:
         """Anthropics eigene Messages-API: System-Prompt als eigenes Feld,
         `max_tokens` ist Pflicht, die Antwort kommt als Liste von Bloecken."""
         self.last_truncated = False
+        system, *runden = nachrichten(system_prompt, user_text)
         body = {
             "model": self.cfg.model,
             "max_tokens": 8192,
             "temperature": self.cfg.temperature,
-            "system": system_prompt,
-            "messages": [{"role": "user", "content": user_text}],
+            "system": system["content"],
+            "messages": runden,
         }
         kopf = {"x-api-key": self._schluessel(), "anthropic-version": ANTHROPIC_VERSION}
         data = self._post(f"{self.cfg.base_url.rstrip('/')}/messages", body, kopf)
@@ -467,10 +466,7 @@ class ChatClient:
         body = {
             "model": self.cfg.model,
             "stream": False,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_text},
-            ],
+            "messages": nachrichten(system_prompt, user_text),
             "options": options,
             # Ohne dieses Feld setzt Ollama nach JEDEM Diktat seine eigene Vorgabe
             # (OLLAMA_KEEP_ALIVE, hier 5 min) — kuerzer als Fleechs Warmhaltefenster.
@@ -507,6 +503,13 @@ class ChatClient:
                 from .schlank import quelle_von
 
                 quelle = quelle_von(body["model"])
+                if exc.code == 500 and self._ladefehler(exc):
+                    # Einmal neu: Am 2026-12-23 scheiterte das LADEN eines Modells an
+                    # der gerade vollen Grafikkarte („CUDA error"), eine Sekunde
+                    # spaeter ging es. Fehler waehrend des Rechnens zaehlen nicht dazu.
+                    log.warning("Ollama konnte %s nicht laden — neuer Versuch.", body["model"])
+                    time.sleep(0.5)
+                    return self._fertig(senden(), body["model"])
                 if exc.code != 404 or not quelle:
                     raise
                 log.info("%s fehlt noch — dieses Diktat bereinigt %s.", body["model"], quelle)
@@ -520,9 +523,21 @@ class ChatClient:
             if grund:
                 exc.msg = f"{exc.msg} — Ollama: {grund}"
             raise
+        return self._fertig(data, body["model"])
+
+    @staticmethod
+    def _ladefehler(exc) -> bool:
+        """Starb der Modellprozess (beim Laden)? Der Satz steht nur im Fehlerrumpf, und
+        der laesst sich nur einmal lesen — deshalb haengt er danach an `exc.msg`."""
+        grund = _ollama_fehlertext(exc)
+        if grund:
+            exc.msg = f"{exc.msg} — Ollama: {grund}"
+        return "process has terminated" in grund
+
+    def _fertig(self, data: dict, modell: str) -> str:
         self.last_truncated = data.get("done_reason") == "length"
         self.last_messung = aus_ollama(data)
-        log.info("KI %s: %s", body["model"], self.last_messung.text())
+        log.info("KI %s: %s", modell, self.last_messung.text())
         return strip_reasoning(
             (data.get("message") or {}).get("content") or "",
             getattr(self.cfg, "reasoning_patterns", None),

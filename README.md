@@ -299,14 +299,17 @@ malware in your own account while Fleech is open.
 |---|---|
 | `settings.json` | Settings, profiles and dictionary (encrypted); protected by `settings.json.bak` and dated backups in `sicherungen/` |
 | `history.db` | Dictation history (raw and cleaned text, encrypted); deleted after 90 days by default, can be switched off and cleared under Settings → *Privacy* |
+| `ton/` | Audio of your dictations (encrypted), only if you turn it on; 5 GB at most |
 | `kontext.db` | Project memory (encrypted): terms learned per app, used only to prime local speech recognition |
 | `schluessel.dpapi` | The data key, protected by Windows (DPAPI); useless on another account or PC |
 | `fleech.log` | Log (rotates at 20 MB). Contains no dictated text, only word counts, unless you turn on *Diktattexte ins Protokoll* for troubleshooting |
 | `prompts/` | Prompts you edited in the prompt editor |
 | `updates/` | Downloaded installers |
 
-Audio is never written to disk, unless you save the last recording as WAV from the tray
-menu. Dictations Fleech pastes are kept out of the Windows clipboard history (Win+V) and
+By default, audio is never written to disk. There are two exceptions, both your choice: you
+save the last recording as WAV from the tray menu, or you turn on *Save audio recordings*
+(Settings → *Privacy* → *More options*). Recordings are then stored encrypted next to the
+history and deleted together with their dictation. Dictations Fleech pastes are kept out of the Windows clipboard history (Win+V) and
 the cloud clipboard. API keys go into the system keychain (Windows Credential Manager,
 Secret Service on Linux). The uninstaller removes only the log; delete the folder to remove
 everything. Security issues: see [SECURITY.md](SECURITY.md).

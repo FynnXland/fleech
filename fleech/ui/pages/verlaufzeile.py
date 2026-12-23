@@ -1,4 +1,5 @@
-"""Eine Zeile der Home-Timeline: Uhrzeit, Text, Loeschen — mit Maus und Tastatur.
+"""Eine Zeile der Home-Timeline: Uhrzeit, Text, Modell, Aufnahme, Loeschen — mit
+Maus und Tastatur.
 
 Aus `home.py` ausgezogen, als die Zeile Tastaturbedienung bekam (6.6.5): Die Seite
 baut und fuellt die Liste, die Zeile weiss, wie man sie bedient.
@@ -13,8 +14,29 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QScrollA
 
 from ...gruende import anzeige as grund_text
 from ...i18n import tr
-from ..theme import AMBER, FS_KLEIN, FS_LESE, FS_TEXT, MUTED, RADIUS_MITTEL, ROW_HOVER, TEXT, TRACK
-from ..widgets import _ElidedLabel, _x_icon
+from ..theme import (
+    ACCENT, AMBER, FS_KLEIN, FS_LESE, FS_TEXT, MUTED, RADIUS_MITTEL, ROW_HOVER, TEXT, TRACK,
+)
+from ..widgets import _ElidedLabel, _x_icon, ton_icon
+from .anzeigetext import dauer, modelle
+
+MODELL_BREITE = 100
+# Darunter gehoert der Platz dem Text; das Modell steht weiter im Tooltip.
+MODELL_AB_ZEILE = 420
+
+
+def _symbolknopf(icon, hinweis: str) -> QPushButton:
+    knopf = QPushButton()
+    knopf.setIcon(icon)
+    knopf.setIconSize(QSize(14, 14))
+    knopf.setFixedSize(24, 24)
+    knopf.setCursor(Qt.PointingHandCursor)
+    knopf.setToolTip(hinweis)
+    knopf.setFocusPolicy(Qt.NoFocus)
+    knopf.setStyleSheet(
+        f"QPushButton {{ background: transparent; border: none; border-radius: {RADIUS_MITTEL}px; }}"
+        f"QPushButton:hover {{ background: {TRACK}; }}")
+    return knopf
 
 
 class HistoryEntryRow(QFrame):
@@ -30,6 +52,7 @@ class HistoryEntryRow(QFrame):
     Menue-Taste oder Umschalt+F10 oeffnet das Kontextmenue."""
 
     clicked = Signal()
+    ton_gewuenscht = Signal(int)            # Diktatnummer
     # Rechtsklick — der Aufrufer haengt daran das Kontextmenue (Nachbearbeitung).
     # Als Signal statt fest verdrahtetem Menue: Die Zeile weiss nichts von Profilen
     # und Pipeline, sie meldet nur, dass jemand rechts geklickt hat.
@@ -58,17 +81,7 @@ class HistoryEntryRow(QFrame):
         text_label.setStyleSheet(f"color: {TEXT}; font-size: {FS_LESE}pt; background: transparent;")
         text_label.setFullText(entry["cleaned"])
 
-        self._del_btn = del_btn = QPushButton()
-        del_btn.setIcon(_x_icon(MUTED))
-        del_btn.setIconSize(QSize(14, 14))
-        del_btn.setFixedSize(24, 24)
-        del_btn.setCursor(Qt.PointingHandCursor)
-        del_btn.setToolTip(tr("Eintrag löschen"))
-        del_btn.setFocusPolicy(Qt.NoFocus)
-        del_btn.setStyleSheet(
-            f"QPushButton {{ background: transparent; border: none; border-radius: {RADIUS_MITTEL}px; }}"
-            f"QPushButton:hover {{ background: {TRACK}; }}"
-        )
+        self._del_btn = del_btn = _symbolknopf(_x_icon(MUTED), tr("Eintrag löschen"))
         _id = self.entry_id                       # nur die Zahl fangen, nie `self`
         del_btn.clicked.connect(lambda: on_delete(_id))
         # Erst beim Hover sichtbar — Platz bleibt reserviert (keine Layout-Spruenge).
@@ -91,11 +104,51 @@ class HistoryEntryRow(QFrame):
             mark.setToolTip(grund)
             row.addWidget(mark)
             self.setToolTip(tr("{grund} — klicken für den vollen Text", grund=grund))
+        # Modell und Aufnahme in festen Spalten, damit die Zeilen untereinander fluchten.
+        self._modell = _ElidedLabel()
+        self._modell.setFixedWidth(MODELL_BREITE)
+        self._modell.setStyleSheet(
+            f"color: {MUTED}; font-size: {FS_KLEIN}pt; background: transparent;")
+        self._modell.setFullText(str(entry.get("ki_modell") or ""))
+        womit = modelle(entry)
+        if womit:
+            self._modell.setToolTip(womit)
+            self.setToolTip(f"{self.toolTip()}\n{womit}")
+        row.addWidget(self._modell)
+        self._ton_btn = None
+        if entry.get("ton") is not None:      # None = es gibt keine einzige Aufnahme
+            self._dauer = dauer(entry.get("audio_seconds", 0))
+            self._ton_btn = _symbolknopf(ton_icon(MUTED, False), "")
+            self._ton_btn.clicked.connect(self._melde_ton)
+            platz = self._ton_btn.sizePolicy()
+            platz.setRetainSizeWhenHidden(True)
+            self._ton_btn.setSizePolicy(platz)
+            self._ton_btn.setHidden(not entry["ton"])
+            self.zeige_wiedergabe(0)
+            row.addWidget(self._ton_btn)
         row.addWidget(del_btn)
         zeit = time_label.text()
         self.setAccessibleName(f"{zeit} {entry['cleaned'][:120]}")
         self.setAccessibleDescription(
             tr("Enter öffnet den vollen Text, Entf löscht den Eintrag."))
+
+    def _melde_ton(self) -> None:
+        self.ton_gewuenscht.emit(self.entry_id)
+
+    def zeige_wiedergabe(self, nummer: int) -> None:
+        """`nummer` = welches Diktat gerade abgespielt wird (0 = keines)."""
+        if self._ton_btn is None:
+            return
+        laeuft = nummer == self.entry_id
+        self._ton_btn.setIcon(ton_icon(ACCENT if laeuft else MUTED, laeuft))
+        text = (tr("Wiedergabe anhalten") if laeuft
+                else tr("Aufnahme anhören ({dauer})", dauer=self._dauer))
+        self._ton_btn.setToolTip(text)
+        self._ton_btn.setAccessibleName(text)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._modell.setHidden(self.width() < MODELL_AB_ZEILE)
 
     def mousePressEvent(self, event) -> None:
         if event.button() == Qt.RightButton:

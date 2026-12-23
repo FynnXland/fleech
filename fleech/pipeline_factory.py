@@ -12,9 +12,9 @@ import logging
 from .config import AppConfig
 from .document import DocumentTracker
 from .injection import TextInjector
-from .llm import ChatClient
+from .llm import ChatClient, modellprompt
 from .pipeline import Pipeline
-from .prompts import load_command_prompt, load_prompt
+from .prompts import load_command_prompt, load_prompt, prompt_text
 from .stt import create_stt
 from . import textbausteine
 from .usersettings import UserSettings
@@ -63,6 +63,11 @@ def build_pipeline(config: AppConfig, settings: UserSettings, injector=None,
     except FileNotFoundError:
         log.debug("prompts/cleanup-en.md fehlt — englische Diktate laufen ueber "
                   "den deutschen Prompt.")
+    # Wer den Bereinigungs-Prompt selbst geschrieben hat, bekommt ihn bei JEDEM
+    # Modell — die mitgelieferte Modell-Fassung wuerde ihn sonst still ersetzen.
+    if not prompt_text(config.prompts_dir, "cleanup")[1]:
+        pipeline.modell_prompts = modellprompt.lade(
+            lambda name: load_prompt(config.prompts_dir, name))
     pipeline.sprache = settings.general.language or "de"
     # Zielsprache je Profil (`uebersetzung.py`): fehlt der Prompt, bleibt der Text
     # in der Diktiersprache und der Verlauf nennt den Grund.

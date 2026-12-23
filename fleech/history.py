@@ -28,6 +28,7 @@ from pathlib import Path
 
 from . import i18n, kiverlauf, tresor
 from .i18n import tr
+from .tonarchiv import TonArchiv
 from .usersettings import SETTINGS_DIR
 
 log = logging.getLogger(__name__)
@@ -108,7 +109,8 @@ CREATE TABLE IF NOT EXISTS dictations (
     reason TEXT NOT NULL DEFAULT '',
     profile TEXT NOT NULL DEFAULT '',
     title TEXT NOT NULL DEFAULT '',
-    dropped TEXT NOT NULL DEFAULT ''
+    dropped TEXT NOT NULL DEFAULT '',
+    stt_modell TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_dictations_ts ON dictations(ts);
 CREATE TABLE IF NOT EXISTS tagesbilanz (
@@ -136,7 +138,16 @@ _MIGRATION_COLUMNS = {
     "profile": "TEXT NOT NULL DEFAULT ''",
     "title": "TEXT NOT NULL DEFAULT ''",
     "dropped": "TEXT NOT NULL DEFAULT ''",
+    # Womit erkannt wurde (6.6.8); das KI-Modell steht je Aufruf in `ki_aufrufe`.
+    "stt_modell": "TEXT NOT NULL DEFAULT ''",
 }
+
+# Die Felder einer Verlaufszeile (Timeline und Suche). `ki_modell` ist das Modell,
+# dessen Antwort zuletzt ohne Fehler kam: Sprang die Ausweiche ein, steht sie da.
+_ZEILE = ("id, ts, cleaned, app, mode, words, reason, profile, title, dropped, "
+          "audio_seconds, stt_modell, COALESCE((SELECT modell FROM ki_aufrufe a "
+          "WHERE a.diktat = dictations.id AND a.fehler = '' ORDER BY a.nr DESC LIMIT 1), "
+          "'') AS ki_modell")
 
 
 def _percentile(sorted_values: list[int], q: float) -> int:
@@ -207,6 +218,7 @@ class DictationRecord:
     profile: str = ""
     title: str = ""
     dropped: str = ""
+    stt_modell: str = ""
     # Der KI-Austausch dieses Diktats (`llm/mitschnitt.KiAufruf`), abgelegt in
     # eigenen Tabellen (`kiverlauf.py`) — leer, wenn keine KI lief.
     ki: list = field(default_factory=list)
@@ -263,6 +275,8 @@ class HistoryStore:
         self.path = path or DB_PATH
         self.aufbewahrung_tage = int(aufbewahrung_tage)
         self._gepflegt = float("-inf")
+        # Aufnahmen liegen neben der Datenbank und teilen ihr Schicksal.
+        self.ton = TonArchiv(self.path.parent / "ton")
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as con:
             con.executescript(_SCHEMA)
@@ -280,14 +294,20 @@ class HistoryStore:
 
     # -- Schreiben -----------------------------------------------------------------
 
-    def add(self, record: DictationRecord) -> None:
+    def _ton_aufraeumen(self, con) -> None:
+        """Aufnahmen ohne Diktat entfernen — laeuft nach jedem Loeschen."""
+        self.ton.behalte(z[0] for z in con.execute("SELECT id FROM dictations"))
+
+    def add(self, record: DictationRecord) -> int | None:
+        """Speichert das Diktat und gibt seine Nummer zurueck (None = gescheitert)."""
+        nummer = None
         try:
             with self._connect() as con:
                 cur = con.execute(
                     "INSERT INTO dictations (ts, raw, cleaned, words, corrected, "
                     "audio_seconds, app, mode, tier, status, stt_ms, llm_ms, "
-                    "reason, profile, title, dropped) "
-                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    "reason, profile, title, dropped, stt_modell) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (
                         record.ts, record.raw, record.cleaned,
                         len(record.cleaned.split()),
@@ -296,16 +316,19 @@ class HistoryStore:
                         record.tier, record.status,
                         int(record.stt_ms), int(record.llm_ms),
                         record.reason, record.profile, record.title,
-                        record.dropped,
+                        record.dropped, record.stt_modell,
                     ),
                 )
                 kiverlauf.speichere(con, cur.lastrowid, record.ki)
+                nummer = cur.lastrowid
         except Exception:
+            nummer = None
             log.exception("Historie: Eintrag konnte nicht gespeichert werden.")
         # Die Frist wird hier gepflegt und nicht nur beim Start: Fleech laeuft als
         # Tray-App oft wochenlang durch.
         if time.monotonic() - self._gepflegt >= _PFLEGE_ABSTAND_S:
             self.aufbewahren()
+        return nummer
 
     def aufbewahren(self, jetzt: float | None = None) -> int:
         """Diktate jenseits der Aufbewahrungsfrist loeschen. Rueckgabe: Anzahl.
@@ -334,6 +357,7 @@ class HistoryStore:
                 weg = con.execute("DELETE FROM dictations WHERE ts < ?",
                                   (grenze,)).rowcount
                 kiverlauf.aufraeumen(con)
+                self._ton_aufraeumen(con)
         except Exception:
             log.exception("Historie: Aufbewahrungsfrist nicht anwendbar.")
             return 0
@@ -358,6 +382,7 @@ class HistoryStore:
             con.execute("DELETE FROM dictations")
             con.execute("DELETE FROM tagesbilanz")
             kiverlauf.aufraeumen(con)
+        self.ton.leere()
 
     def delete(self, entry_id: int) -> None:
         """Einzelnen Verlaufseintrag entfernen (Home-Timeline)."""
@@ -365,6 +390,7 @@ class HistoryStore:
             with self._connect() as con:
                 con.execute("DELETE FROM dictations WHERE id = ?", (entry_id,))
                 kiverlauf.aufraeumen(con)
+                self._ton_aufraeumen(con)
         except Exception:
             log.exception("Historie: Eintrag %s konnte nicht geloescht werden.", entry_id)
 
@@ -383,12 +409,14 @@ class HistoryStore:
                     return None
                 con.row_factory = None
                 ki = kiverlauf.sichere(con, entry_id)
+                ton = self.ton.umschlag(entry_id)
                 con.execute("DELETE FROM dictations WHERE id = ?", (entry_id,))
                 kiverlauf.aufraeumen(con)
+                self._ton_aufraeumen(con)
         except Exception:
             log.exception("Historie: Eintrag %s konnte nicht geloescht werden.", entry_id)
             return None
-        return {"zeile": dict(zeile), "ki": ki}
+        return {"zeile": dict(zeile), "ki": ki, "ton": ton}
 
     def lege_zurueck(self, sicherung: dict) -> bool:
         """Einen mit `entnehme` geloeschten Eintrag mit derselben Nummer zurueck —
@@ -401,6 +429,8 @@ class HistoryStore:
                 con.execute(f"INSERT INTO dictations ({spalten}) VALUES ({platz})",
                             tuple(zeile.values()))
                 kiverlauf.stelle_her(con, zeile["id"], sicherung.get("ki") or [])
+            if sicherung.get("ton"):
+                self.ton.lege_ab(zeile["id"], sicherung["ton"])
         except Exception:
             log.exception("Historie: Eintrag %s liess sich nicht zuruecklegen.",
                           zeile.get("id"))
@@ -418,11 +448,15 @@ class HistoryStore:
                 # Nachbearbeitung) — dafuer gibt es `raw_text(id)`. Der
                 # erklaerende Teil kommt dagegen mit: Die Timeline markiert
                 # damit die Eintraege, bei denen etwas nicht glatt lief.
-                "SELECT id, ts, cleaned, app, mode, words, reason, profile, "
-                "title, dropped FROM dictations "
-                "ORDER BY ts DESC LIMIT ?", (limit,),
+                f"SELECT {_ZEILE} FROM dictations ORDER BY ts DESC LIMIT ?", (limit,),
             ).fetchall()
-        return [dict(r) for r in rows]
+        return self._mit_ton(rows)
+
+    def _mit_ton(self, rows) -> list[dict]:
+        """`ton` je Zeile: Gibt es eine Aufnahme dazu? None = es gibt ueberhaupt keine
+        (dann reserviert die Timeline auch keine Spalte dafuer)."""
+        da = self.ton.nummern()
+        return [{**dict(r), "ton": (r["id"] in da) if da else None} for r in rows]
 
     def search(self, text: str = "", app: str = "", von: float | None = None,
                bis: float | None = None, limit: int = 200) -> list[dict]:
@@ -442,8 +476,7 @@ class HistoryStore:
         faende die Suche nach „x_3" auch „x13". Gross-/Kleinschreibung ignoriert
         SQLite nur bei ASCII — Umlaute muessen passend geschrieben werden.
         """
-        felder = ("SELECT id, ts, cleaned, app, mode, words, reason, profile, "
-                  "title, dropped FROM dictations")
+        felder = f"SELECT {_ZEILE} FROM dictations"
         bedingungen: list[str] = []
         args: list = []
         text = (text or "").strip()
@@ -471,7 +504,7 @@ class HistoryStore:
         except Exception:
             log.exception("Historie: Suche fehlgeschlagen.")
             return []
-        return [dict(r) for r in rows]
+        return self._mit_ton(rows)
 
     def recent_cleaned(self, limit: int = 300) -> list[str]:
         """Die bereinigten Texte der letzten `limit` Diktate — Quelle der
@@ -760,6 +793,7 @@ class HistoryStore:
                                  for n in ("-wal", "-shm", "-journal")]
         bestand = {"bytes": sum(p.stat().st_size for p in dateien if p.is_file()),
                    "diktate": 0, "ki_aufrufe": 0}
+        bestand["aufnahmen"], bestand["ton_bytes"] = self.ton.bestand()
         try:
             with self._connect() as con:
                 bestand["diktate"] = con.execute(

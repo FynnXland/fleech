@@ -44,7 +44,6 @@
   "Fleech — Aufnahmegerät": "Fleech — recording device",
   "Mikrofon „{gewaehlt}“ fehlt — nehme über {benutzt} auf": "Microphone “{gewaehlt}” is missing — recording via {benutzt}",
   "Verlauf löschen": "Delete history",
-  "Das löscht ALLE aufgezeichneten Diktate unwiderruflich.\nZur Bestätigung „Delete“ eintippen:": "This permanently deletes ALL recorded dictations.\nType “Delete” to confirm:",
   "Nicht gelöscht — Bestätigung war nicht „Delete“.": "Not deleted — the confirmation wasn’t “Delete”.",
   "Diktat-Verlauf gelöscht.": "Dictation history deleted.",
   "Die App läuft im Hintergrund weiter — Beenden über das Tray-Menü.": "The app keeps running in the background — quit from the tray menu.",
@@ -95,5 +94,6 @@
   "Dauert länger als üblich … {minuten}:{sekunden:02d}": "Taking longer than usual… {minuten}:{sekunden:02d}",
   "Hilfe": "Help",
   "Rückgängig": "Undo",
-  "Strg+Z": "Ctrl+Z"
+  "Strg+Z": "Ctrl+Z",
+  "Das löscht ALLE aufgezeichneten Diktate samt Tonaufnahmen unwiderruflich.\nZur Bestätigung „Delete“ eintippen:": "This permanently deletes ALL recorded dictations and their audio recordings.\nType “Delete” to confirm:"
 }

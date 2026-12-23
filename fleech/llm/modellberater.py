@@ -58,6 +58,10 @@ _RAUSCHEN = {"latest"} | _VORSCHAU
 # sobald sie hier steht — bis dahin deutsch. `tests/test_modellberater.py` prueft,
 # dass jede Notiz der mitgelieferten modelle.json hier steht.
 KATALOG_NOTIZEN = (
+    N_("An 258 echten Diktaten gemessen: fast dreimal so schnell wie gemma3:4b und "
+       "mindestens so wortgetreu, löst Selbstkorrekturen besser auf. Braucht rund 3 GB "
+       "Grafikspeicher. Rein englische Sätze deutscht es teils ein; dafür die "
+       "Diktiersprache auf Englisch stellen."),
     N_("An echten Diktaten gemessen: schnell und wortgetreu. Braucht rund 4 GB "
        "Grafikspeicher."),
     N_("Gründlicher, aber deutlich langsamer. Erst ab etwa 12 GB Grafikspeicher sinnvoll."),

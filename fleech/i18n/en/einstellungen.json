@@ -337,5 +337,15 @@
   "10 Minuten": "10 minutes",
   "30 Minuten (empfohlen)": "30 minutes (recommended)",
   "Kurze Arbeitspausen bleiben schnell, danach wird RAM frei.": "Short work breaks stay fast, after that RAM is freed.",
-  "Auch längere Pausen bleiben schnell. Die KI belegt so lange rund 3 GB Grafikspeicher; ein Spiel gibt ihn sofort frei.": "Longer breaks stay fast too. Meanwhile the AI holds about 3 GB of graphics memory; a game frees it at once."
+  "Auch längere Pausen bleiben schnell. Die KI belegt so lange rund 3 GB Grafikspeicher; ein Spiel gibt ihn sofort frei.": "Longer breaks stay fast too. Meanwhile the AI holds about 3 GB of graphics memory; a game frees it at once.",
+  "Tonaufnahmen speichern": "Save audio recordings",
+  "Hebt zu jedem Diktat im Verlauf auch den Ton auf, etwa um später andere Erkennungsmodelle an deiner Stimme zu testen. Nur auf diesem Rechner, verschlüsselt, höchstens 5 GB. Löschst du ein Diktat oder läuft es ab, geht der Ton mit. Ausschalten behält Vorhandenes.": "Also keeps the audio of every dictation in the history, for example to test other speech recognition models on your voice later. On this computer only, encrypted, 5 GB at most. When you delete a dictation or it expires, its audio goes too. Turning this off keeps existing recordings.",
+  "Keine Aufnahmen gespeichert.": "No recordings saved.",
+  "{n} Aufnahme": "{n} recording",
+  "{n} Aufnahmen": "{n} recordings",
+  "Aufnahmen löschen …": "Delete recordings …",
+  "Tonaufnahmen": "Audio recordings",
+  "Löscht nur die Aufnahmen. Die Texte im Verlauf bleiben.": "Deletes only the recordings. The texts in the history stay.",
+  "Aufnahmen löschen": "Delete recordings",
+  "{bestand} endgültig löschen? Die Texte im Verlauf bleiben.": "Permanently delete {bestand}? The texts in the history stay."
 }

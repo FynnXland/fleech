@@ -11,6 +11,44 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 6.6.8 — 2026-12-23 · nicht einzeln veröffentlicht
+
+**Der Verlauf zeigt, welches Modell gearbeitet hat.** Neben jedem Diktat steht die KI, die
+es bereinigt hat. So siehst du auch später noch, ab wann du umgestellt hattest. Das
+Modell der Spracherkennung kommt dazu, wenn du auf den Eintrag zeigst oder klickst; es
+wird ab dieser Version mitgeschrieben.
+
+**Tonaufnahmen anhören.** Speicherst du Aufnahmen, hat jedes Diktat mit Ton im Verlauf
+einen Abspielknopf. Beginnst du zu diktieren, hält die Wiedergabe von selbst an. Unter
+dem Verlauf steht, wie viele Aufnahmen da sind und wie viel Platz sie brauchen.
+
+**Keine „Kein Ton“-Warnung mehr in Sprechpausen.** Manche Mikrofone liefern in einer
+Pause fast exakt null, und Fleech hielt das nach 5 Sekunden für einen Ausfall. War eben
+noch Ton da, wartet es jetzt 20 Sekunden. Ein Mikrofon, das von Anfang an nichts
+liefert, meldet Fleech so schnell wie bisher.
+
+---
+
+## 6.6.7 — 2026-12-23 · nicht einzeln veröffentlicht
+
+**Eine deutlich schnellere lokale KI steht zur Wahl: gemma4:e2b.** An 258 echten Diktaten
+gemessen bereinigt sie fast dreimal so schnell wie die bisherige, ändert dabei weniger
+Wörter und löst Selbstkorrekturen besser auf („am Montag, nee, am Mittwoch“). Sie braucht
+rund 3 GB Grafikspeicher und 4,6 GB auf der Platte. Du wählst sie unter *Einstellungen →
+KI & Text*; von selbst stellt Fleech nichts um. Rein englische Sätze deutscht sie teils
+ein, dafür gibt es die Diktiersprache Englisch.
+
+**Tonaufnahmen speichern, wenn du willst.** Unter *Einstellungen → Datenschutz → Mehr
+Optionen* hebt Fleech auf Wunsch zu jedem Diktat auch den Ton auf, zum Beispiel um später
+andere Erkennungsmodelle an deiner Stimme zu testen. Der Schalter ist standardmäßig aus.
+Die Aufnahmen bleiben auf diesem Rechner, sind verschlüsselt und verschwinden mit ihrem
+Diktat. Mehr als 5 GB belegen sie nie, dann gehen die ältesten.
+
+**Weniger Rohtext nach einem Ladefehler.** Kann Ollama ein Modell nicht laden, weil die
+Grafikkarte gerade voll ist, versucht Fleech es sofort noch einmal.
+
+---
+
 ## 6.6.6 — 2026-12-22 · nicht einzeln veröffentlicht
 
 **Fleech merkt sich, wohin die Wartezeit geht.** Für jedes Diktat steht jetzt im

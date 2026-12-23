@@ -26,6 +26,7 @@ from .routing import (
 from .textutils import TRANSCRIPT_CLOSE, TRANSCRIPT_OPEN, strip_wrapping_quotes, wrap_transcript
 from .bloecke import beispielsaetze, bereinige_in_bloecken
 from .textbausteine import mit_bausteinen
+from .llm import modellprompt
 from .llm.ausfall import ausfall
 from .llm.frist import KiFrist, Uebersprungen
 from .stt.abschnitte import erkenne_mit_vorab
@@ -160,6 +161,7 @@ class Pipeline:
         # 3000-Token-Prompt auf Deutsch dominiert. Fehlt die Datei, laeuft alles wie
         # bisher, nur eben mit dem deutschen Prompt.
         self.cleanup_prompt_en = ""
+        self.modell_prompts: dict = {}     # {Modellanfang: Prompt}, llm/modellprompt.py
         self.trigger_word = trigger_word
         self.command_llm = command_llm
         self.command_prompt = command_prompt
@@ -584,11 +586,10 @@ class Pipeline:
         eingriff, dauer = self._eingriff(override), []
         if eingriff == "minimal":
             return raw, False
-        prompts = "\n".join(p for p in (self.cleanup_prompt, self.cleanup_prompt_en) if p)
         ergebnis = bereinige_in_bloecken(
             raw, lambda t: (self._clean_text(t, override, style_hints, force_big),
                             dauer.append(self.last_llm_ms))[0],
-            beispielsaetze(prompts), content_words, has_self_correction,
+            beispielsaetze(modellprompt.alle(self)), content_words, has_self_correction,
             self._merke_grund, pruefe_abdeckung=not self.auto_latex and eingriff != "strong",
             abbrechen=lambda: any(g in self.last_reason for g in (
                 gruende.OLLAMA, gruende.KI_DIENST, gruende.KI_SCHLUESSEL,
@@ -636,9 +637,7 @@ class Pipeline:
             log.info("Cleanup uebersprungen (trivial): %s", inhalt(raw))
             return raw.strip(), False
 
-        system = self.cleanup_prompt
-        if self.sprache.startswith("en") and self.cleanup_prompt_en:
-            system = self.cleanup_prompt_en
+        system = modellprompt.waehle(self, llm, intervention == "strong" or bool(style_hints))
         if intervention == "strong" and self.strong_addendum:
             system = f"{system}\n\n{self.strong_addendum}"
         if self.auto_latex:

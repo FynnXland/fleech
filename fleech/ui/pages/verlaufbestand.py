@@ -33,8 +33,13 @@ def bestand_zeile(bestand: dict, aufbewahrung_tage: int) -> str:
         tr("{n} Diktat", n=_zahl(diktate)) if diktate == 1
         else tr("{n} Diktate", n=_zahl(diktate)),
         tr("{n} KI-Aufruf", n=_zahl(ki)) if ki == 1 else tr("{n} KI-Aufrufe", n=_zahl(ki)),
-        tr("verschlüsselt"),
     ]
+    ton = int(bestand.get("aufnahmen", 0))
+    if ton:
+        teile.append((tr("{n} Aufnahme", n=_zahl(ton)) if ton == 1
+                      else tr("{n} Aufnahmen", n=_zahl(ton)))
+                     + f" ({groesse_text(bestand.get('ton_bytes', 0))})")
+    teile.append(tr("verschlüsselt"))
     tage = int(aufbewahrung_tage or 0)
     teile.append(tr("Aufbewahrung {n} Tage", n=tage) if tage > 0
                  else tr("Aufbewahrung unbegrenzt"))

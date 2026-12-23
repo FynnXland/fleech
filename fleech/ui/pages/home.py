@@ -20,6 +20,7 @@ from ...history import HistoryStore, treffer_als_markdown
 from ...i18n import tr
 from ...usersettings import UserSettings
 from ..dialogs import TranscriptDetailDialog
+from ..tonwiedergabe import TonWiedergabe
 from .anzeigetext import datum
 from .verlaufbestand import bestand_zeile
 from .verlauffilter import VerlaufFilter
@@ -44,6 +45,9 @@ class HomePage(QWidget):
         # die Pipeline nicht — sie reicht nur weiter, was der Nutzer gewaehlt hat.
         self._on_reprocess = on_reprocess
         self._treffer: list[dict] = []   # was gerade in der Timeline steht (Ausgabe)
+        self.wiedergabe = TonWiedergabe(store.ton.lies, self)
+        self.wiedergabe.geaendert.connect(self._wiedergabe_geaendert)
+        self.wiedergabe.fehlgeschlagen.connect(self._wiedergabe_fehler)
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(*PAGE_MARGINS)
@@ -257,11 +261,23 @@ class HomePage(QWidget):
     def _entry_row(self, entry: dict) -> QFrame:
         row = HistoryEntryRow(entry, self._delete_entry)
         row.clicked.connect(lambda: self._open_entry(entry))
+        row.ton_gewuenscht.connect(self.wiedergabe.umschalten)
+        row.zeige_wiedergabe(self.wiedergabe.nummer)
         # `entry` ist ein reines Dict ohne Qt-Bezug — hier entsteht kein
         # Referenzzyklus (anders als bei einem Lambda, das ein Widget faengt).
         row.context_requested.connect(
             lambda pos, e=entry: self._entry_menu(e, pos))
         return row
+
+    def _wiedergabe_geaendert(self, nummer: int) -> None:
+        for zeile in zeilen_in(self._timeline_holder):
+            zeile.zeige_wiedergabe(nummer)
+
+    def _wiedergabe_fehler(self) -> None:
+        from PySide6.QtGui import QCursor
+        from PySide6.QtWidgets import QToolTip
+
+        QToolTip.showText(QCursor.pos(), tr("Die Aufnahme lässt sich nicht abspielen."), self)
 
     def _entry_menu(self, entry: dict, pos) -> None:
         """Rechtsklick auf einen Verlaufseintrag → Menue bauen und oeffnen."""
@@ -305,6 +321,11 @@ class HomePage(QWidget):
             aktion.triggered.connect(
                 lambda _c=False, w=wert, n=name: self._reprocess(entry, w, n))
 
+        if entry.get("ton"):
+            _id = entry["id"]
+            anhoeren = menu.addAction(tr("Wiedergabe anhalten") if self.wiedergabe.nummer == _id
+                                      else tr("Aufnahme anhören"))
+            anhoeren.triggered.connect(lambda: self.wiedergabe.umschalten(_id))
         menu.addSeparator()
         kopieren = menu.addAction(tr("Text kopieren"))
         kopieren.triggered.connect(lambda: self._kopiere(entry["cleaned"]))
@@ -394,6 +415,9 @@ class HomePage(QWidget):
         )
         self._detail_dialog.ki_gewuenscht.connect(
             lambda a=aufrufe: self._open_ki(a))
+        self._detail_dialog.ton_gewuenscht.connect(self.wiedergabe.umschalten)
+        self.wiedergabe.geaendert.connect(self._detail_dialog.zeige_wiedergabe)
+        self._detail_dialog.zeige_wiedergabe(self.wiedergabe.nummer)
         self._detail_dialog.show()
         self._detail_dialog.raise_()
         self._detail_dialog.activateWindow()
@@ -409,6 +433,8 @@ class HomePage(QWidget):
         self._ki_dialog.activateWindow()
 
     def _delete_entry(self, entry_id: int) -> None:
+        if self.wiedergabe.nummer == entry_id:
+            self.wiedergabe.halte_an()
         sicherung = self.store.entnehme(entry_id)
         if sicherung is not None:
             self._geloescht.append(sicherung)
@@ -440,4 +466,5 @@ class HomePage(QWidget):
         # Wer die Seite verlaesst, hat sich entschieden (auch: „Verlauf löschen"
         # in den Einstellungen soll nichts Einzelnes zurueckholen koennen).
         self._rueckgaengig_verwerfen()
+        self.wiedergabe.halte_an()      # ohne die Seite liesse sie sich nicht anhalten
         super().hideEvent(event)

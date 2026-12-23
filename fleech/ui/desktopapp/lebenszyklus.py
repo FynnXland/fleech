@@ -176,7 +176,7 @@ class LebenszyklusMixin:
 
         text, ok = QInputDialog.getText(
             self.window, tr("Verlauf löschen"),
-            tr("Das löscht ALLE aufgezeichneten Diktate unwiderruflich.\n"
+            tr("Das löscht ALLE aufgezeichneten Diktate samt Tonaufnahmen unwiderruflich.\n"
                "Zur Bestätigung „Delete“ eintippen:"),
             QLineEdit.Normal, "",
         )

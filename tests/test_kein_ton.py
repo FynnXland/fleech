@@ -149,15 +149,17 @@ def test_ohne_status_bleibt_das_protokoll_still(caplog):
 class _FakeRecorder:
     """Recorder-Doppel mit vorgegebenen Pegeln — kein Mikrofon noetig."""
 
-    def __init__(self, pegel=0.0, position=10.0, recording=True, paused=False):
+    def __init__(self, pegel=0.0, position=10.0, recording=True, paused=False,
+                 vorher=0.0):
         self.pegel = pegel
+        self.vorher = vorher        # lautester Pegel vor dem 5-s-Fenster
         self.position = position
         self.recording = recording
         self.paused = paused
         self.level = pegel
 
     def rohpegel_max(self, sekunden=5.0):
-        return self.pegel
+        return max(self.pegel, self.vorher) if sekunden > KEIN_TON_FENSTER_S else self.pegel
 
 
 class _FakeOverlay:
@@ -369,13 +371,27 @@ def test_denkpause_nach_gesprochenem_warnt_nicht():
     assert fake.overlay.warnt is False
 
 
+def test_mikrofon_das_in_pausen_null_liefert_warnt_nicht():
+    """23.12.2026, Aufnahme 5562: 5,9 s fast exakt 0, danach ging das Diktat weiter."""
+    fake = _app(pegel=0.000001, position=35.0, vorher=0.02)
+    _pruefe(fake)
+    assert fake.overlay.warnt is False
+
+
 def test_ausfall_mitten_im_diktat_warnt():
-    """27.11.2026: nach 129 s Rede 0,00005 im Fenster — der Rest des Diktats fehlte."""
+    """Kommt auch nach 20 s kein Ton wieder, ist es keine Sprechpause mehr."""
     fake = _app(pegel=0.05, position=60.0)
     _pruefe(fake)
     fake.recorder.pegel = 0.00002
     _pruefe(fake)
     assert fake.overlay.warnt is True
+
+
+def test_pegelverlauf_reicht_fuer_das_lange_fenster():
+    from fleech.audio import _ROHPEGEL_VORRAT_S
+    from fleech.ui.overlaypille.konstanten import KEIN_TON_NACH_TON_S
+
+    assert _ROHPEGEL_VORRAT_S > KEIN_TON_NACH_TON_S
 
 
 def test_totes_mikrofon_warnt():

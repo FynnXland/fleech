@@ -280,8 +280,9 @@ def test_der_verlaufseintrag_traegt_grund_profil_titel_und_verworfenes(qapp, tmp
             output=types.SimpleNamespace(command_enabled=True),
             general=types.SimpleNamespace(language="de", save_history=True),
         ),
-        config=types.SimpleNamespace(audio=types.SimpleNamespace(samplerate=16000)),
+        config=types.SimpleNamespace(stt=types.SimpleNamespace(model_size="large-v3-turbo"), audio=types.SimpleNamespace(samplerate=16000)),
         store=store,
+        _hebe_ton_auf=lambda nummer, audio: None,
         pipeline=types.SimpleNamespace(
             process=lambda audio, samplerate, **kw: "fallback",
             last_mode="cleanup", last_injected="Text", last_raw="roh",
@@ -405,8 +406,9 @@ def test_nur_in_der_ablage_loest_die_blase_aus_auch_ohne_benachrichtigungen(qapp
             output=types.SimpleNamespace(command_enabled=True),
             general=types.SimpleNamespace(language="de", save_history=False),
         ),
-        config=types.SimpleNamespace(audio=types.SimpleNamespace(samplerate=16000)),
+        config=types.SimpleNamespace(stt=types.SimpleNamespace(model_size="large-v3-turbo"), audio=types.SimpleNamespace(samplerate=16000)),
         store=HistoryStore(tmp_path / "history.db"),
+        _hebe_ton_auf=lambda nummer, audio: None,
         pipeline=types.SimpleNamespace(
             process=lambda audio, samplerate, **kw: "ok",
             last_mode="cleanup", last_injected="", last_raw="roh",
@@ -449,8 +451,9 @@ def test_nur_in_der_ablage_landet_trotzdem_im_verlauf(qapp, tmp_path):
             output=types.SimpleNamespace(command_enabled=True),
             general=types.SimpleNamespace(language="de", save_history=True),
         ),
-        config=types.SimpleNamespace(audio=types.SimpleNamespace(samplerate=16000)),
+        config=types.SimpleNamespace(stt=types.SimpleNamespace(model_size="large-v3-turbo"), audio=types.SimpleNamespace(samplerate=16000)),
         store=store,
+        _hebe_ton_auf=lambda nummer, audio: None,
         pipeline=types.SimpleNamespace(
             process=lambda audio, samplerate, **kw: "ok",
             last_mode="cleanup", last_injected="", last_raw="roh",
@@ -494,8 +497,9 @@ def _app_nach_diktat(tmp_path, ergebnis: str, in_ablage: bool):
             output=types.SimpleNamespace(command_enabled=True),
             general=types.SimpleNamespace(language="de", save_history=False),
         ),
-        config=types.SimpleNamespace(audio=types.SimpleNamespace(samplerate=16000)),
+        config=types.SimpleNamespace(stt=types.SimpleNamespace(model_size="large-v3-turbo"), audio=types.SimpleNamespace(samplerate=16000)),
         store=HistoryStore(tmp_path / "history.db"),
+        _hebe_ton_auf=lambda nummer, audio: None,
         pipeline=types.SimpleNamespace(
             process=lambda audio, samplerate, **kw: ergebnis,
             last_mode="cleanup", last_injected="" if in_ablage else text,

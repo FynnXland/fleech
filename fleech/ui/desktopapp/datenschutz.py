@@ -8,6 +8,7 @@ sagen, dass umgestellt wurde, samt dem Wiederherstellungscode.
 from __future__ import annotations
 
 import logging
+import threading
 from ...i18n import tr
 
 log = logging.getLogger(__name__)
@@ -24,6 +25,20 @@ class DatenschutzMixin:
             self.store.aufbewahrung_tage = tage
             if self.store.aufbewahren():
                 self.window.refresh_data()
+
+    def _hebe_ton_auf(self, nummer: int | None, audio) -> None:
+        """Die Aufnahme zum eben gespeicherten Diktat ablegen, wenn gewuenscht. Im
+        Hintergrund: Komprimieren darf das naechste Diktat nicht aufhalten."""
+        if nummer is None or not self.settings.general.ton_speichern:
+            return
+        rate = self.config.audio.samplerate
+        threading.Thread(target=self._speichere_ton, args=(nummer, audio, rate),
+                         daemon=True, name="fleech-ton").start()
+
+    def _speichere_ton(self, nummer: int, audio, rate: int) -> None:
+        if self.store.ton.speichere(nummer, audio, rate):
+            # Die Zeile im Verlauf steht schon da; erst jetzt gibt es etwas anzuhoeren.
+            self.bus.history_changed.emit()
 
     def _melde_tresor(self, bericht) -> None:
         """Nach dem Start: einmal sagen, was die Umstellung getan hat."""

@@ -64,6 +64,12 @@ KEIN_TON_AB_S = 4.0
 # Fenster, ueber das der lauteste Rohpegel zaehlt — laenger als jede Sprechpause,
 # kurz genug, dass die Warnung noch waehrend des Diktats erscheint.
 KEIN_TON_FENSTER_S = 5.0
+# War in diesem Fenster schon Ton da, ist die Stille eine Sprechpause. Belegt an
+# Fynns gespeicherten Aufnahmen (23.12.2026): In Pausen bis 6,7 s liefert das
+# Scarlett fast exakt 0, danach kam jedes Mal wieder Ton. Die „Ausfaelle mitten im
+# Diktat" oben waren also vermutlich solche Pausen. Ein Mikrofon, das wirklich
+# ausfaellt, meldet die Wache damit spaeter, aber sie meldet es.
+KEIN_TON_NACH_TON_S = 20.0
 _ACCENT = QColor(ACCENT)  # Brand-Akzent (✓, Edit-Modus-Rahmen)
 _MARGIN = 24  # Abstand zum Bildschirmrand fuer die Presets
 _FALLBACK_FLASH_MS = 3000  # so lange bleibt der Haken nach einem Fallback amber

@@ -231,5 +231,12 @@
   "Profilname": "Profile name",
   "Ausnahme entfernen": "Remove exception",
   "Ausnahme „{titel}“ entfernen": "Remove exception “{titel}”",
-  "Anwendung": "Application"
+  "Anwendung": "Application",
+  "KI {modell}": "AI {modell}",
+  "Erkennung {modell}": "recognition {modell}",
+  "Modelle": "Models",
+  "Aufnahme anhören ({dauer})": "Play recording ({dauer})",
+  "Aufnahme anhören": "Play recording",
+  "Wiedergabe anhalten": "Stop playback",
+  "Die Aufnahme lässt sich nicht abspielen.": "This recording can't be played."
 }
