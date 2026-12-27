@@ -2,6 +2,9 @@
 # Laufzeit-Abhängigkeiten von Fleech. Für Tests und Build zusätzlich
 # requirements-dev.txt installieren (pytest, Pillow, PyInstaller).
 faster-whisper>=1.1.0
+# Zweite Erkennung (Cohere Transcribe 2 Nano): transcribe.cpp mit Vulkan und CPU.
+# Feste Fassung: Die Bindung prueft ihre native Bibliothek auf genau diese Version.
+transcribe-cpp==0.6.0
 sounddevice>=0.5.0
 numpy>=1.26
 # Linux: pynput separat mit --no-deps installieren (siehe packaging/setup-linux.sh).

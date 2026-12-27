@@ -33,6 +33,7 @@ STT_GROESSEN_GB = {
     "large-v3-turbo": 1.6, "turbo": 1.6, "large-v3": 3.1, "large-v2": 3.1,
     "medium": 1.5, "small": 0.5, "base": 0.15, "tiny": 0.08,
     "jimmymeister/whisper-large-v3-turbo-german-ct2": 1.6,
+    "cohere-transcribe-2.0-nano": 0.5,
 }
 
 
@@ -114,7 +115,11 @@ def whisper_cache_bytes(size: str) -> int:
         from faster_whisper.utils import _MODELS
     except Exception:
         return 0
+    from .stt.modellwahl import NANO
+
     repo = _MODELS.get(size, size)
+    if size == NANO:
+        from .stt.cohere_stt import REPO as repo
     from pathlib import Path
 
     ordner = Path(HF_HUB_CACHE) / ("models--" + repo.replace("/", "--"))
@@ -143,6 +148,19 @@ def whisper_present(size: str) -> bool:
         return True
     except Exception:
         return False
+
+
+def _lade_erkennung(size: str, download_model) -> None:
+    from .stt.modellwahl import NANO
+
+    if size != NANO:
+        download_model(size)
+        return
+    from huggingface_hub import hf_hub_download
+
+    from .stt import cohere_stt
+
+    hf_hub_download(cohere_stt.REPO, cohere_stt.DATEI, revision=cohere_stt.FASSUNG)
 
 
 def ensure_whisper(size: str, on_progress=None, poll: float = 1.0,
@@ -189,7 +207,7 @@ def ensure_whisper(size: str, on_progress=None, poll: float = 1.0,
                                   name="stt-download-progress")
     beobachter.start()
     try:
-        download_model(size)
+        _lade_erkennung(size, download_model)
         return True
     except Exception as exc:
         log.warning("Erkennungsmodell %s liess sich nicht laden: %s", size, exc)

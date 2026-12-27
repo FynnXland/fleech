@@ -30,7 +30,7 @@ hiddenimports = ["fleech", "fleech.ui.desktop"]
 # Pakete mit nativen Teilen / Datendateien vollstaendig einsammeln.
 # sqlcipher3 (6.3.0): native Erweiterung mit eingebautem OpenSSL — der Tresor.
 collect_pkgs = ["faster_whisper", "ctranslate2", "av", "sounddevice", "numpy",
-                "sqlcipher3"]
+                "sqlcipher3", "transcribe_cpp", "transcribe_cpp_native"]
 if IS_WIN:
     collect_pkgs += ["pycaw", "comtypes"]
 else:
@@ -64,6 +64,8 @@ if not IS_WIN:
 # Backend" und Fleech koennte keinen Schluessel speichern.
 hiddenimports += collect_submodules("keyring")
 datas += copy_metadata("keyring")
+# transcribe.cpp findet seine native Bibliothek ebenfalls ueber einen entry point.
+datas += copy_metadata("transcribe-cpp") + copy_metadata("transcribe-cpp-native")
 if IS_WIN:
     hiddenimports += collect_submodules("win32ctypes")
 

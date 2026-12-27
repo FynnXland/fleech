@@ -54,11 +54,7 @@
   "Einrichtung fertig — du kannst diktieren.": "Setup finished — you can dictate.",
   "Die lokale KI rechnet gerade auf dem Prozessor statt auf der Grafikkarte — Diktate dauern dadurch 10–30 Sekunden. Abhilfe: Ollama im Infobereich beenden und neu starten.": "The local AI is currently running on the CPU instead of the graphics card — dictations take 10–30 seconds as a result. Fix: quit Ollama in the system tray and restart it.",
   "Lokale KI läuft nicht — Einstellungen → Allgemein → Mehr Optionen → „Einführung erneut zeigen“": "Local AI isn’t running — Settings → General → More options → “Show introduction again”",
-  "Lade deutsche Spracherkennung (1,6 GB) …": "Downloading German speech recognition (1.6 GB)…",
-  "Lade allgemeine Spracherkennung (1,6 GB) …": "Downloading general speech recognition (1.6 GB)…",
   "Spracherkennung konnte nicht geladen werden — die bisherige bleibt aktiv. Internetverbindung prüfen.": "Speech recognition couldn’t be downloaded — the current one stays active. Check your internet connection.",
-  "Jetzt aktiv: deutsche Spracherkennung.": "Now active: German speech recognition.",
-  "Jetzt aktiv: allgemeine Spracherkennung.": "Now active: general speech recognition.",
   "Fleech — Vorschlag zum KI-Modell": "Fleech — AI model suggestion",
   "{grund} Übernehmen unter Einstellungen → KI & Text.": "{grund} Apply it under Settings → AI & Text.",
   "Gelernt: „{rec}“ → „{target}“.": "Learned: “{rec}” → “{target}”.",
@@ -112,5 +108,10 @@
   "Taste: {taste}": "Key: {taste}",
   "Mikrofon: {name}": "Microphone: {name}",
   "Formate sind ausgeschaltet": "Formats are off",
-  "Zeigt das Format, das für das nächste Diktat gilt — es bestimmt, WAS aus dem Diktat wird: normaler Text, eine E-Mail oder ein KI-Prompt. Ein Klick wechselt reihum durch deine Formate, aber nur während einer laufenden Aufnahme. Vorher: Formattaste oder Seite „Formate“.": "Shows the format that applies to the next dictation — it decides WHAT the dictation becomes: normal text, an e-mail or an AI prompt. A click cycles through your formats, but only while recording. Before that: the format key or the “Formats” page."
+  "Zeigt das Format, das für das nächste Diktat gilt — es bestimmt, WAS aus dem Diktat wird: normaler Text, eine E-Mail oder ein KI-Prompt. Ein Klick wechselt reihum durch deine Formate, aber nur während einer laufenden Aufnahme. Vorher: Formattaste oder Seite „Formate“.": "Shows the format that applies to the next dictation — it decides WHAT the dictation becomes: normal text, an e-mail or an AI prompt. A click cycles through your formats, but only while recording. Before that: the format key or the “Formats” page.",
+  "Whisper": "Whisper",
+  "Whisper, Deutsch-optimiert": "Whisper, tuned for German",
+  "Nano": "Nano",
+  "Lade Spracherkennung „{name}“ ({groesse}) …": "Downloading speech recognition “{name}” ({groesse}) …",
+  "Jetzt aktiv: Spracherkennung „{name}“.": "Now active: speech recognition “{name}”."
 }

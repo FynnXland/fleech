@@ -46,7 +46,7 @@ class _SyncThread:
 def _app(wahl, monkeypatch, vorhanden=True, laden_ok=True):
     import fleech.provisioning as prov
     import fleech.stt as stt_mod
-    import fleech.ui.desktopapp.modelle as modelle
+    import fleech.ui.desktopapp.erkennungswahl as modelle
 
     monkeypatch.setattr(modelle.threading, "Thread", _SyncThread)
     monkeypatch.setattr(prov, "whisper_present", lambda ziel: vorhanden)
@@ -54,7 +54,7 @@ def _app(wahl, monkeypatch, vorhanden=True, laden_ok=True):
     monkeypatch.setattr(prov, "ensure_whisper",
                         lambda ziel, on_progress=None: geladen.append(ziel) or laden_ok)
     monkeypatch.setattr(stt_mod, "create_stt", lambda cfg: ("stt", cfg.model_size))
-    hinweise, gestoppt = [], []
+    hinweise, gestoppt, verworfen = [], [], []
     app = types.SimpleNamespace(
         settings=types.SimpleNamespace(advanced=types.SimpleNamespace(stt_modell=wahl)),
         config=types.SimpleNamespace(stt=types.SimpleNamespace(model_size=STANDARD)),
@@ -62,46 +62,61 @@ def _app(wahl, monkeypatch, vorhanden=True, laden_ok=True):
         bus=types.SimpleNamespace(hinweis=types.SimpleNamespace(emit=hinweise.append)),
         controller=types.SimpleNamespace(stop_if_active=lambda: gestoppt.append(1)),
         _warm_up_stt=lambda: None,
+        _verwirf_vorschaumodell=lambda: verworfen.append(1), verworfen=verworfen,
     )
     return app, hinweise, geladen
 
 
 def test_wechsel_auf_deutsch_steckt_um(monkeypatch):
-    from fleech.ui.desktopapp.modelle import ModelleMixin
+    from fleech.ui.desktopapp.erkennungswahl import ErkennungswahlMixin
 
     app, hinweise, geladen = _app("deutsch", monkeypatch)
-    ModelleMixin._wechsle_stt_modell(app)
+    ErkennungswahlMixin._wechsle_stt_modell(app)
     assert app.pipeline.stt == ("stt", DEUTSCH)
     assert app.config.stt.model_size == DEUTSCH
     assert geladen == []                     # war schon da
-    assert hinweise == ["Jetzt aktiv: deutsche Spracherkennung."]
+    assert hinweise == ["Jetzt aktiv: Spracherkennung „Whisper, Deutsch-optimiert“."]
+    assert app.verworfen == [1]              # die Vorschau haengt sonst am alten Modell
 
 
 def test_fehlendes_modell_wird_erst_geladen(monkeypatch):
-    from fleech.ui.desktopapp.modelle import ModelleMixin
+    from fleech.ui.desktopapp.erkennungswahl import ErkennungswahlMixin
 
     app, hinweise, geladen = _app("deutsch", monkeypatch, vorhanden=False)
-    ModelleMixin._wechsle_stt_modell(app)
+    ErkennungswahlMixin._wechsle_stt_modell(app)
     assert geladen == [DEUTSCH]
-    assert hinweise[0].startswith("Lade deutsche Spracherkennung")
+    assert hinweise[0].startswith("Lade Spracherkennung „Whisper, Deutsch-optimiert“ (1,6 GB)")
     assert app.pipeline.stt == ("stt", DEUTSCH)
 
 
 def test_gescheiterter_download_laesst_die_alte_erkennung_stehen(monkeypatch):
-    from fleech.ui.desktopapp.modelle import ModelleMixin
+    from fleech.ui.desktopapp.erkennungswahl import ErkennungswahlMixin
 
     app, hinweise, _ = _app("deutsch", monkeypatch, vorhanden=False, laden_ok=False)
-    ModelleMixin._wechsle_stt_modell(app)
+    ErkennungswahlMixin._wechsle_stt_modell(app)
     assert app.pipeline.stt == "alt"
     assert app.config.stt.model_size == STANDARD
     assert "bisherige bleibt aktiv" in hinweise[-1]
 
 
+def test_nano_ist_waehlbar_und_zurueck(monkeypatch):
+    from fleech.stt.modellwahl import NANO
+    from fleech.ui.desktopapp.erkennungswahl import ErkennungswahlMixin
+
+    app, hinweise, _ = _app("nano", monkeypatch, vorhanden=False)
+    ErkennungswahlMixin._wechsle_stt_modell(app)
+    assert app.config.stt.model_size == NANO
+    assert "(0,5 GB)" in hinweise[0] and hinweise[-1] == "Jetzt aktiv: Spracherkennung „Nano“."
+    app.settings.advanced.stt_modell = "standard"
+    ErkennungswahlMixin._wechsle_stt_modell(app)
+    assert app.config.stt.model_size == STANDARD
+
+
 def test_gleiche_wahl_tut_nichts(monkeypatch):
-    from fleech.ui.desktopapp.modelle import ModelleMixin
+    from fleech.ui.desktopapp.erkennungswahl import ErkennungswahlMixin
 
     app, hinweise, _ = _app("standard", monkeypatch)
-    ModelleMixin._wechsle_stt_modell(app)
+    ErkennungswahlMixin._wechsle_stt_modell(app)
     assert app.pipeline.stt == "alt" and hinweise == []
 
 

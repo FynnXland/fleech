@@ -52,6 +52,12 @@ def modellordner(modell: str) -> str:
     """
     if os.path.isdir(modell):
         return modell
+    from .modellwahl import NANO
+
+    if modell == NANO:
+        from .cohere_stt import modelldatei
+
+        return os.path.dirname(modelldatei())
     from faster_whisper.utils import download_model
     from huggingface_hub.errors import LocalEntryNotFoundError
 

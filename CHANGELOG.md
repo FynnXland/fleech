@@ -11,6 +11,22 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 7.1.0 — 2026-12-27
+
+**Zweite Spracherkennung zur Wahl: Nano.** Einstellungen → Diktieren → Mehr Optionen →
+„Spracherkennung“. Im Test mit echten Diktaten erkannte Nano (Cohere Transcribe 2) strittige
+Stellen häufiger richtig als Whisper. Es ist schneller, braucht weniger Grafikspeicher und
+läuft auch ohne Grafikkarte. Einmaliger Download, 0,5 GB. Whisper bleibt die Vorgabe, und du
+kannst jederzeit ohne Neustart zurückwechseln.
+
+**Ein Unterschied beim Wörterbuch.** Whisper kennt deine Begriffe schon beim Zuhören, Nano
+nicht. Dort wirken nur Ersetzungen wie „falsch => richtig“.
+
+**Live-Vorschau ohne zweites Modell.** Mit Nano hört dasselbe Modell für Vorschau und Diktat zu.
+
+**Weniger im Protokoll.** Verworfene Schlussfloskeln standen noch im Klartext in `fleech.log`.
+Jetzt steht dort nur, wie viele Wörter es waren.
+
 ## 7.0.0 — 2026-12-23
 
 **Eine neue Oberfläche.** Ruhiger, dichter, mit eigener Schrift und klaren Spalten. Links

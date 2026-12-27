@@ -14,13 +14,16 @@ Fassung ohne Tokenizer liefe das Modell bei Freunden still falsch.
 
 STANDARD = "large-v3-turbo"
 DEUTSCH = "jimmymeister/whisper-large-v3-turbo-german-ct2"
+# Cohere Transcribe 2 Nano (7.1.0) — anderes Modell, andere Laufzeit: `cohere_stt.py`.
+NANO = "cohere-transcribe-2.0-nano"
+_WAHL = {"deutsch": DEUTSCH, "nano": NANO}
 
 
 def modell_fuer(wahl: str, bisher: str) -> str:
     """Modellname für die Einstellung `wahl`.
 
     „standard" lässt ein in config.yaml eigens gesetztes Modell stehen (z. B.
-    `medium` auf schwacher Hardware) — zurückgesetzt wird nur das deutsche."""
-    if wahl == "deutsch":
-        return DEUTSCH
-    return STANDARD if bisher == DEUTSCH else bisher
+    `medium` auf schwacher Hardware) — zurückgesetzt wird nur, was hier gewählt wurde."""
+    if wahl in _WAHL:
+        return _WAHL[wahl]
+    return STANDARD if bisher in _WAHL.values() else bisher

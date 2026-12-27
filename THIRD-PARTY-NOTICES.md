@@ -10,6 +10,7 @@ Fleech's license changes their terms.
 | pynput | LGPL-3.0 | https://github.com/moses-palmer/pynput |
 | faster-whisper | MIT | https://github.com/SYSTRAN/faster-whisper |
 | CTranslate2 | MIT | https://github.com/OpenNMT/CTranslate2 |
+| transcribe-cpp, transcribe-cpp-native (bundle ggml) | MIT | https://github.com/handy-computer/transcribe.cpp |
 | PyAV (bundles FFmpeg libraries) | BSD-3-Clause; FFmpeg: LGPL-2.1-or-later | https://github.com/PyAV-Org/PyAV |
 | tokenizers, huggingface_hub | Apache-2.0 | https://github.com/huggingface |
 | onnxruntime | MIT | https://github.com/microsoft/onnxruntime |

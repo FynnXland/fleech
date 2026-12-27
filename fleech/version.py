@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-APP_VERSION = "7.0.0"  # 7.0.0: neue Oberflaeche
+APP_VERSION = "7.1.0"  # 7.1.0: zweite Spracherkennung (Nano)
 
 
 def _read_build() -> str:

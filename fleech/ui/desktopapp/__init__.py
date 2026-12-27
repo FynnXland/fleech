@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from .anstupsen import AnstupsenMixin
 from .datenschutz import DatenschutzMixin
+from .erkennungswahl import ErkennungswahlMixin
 from .freihand import FreihandMixin
 from .keinton import KeinTonMixin
 from .lebenszyklus import LebenszyklusMixin
@@ -32,7 +33,7 @@ from .vorerkennung import VorerkennungMixin
 from .wachhund import WachhundMixin
 
 __all__ = [
-    "AnstupsenMixin", "DatenschutzMixin", "FreihandMixin", "KeinTonMixin", "LebenszyklusMixin",
+    "AnstupsenMixin", "DatenschutzMixin", "ErkennungswahlMixin", "FreihandMixin", "KeinTonMixin", "LebenszyklusMixin",
     "ModelleMixin", "ModellpruefungMixin", "NachbereitungMixin", "ProfilMixin", "UpdateMixin", "VorerkennungMixin",
     "WachhundMixin",
 ]

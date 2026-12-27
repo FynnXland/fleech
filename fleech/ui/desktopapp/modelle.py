@@ -151,6 +151,16 @@ class ModelleMixin:
     def _ensure_preview_model(self):
         from ...overlay import PreviewModel
 
+        # Kann das Diktat-Modell Wortzeiten (Nano), hoert es auch fuer die Vorschau zu —
+        # ein zweites daneben kostete nur Grafikspeicher.
+        stt = getattr(getattr(self, "pipeline", None), "stt", None)
+        if hasattr(stt, "transcribe_segments"):
+            self._preview_model = stt
+            try:
+                self._preview_model.load()
+            except Exception:
+                log.exception("Erkennung fuer die Vorschau nicht ladbar.")
+            return self._preview_model
         if self._preview_model is None:
             # Aus der Konfiguration — bis 5.12.3 stand hier fest „small", und der
             # Takt aus `config.yaml` (interval_ms) erreichte die Desktop-App nie:
@@ -200,7 +210,8 @@ class ModelleMixin:
                     transcribe_fn=model.transcribe_segments,
                     on_text=self.bus.preview_text.emit,  # Signal = thread-sicher zur UI
                     samplerate=self.config.audio.samplerate,
-                    interval=max(0.3, self.config.overlay.interval_ms / 1000),
+                    interval=max(0.3, self.config.overlay.interval_ms / 1000,
+                                 getattr(model, "vorschau_takt_s", 0)),
                     window_seconds=self.config.overlay.window_seconds,
                 )
             # Aufnahme koennte waehrend des Modell-Ladens schon beendet worden sein.
@@ -451,40 +462,3 @@ class ModelleMixin:
 
         threading.Thread(target=lambda: [ollama_unload(e) for e in alte],
                          daemon=True).start()
-
-    def _wechsle_stt_modell(self) -> None:
-        """Erkennungsmodell umstellen (Einstellung „Spracherkennung") — ohne Neustart.
-
-        Fehlt das Modell, wird es zuerst geladen; bis dahin erkennt das bisherige
-        weiter. Erst wenn das neue vollständig da ist, wird umgesteckt — ein
-        abgebrochener Download hinterlässt nie eine Erkennung, die nicht startet.
-        """
-        from ... import provisioning
-        from ...stt import create_stt
-        from ...stt.modellwahl import modell_fuer
-
-        ziel = modell_fuer(self.settings.advanced.stt_modell, self.config.stt.model_size)
-        if ziel == self.config.stt.model_size:
-            return
-        deutsch = self.settings.advanced.stt_modell == "deutsch"
-
-        def lauf():
-            if not provisioning.whisper_present(ziel):
-                self.bus.hinweis.emit(
-                    tr("Lade deutsche Spracherkennung (1,6 GB) …") if deutsch
-                    else tr("Lade allgemeine Spracherkennung (1,6 GB) …"))
-                if not provisioning.ensure_whisper(ziel, on_progress=log.info):
-                    self.bus.hinweis.emit(tr(
-                        "Spracherkennung konnte nicht geladen werden — die bisherige "
-                        "bleibt aktiv. Internetverbindung prüfen."))
-                    return
-            self.controller.stop_if_active()
-            self.config.stt.model_size = ziel
-            self.pipeline.stt = create_stt(self.config.stt)
-            self._warm_up_stt()
-            log.info("Erkennungsmodell gewechselt: %s", ziel)
-            self.bus.hinweis.emit(
-                tr("Jetzt aktiv: deutsche Spracherkennung.") if deutsch
-                else tr("Jetzt aktiv: allgemeine Spracherkennung."))
-
-        threading.Thread(target=lauf, name="fleech-sttwechsel", daemon=True).start()

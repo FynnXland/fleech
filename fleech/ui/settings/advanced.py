@@ -77,16 +77,21 @@ def updates(panel, form, mehr) -> None:
 
 
 def erkennung(panel, mehr) -> None:
-    """Welches Whisper-Modell zuhoert."""
+    """Welches Modell zuhoert."""
     s = panel.settings
     panel._combo(
         mehr, tr("Spracherkennung"),
-        [("standard", tr("Standard")),
-         ("deutsch", tr("Deutsch-optimiert"))],
+        [("standard", tr("Whisper (Standard)")),
+         ("nano", tr("Nano (neu, sparsam)")),
+         ("deutsch", tr("Whisper, Deutsch-optimiert"))],
         s.advanced.stt_modell, "stt_modell",
         lambda v: setattr(s.advanced, "stt_modell", v),
         help_map={
-            "standard": tr("Whisper turbo — erkennt jede Sprache gleich gut."),
+            "standard": tr("Whisper turbo — kennt dein Wörterbuch schon beim Zuhören."),
+            "nano": tr("Cohere Transcribe 2 Nano: im Test schneller und genauer, "
+                       "braucht weniger Grafikspeicher und läuft auch ohne Grafikkarte. "
+                       "Dein Wörterbuch wirkt nur über Ersetzungen („falsch => richtig“), "
+                       "nicht schon beim Zuhören. Einmaliger Download, 0,5 GB."),
             "deutsch": tr("Dasselbe Modell, auf deutsche Sprache nachtrainiert: im "
                           "Test weniger Fehler und keine erfundenen Schlusssätze. "
                           "Einmaliger Download, 1,6 GB. Für englische Diktate "

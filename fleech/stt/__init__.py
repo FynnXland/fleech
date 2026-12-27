@@ -15,6 +15,12 @@ def create_stt(cfg) -> STTEngine:
             "STT-Backend %r gibt es nicht mehr (nur noch lokal) — nutze faster_whisper.",
             cfg.backend,
         )
+    from .modellwahl import NANO
+
+    if cfg.model_size == NANO:
+        from .cohere_stt import CohereSTT
+
+        return CohereSTT(cfg)
     from .faster_whisper_stt import FasterWhisperSTT
 
     return FasterWhisperSTT(cfg)

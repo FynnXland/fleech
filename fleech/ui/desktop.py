@@ -36,7 +36,8 @@ from .state import AppState, StateBus
 from .settings_window import SettingsPanel
 from .tray import TrayController
 from .desktopapp import (
-    AnstupsenMixin, DatenschutzMixin, FreihandMixin, KeinTonMixin, LebenszyklusMixin,
+    AnstupsenMixin, DatenschutzMixin, ErkennungswahlMixin, FreihandMixin, KeinTonMixin,
+    LebenszyklusMixin,
     ModelleMixin, ModellpruefungMixin, NachbereitungMixin, ProfilMixin, UpdateMixin,
     VorerkennungMixin, WachhundMixin,
 )
@@ -57,7 +58,7 @@ log = logging.getLogger(__name__)
 class DesktopApp(
     ProfilMixin, FreihandMixin, KeinTonMixin, AnstupsenMixin, ModelleMixin,
     NachbereitungMixin, UpdateMixin, ModellpruefungMixin, LebenszyklusMixin,
-    WachhundMixin, VorerkennungMixin, DatenschutzMixin,
+    WachhundMixin, VorerkennungMixin, DatenschutzMixin, ErkennungswahlMixin,
 ):
     """Verdrahtung der App: Aufbau, Aufnahme-Lebenszyklus, Hotkeys, Fenster.
 
@@ -798,6 +799,7 @@ class DesktopApp(
             self.controller.stop_if_active()
             self.config.stt.device = "auto" if self.settings.advanced.prefer_gpu else "cpu"
             self.pipeline.stt = create_stt(self.config.stt)
+            self._verwirf_vorschaumodell()
             threading.Thread(target=self._warm_up_stt, daemon=True).start()
         if section in ("hotkeys", "microphone", "ki"):
             zeige_geraete(self)

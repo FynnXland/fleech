@@ -210,7 +210,7 @@ class FasterWhisperSTT(STTEngine):
                 "Audio, RMS %.5f < %.4f): %s",
                 len(weg), weg[0].start or 0.0, audio.size / 16000,
                 lautester_pegel(weg, audio), KEIN_TON_RMS,
-                self.letzter_schwanz_ohne_ton[:120],
+                inhalt(self.letzter_schwanz_ohne_ton, 120),
             )
         return " ".join(seg.text.strip() for seg in behalten).strip()
 

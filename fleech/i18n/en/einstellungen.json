@@ -25,8 +25,6 @@
   "Sitzung": "Session",
   "Plattform-Einschränkungen der aktuellen Sitzungsart.": "Platform limitations of the current session type.",
   "Standard": "Standard",
-  "Deutsch-optimiert": "German-optimized",
-  "Whisper turbo — erkennt jede Sprache gleich gut.": "Whisper turbo — recognizes every language equally well.",
   "Dasselbe Modell, auf deutsche Sprache nachtrainiert: im Test weniger Fehler und keine erfundenen Schlusssätze. Einmaliger Download, 1,6 GB. Für englische Diktate „Standard“ wählen.": "The same model, fine-tuned on German: fewer errors in testing and no invented closing sentences. One-time download, 1.6 GB. For English dictation, choose “Standard”.",
   "Aus": "Off",
   "45 Minuten": "45 minutes",
@@ -362,5 +360,9 @@
   "Ruhe & Spiele": "Quiet & Games",
   "Leistung": "Performance",
   "{n} Bereich(e) wieder eingeblendet.": "{n} section(s) shown again.",
-  "Es war nichts ausgeblendet.": "Nothing was hidden."
+  "Es war nichts ausgeblendet.": "Nothing was hidden.",
+  "Whisper (Standard)": "Whisper (default)",
+  "Nano (neu, sparsam)": "Nano (new, lightweight)",
+  "Whisper turbo — kennt dein Wörterbuch schon beim Zuhören.": "Whisper turbo — uses your dictionary while listening.",
+  "Cohere Transcribe 2 Nano: im Test schneller und genauer, braucht weniger Grafikspeicher und läuft auch ohne Grafikkarte. Dein Wörterbuch wirkt nur über Ersetzungen („falsch => richtig“), nicht schon beim Zuhören. Einmaliger Download, 0,5 GB.": "Cohere Transcribe 2 Nano: faster and more accurate in our test, uses less graphics memory and also runs without a graphics card. Your dictionary only works through replacements (“wrong => right”), not while listening. One-time download, 0.5 GB."
 }

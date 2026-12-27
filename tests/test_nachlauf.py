@@ -174,7 +174,8 @@ def test_run_gibt_den_text_ohne_schwanz_zurueck_und_meldet_ihn(caplog):
     assert text == "Wir sind im Zeitplan."
     assert engine.letzter_schwanz_ohne_ton == "Vielen Dank."
     assert "Schwanz ohne Ton verworfen" in caplog.text
-    assert "Vielen Dank." in caplog.text
+    # Diktattext steht seit 6.3.0 nicht mehr im Protokoll — den Schwanz zeigen Pille und Verlauf.
+    assert "Vielen Dank." not in caplog.text
 
 
 def test_run_setzt_das_attribut_vor_jedem_lauf_zurueck():

@@ -72,6 +72,10 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
 - `fleech/textutils.py` — nur noch der Rahmen um den LLM-Call (Transkript einpacken/auspacken).
 - `fleech/stt/nachlauf.py` — Roh-Guard auf der Audio-Seite: streicht Whisper-Segmente
   am Ende, hinter denen kein Ton liegt („Vielen Dank."-Halluzination).
+- `fleech/stt/cohere_stt.py` — zweite Erkennung „Nano“ (7.1.0, Cohere Transcribe 2 über
+  transcribe.cpp, Vulkan oder CPU), wählbar über `modellwahl.py`. Kein `initial_prompt`. Vor
+  jedem Lauf Pflicht: leises Rauschen (sonst erfundener Text auf Stille) und lange Pausen
+  kürzen (sonst fehlt der Satz danach). Umschalten: `ui/desktopapp/erkennungswahl.py`.
 - `fleech/stt/lokal.py` — einzige Stelle, die ein `WhisperModel` baut: offline aus dem
   HF-Cache, fehlt es → `ModellFehlt` (kein stiller Download, keine Nachfrage beim Start).
 - `fleech/audiodevices.py` — PortAudios Geräteliste nachziehen, wenn Windows ein Mikrofon
