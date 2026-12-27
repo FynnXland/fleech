@@ -55,7 +55,7 @@ class Fusszeile(QWidget):
     def __init__(self, erneut, parent=None, mit_hinweis: bool = True):
         super().__init__(parent)
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(8, 2, 4, 0)
+        lay.setContentsMargins(*((24, 2, 24, 0) if mit_hinweis else (0, 2, 0, 0)))
         lay.setSpacing(10)
         self._hinweis = QLabel(tr("Änderungen werden automatisch gespeichert."))
         self._hinweis.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")

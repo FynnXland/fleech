@@ -127,7 +127,6 @@
   "Mathe": "Math",
   "Nicht übersetzen": "Don’t translate",
   "Nichts zu übernehmen — alles war schon da.": "Nothing to import — everything was already there.",
-  "Das ist keine Fleech-Profildatei.": "This isn’t a Fleech profile file.",
   "{n} ergänzt ({namen})": "{n} added ({namen})",
   "{n} ersetzt ({namen})": "{n} replaced ({namen})",
   "{n} unverändert gelassen ({namen})": "{n} left unchanged ({namen})",
@@ -185,5 +184,6 @@
   "Nichts verstanden — war das Mikrofon an?": "Nothing heard — was the microphone on?",
   "Verstanden wurde „{gehoert}“ — als Schreibvariante eintragen: {vorschlag}": "Heard “{gehoert}” — add as a spelling variant: {vorschlag}",
   "Erkannt: „{gehoert}“ — Freihand würde starten.": "Recognized: “{gehoert}” — Hands-free would start.",
-  "Verstanden wurde „{gehoert}“ — nah genug, Freihand würde starten. Das Prüfmodell zerreisst Wörter oft, deshalb wird bewusst unscharf verglichen.": "Heard “{gehoert}” — close enough, Hands-free would start. The check model often splits words, so the comparison is deliberately fuzzy."
+  "Verstanden wurde „{gehoert}“ — nah genug, Freihand würde starten. Das Prüfmodell zerreisst Wörter oft, deshalb wird bewusst unscharf verglichen.": "Heard “{gehoert}” — close enough, Hands-free would start. The check model often splits words, so the comparison is deliberately fuzzy.",
+  "Das ist keine Datei mit Fleech-Formaten.": "This is not a file with Fleech formats."
 }

@@ -22,7 +22,7 @@ log = logging.getLogger(__name__)
 # Die anderen Bindungen — fuer den Hinweis auf Doppelbelegung.
 _ANDERE = (("prompt_toggle_hotkey", N_("KI-Prompting")),
            ("undo_hotkey", N_("Rohtext einsetzen")),
-           ("pause_hotkey", N_("Pause")), ("profile_hotkey", N_("Profil wechseln")))
+           ("pause_hotkey", N_("Pause")), ("profile_hotkey", N_("Format wechseln")))
 
 
 def tasten_name(settings) -> str:
@@ -93,8 +93,8 @@ def build(dialog, capture_guard=None) -> QWidget:
     lay.addSpacing(6)
     lay.addWidget(notiz(tr(
         "Während der Aufnahme erscheint eine kleine Pille am Bildschirmrand: x bricht "
-        "ab, der Haken fügt ein. Weitere Tasten (Pause, Rohtext, Profile) findest du "
-        "unter Einstellungen → Allgemein → Mehr Optionen."
+        "ab, der Haken fügt ein. Weitere Tasten (Pause, Rohtext, Formate) findest du "
+        "unter Einstellungen → Diktieren → Mehr Optionen."
     )))
     lay.addStretch(1)
     return page

@@ -180,8 +180,9 @@ def apply_math_level(m: MathSettings, level: str) -> None:
 class InterfaceSettings:
     """Sichtbare Bausteine von Home/Insights — alles ueber die Settings schaltbar."""
 
-    home_show_welcome: bool = True      # Begruessungszeile
-    home_show_stats: bool = True        # Kurz-Stats-Karte rechts neben dem Verlauf
+    home_show_welcome: bool = True      # bis 6.6.8 die Begruessung; seit 7.0 ohne Wirkung
+    home_show_stats: bool = True        # Tageszeile ueber dem Verlauf
+    tipptempo: int = 40                 # Woerter/min auf der Tastatur, fuer „gespart"
     # Gemerkter Zeitraum der Insights (siehe INSIGHT_RANGES in der UI).
     insights_range: str = "all"
     insights_show_wpm: bool = True      # Woerter/Minute + Tacho

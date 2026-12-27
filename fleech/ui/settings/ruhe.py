@@ -15,7 +15,7 @@ from .mehr import angleichen, bereich
 
 def build(panel) -> None:
     seite, form = panel._page()
-    form.addRow("", hint(
+    form.addRow(hint(
         tr("Musik und Videos leiser beim Diktieren — und wann Fleech selbst still bleibt.")
     ))
     mehr = bereich(seite, form)

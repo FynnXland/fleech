@@ -1,10 +1,7 @@
-"""Technische Zeilen — seit 6.5.0 auf drei Seiten verteilt statt einer Seite „Advanced".
-
-Eine Seite „Advanced" sammelte, was sonst keinen Platz hatte. Jetzt steht jede
-Zeile bei ihrem Thema, jeweils unter „Mehr Optionen":
+"""Technische Zeilen, je Thema bei ihrer Seite, jeweils unter „Mehr Optionen":
 
 * `updates`   → „Allgemein" (Version, Update-Pruefung, Update-Quelle; Wayland-Hinweis oben)
-* `modelle`   → „KI & Text" (Spracherkennung, GPU, Warmhaltung der lokalen KI)
+* `erkennung` → „Diktieren" (Modell der Spracherkennung)
 * `protokoll` → „Datenschutz" (Debug-Protokoll, Diktattexte im Protokoll)
 
 Die Widget-Bauer (`panel._combo`, ...) bleiben im Panel.
@@ -79,8 +76,8 @@ def updates(panel, form, mehr) -> None:
     mehr.addRow(label_w, feed)
 
 
-def modelle(panel, mehr) -> None:
-    """Spracherkennung, GPU und Warmhaltung der lokalen KI nach `mehr`."""
+def erkennung(panel, mehr) -> None:
+    """Welches Whisper-Modell zuhoert."""
     s = panel.settings
     panel._combo(
         mehr, tr("Spracherkennung"),
@@ -96,50 +93,6 @@ def modelle(panel, mehr) -> None:
                           "„Standard“ wählen."),
         },
     )
-    panel._check(mehr, tr("GPU-Beschleunigung bevorzugen (STT)"), s.advanced.prefer_gpu,
-                 "stt_device", lambda v: setattr(s.advanced, "prefer_gpu", v),
-                 tr("Erkennung auf der Grafikkarte (schneller). Aus = CPU erzwingen."))
-
-    mehr.addRow("", hint(
-        tr("Die nächsten beiden Einstellungen gelten nur für die lokale KI (Ollama) — "
-           "bei einem Cloud-Anbieter oder „Ohne KI“ wird nichts geladen.")))
-    panel._combo(
-        mehr, tr("Modell-Warmhaltung"),
-        [("smart", tr("Nach Nutzung (empfohlen)")),
-         ("always", tr("Dauerhaft")),
-         ("off", tr("Aus"))],
-        s.advanced.llm_keep_warm, "warmhold",
-        lambda v: setattr(s.advanced, "llm_keep_warm", v),
-        help_map={
-            "smart": tr("KI bleibt nach dem letzten Diktat geladen (Zeit unten "
-                        "einstellbar). Danach — oder sobald ein Spiel läuft — wird "
-                        "sie sofort entladen (RAM/Grafikspeicher frei)."),
-            "always": tr("KI bleibt dauerhaft geladen (rund 3,3 GB Speicher) — "
-                         "schnellste Antwort, auch beim Zocken belegt."),
-            "off": tr("Kein Warmhalten — maximal freier Speicher, erstes "
-                      "Diktat langsamer."),
-        },
-    )
-    panel._combo(
-        mehr, tr("Im Leerlauf entladen nach"),
-        [(3, tr("3 Minuten (aggressiv)")),
-         (10, tr("10 Minuten")),
-         (30, tr("30 Minuten (empfohlen)")),
-         (45, tr("45 Minuten"))],
-        int(s.advanced.llm_idle_unload_minutes), "warmhold",
-        lambda v: setattr(s.advanced, "llm_idle_unload_minutes", int(v)),
-        help_map={
-            3: tr("Gibt RAM schnell frei. Erstes Diktat nach einer Pause um einige "
-                  "Sekunden langsamer (teils vom Parallel-Laden verdeckt)."),
-            10: tr("Kurze Arbeitspausen bleiben schnell, danach wird RAM frei."),
-            30: tr("Auch längere Pausen bleiben schnell. Die KI belegt so lange "
-                   "rund 3 GB Grafikspeicher; ein Spiel gibt ihn sofort frei."),
-            45: tr("Maximal reaktionsschnell, RAM am längsten belegt."),
-        },
-    )
-    # Der Schalter „Adaptive Geschwindigkeit (Cleanup)" ist in 5.11.0 entfallen
-    # (Befund E-4): Er stand bei jedem Nutzer auf „an" und konnte nichts bewirken —
-    # `cleanup` und `cleanup_fast` fahren in config.yaml BEWUSST dasselbe Modell.
 
 
 def protokoll(panel, mehr) -> None:

@@ -16,21 +16,27 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QPushButton
 
-# Brand-Farben (Dark) — Design-System-Token (claude.ai/design „Fleech Design System").
-BG = "#16181C"
-SIDEBAR = "#1A1D22"
-CARD = "#22262E"
+# Flaechen, vier Stufen (Oberflaeche 7.0): Grund, Leisten und Detailbereich, Karten
+# und Felder, Schwebendes (Menues, Tooltips). Getrennt wird mit 1-px-Linien, nicht mit
+# immer helleren Kaesten.
+BG = "#121418"
+SIDEBAR = "#16181C"
+CARD = "#1C1F25"
+SCHWEBEND = "#22262E"
 ACCENT = "#35C0D8"
 ACCENT_DIM = "#219FB8"
+ACCENT_HELL = "#6FD6E8"                     # Hover der Hauptaktion, Schrift auf AKZENT_FLAECHE
 TEXT = "#E8E8EC"
 # Gedaempfter Text. Bis 6.6.2 #8A8A92 — das hatte auf Kartenflaeche (CARD) nur
 # 4,43:1, knapp unter WCAG-AA 4,5:1, und Hinweise in 8–9 pt stehen genau dort.
 # Jetzt ≥ 4,5:1 auf BG, SIDEBAR, CARD und ROW_HOVER (tests/test_theme_kontrast.py).
-MUTED = "#9A9AA2"
+MUTED = "#9A9DA6"
+TEXT_2 = "#B4B7BF"                          # Zweittext: Rohfassung, Nebenangaben, Navigation
 TRACK = "#2E3742"
 NAV_ACTIVE_BG = "#243A40"
-ROW_HOVER = "#2A2F3A"                       # Zeilen-/Control-Hover (eine Stufe heller)
-BORDER_HAIRLINE = "rgba(255,255,255,0.06)"  # Hairline fuer Knoepfe/Trenner (Felder: BORDER_CONTROL)
+AUSWAHL_BG = "#1F2A30"                      # gewaehlte Zeile in Listen
+ROW_HOVER = "#242830"                       # Zeilen-/Control-Hover (eine Stufe heller)
+BORDER_HAIRLINE = "rgba(255,255,255,0.08)"  # Hairline fuer Knoepfe/Trenner (Felder: BORDER_CONTROL)
 BORDER_CARD = "rgba(255,255,255,0.04)"      # noch dezenter: Karten-Rahmen
 # Rahmen von Bedienelementen, die man sonst nicht als solche erkennt: Eingabefelder,
 # Auswahllisten, Checkbox-Kaestchen. Die Hairline oben (≈ 1,2:1) reicht fuer Karten
@@ -56,7 +62,7 @@ WARNUNG = AMBER
 FEHLER = "#EE7777"
 DANGER_TEXT = FEHLER                        # Danger-Knoepfe (Verlauf löschen)
 DEAKTIVIERT = "#5A5C64"                     # gesperrter Text (von WCAG ausgenommen)
-TOOLTIP_BG = "#1F232B"
+TOOLTIP_BG = SCHWEBEND
 AKZENT_FLAECHE = "#16333A"                  # aktiver Filter-Chip (Zeitraum)
 AUFNAHME = "#E04848"                        # Tray-Symbol waehrend der Aufnahme
 FEHLER_SYMBOL = "#B03060"                   # Tray-Symbol bei Fehler — karmesin, damit es
@@ -71,36 +77,38 @@ MODUS_FARBEN = {"math": "#AA78F0", "prompt": "#E8A13C",
 
 # -- Schrift ------------------------------------------------------------------------
 #
-# Sechs Stufen nach Rolle, nicht nach Gefuehl. Bis 6.6.4 standen 14 Groessen im
-# Code (7,5 bis 21 pt, darunter 8, 8,5, 9 und 9,5 nebeneinander). Zuordnung:
+# Vier Stufen nach Rolle (Oberflaeche 7.0; bis 6.6.8 sechs, bis 6.6.4 vierzehn):
 #
-#   FS_KLEIN      8,5  Hinweise, Abschnittsmarken („HEUTE"), Chips, Badges   (war 7,5 · 8 · 8,5)
-#   FS_TEXT       9    Grundschrift (app.setFont), Formularzeilen            (war 9)
-#   FS_LESE       10   Lesetext in Dialogen/Einfuehrung, Knoepfe, Listen     (war 9,5 · 10 · 10,5)
-#   FS_UNTERTITEL 11   Ueberschrift innerhalb einer Karte („Code.exe")       (war 11)
-#   FS_TITEL      13   Seiten- und Dialogtitel, Zahl im Tacho                (war 12 · 12,5 · 13 · 14 · 16)
-#   FS_ZAHL       21   grosse Kennzahlen                                     (war 21)
+#   FS_KLEIN       12 px  Hinweise, Abschnittsmarken, Chips, Nebenspalten
+#   FS_TEXT        13 px  Grundschrift: Formulare, Listen, Knoepfe, Lesetext (= FS_LESE)
+#   FS_UNTERTITEL  15 px  Ueberschrift innerhalb einer Seite
+#   FS_TITEL       20 px  Seitentitel und Kennzahlen (= FS_ZAHL)
 #
-# Dazu FS_MARKE (15, wie bisher) fuer den Schriftzug „Fleech" neben dem Logo — Teil der Marke,
+# Dazu FS_MARKE fuer den Schriftzug „Fleech" neben dem Logo — Teil der Marke,
 # keine Textstufe. `tests/test_design_token.py` haelt fest, dass ausserhalb dieser
 # Datei keine Schriftgroesse, kein Radius und kein Hex-Wert als Zahl steht.
-FS_KLEIN = 8.5
-FS_TEXT = 9
-FS_LESE = 10
-FS_UNTERTITEL = 11
-FS_TITEL = 13
-FS_ZAHL = 21
-FS_MARKE = 15
-SCHRIFTSTUFEN = (FS_KLEIN, FS_TEXT, FS_LESE, FS_UNTERTITEL, FS_TITEL, FS_ZAHL)
+FS_KLEIN = 9
+FS_TEXT = 9.75
+FS_LESE = FS_TEXT
+FS_UNTERTITEL = 11.25
+FS_TITEL = 15
+FS_ZAHL = FS_TITEL
+FS_MARKE = 11.25
+SCHRIFTSTUFEN = (FS_KLEIN, FS_TEXT, FS_UNTERTITEL, FS_TITEL)
+
+# Beide Schriften liegen in `assets/fonts` und werden in `grundstil.py` geladen — damit
+# sieht Fleech unter Windows und Linux gleich aus. Zahlen und Tasten stehen in der
+# Schreibmaschinenschrift: Spalten fluchten, und „F9“ liest sich als Taste.
+FONT_UI = "Inter"
+FONT_MONO = "Geist Mono"
 
 # -- Radien -------------------------------------------------------------------------
 #
-# Drei Stufen plus die Fensterkurve (bis 6.6.4: zehn Werte von 2 bis 16 px). Runde Formen — Balken,
+# Drei Stufen (bis 6.6.4: zehn Werte von 2 bis 16 px). Runde Formen — Balken,
 # Schieberegler-Griff, Farbkreis — nehmen die halbe Hoehe: `rund(hoehe)`.
 RADIUS_KLEIN = 4      # Checkbox-Kaestchen, Scroll-Griffe, Menue-Eintraege, Badges
-RADIUS_MITTEL = 8     # Bedienelemente: Knoepfe, Felder, Chips, Tooltips, Menues
-RADIUS_GROSS = 10     # Karten und Flaechen, die Inhalt tragen
-RADIUS_FENSTER = 16   # die Inhaltsflaeche des Hauptfensters gegen die Seitenleiste
+RADIUS_MITTEL = 6     # Bedienelemente: Knoepfe, Felder, Chips, Tooltips, Menues
+RADIUS_GROSS = 8     # Karten und Flaechen, die Inhalt tragen
 
 
 def rund(hoehe: int) -> int:
@@ -129,7 +137,7 @@ _STREAK_SHADES = ["#2A313B", "#12525F", "#219FB8", "#35C0D8"]
 #
 # Als Konstante und nicht als Zahl in jeder Datei, damit genau das nicht wieder
 # passiert; `tests/test_ui_struktur.py` haelt es zusaetzlich fest.
-PAGE_MARGINS = (20, 18, 20, 18)     # links, oben, rechts, unten
+PAGE_MARGINS = (24, 18, 24, 16)     # links, oben, rechts, unten
 PAGE_SPACING = 12                   # Karten-Grid-Gap des Design-Systems
 PAGE_TITLE_PT = FS_TITEL            # Seitentitel („Insights", „Profile", „Apps")
 
@@ -153,9 +161,9 @@ def button_qss(variant: str = "default") -> str:
             f"QPushButton:pressed {{ background: {SIDEBAR}; }}"
         ),
         "primary": (
-            f"QPushButton {{ background: {ACCENT_DIM}; color: {ON_ACCENT};"
+            f"QPushButton {{ background: {ACCENT}; color: {ON_ACCENT};"
             f"  border: none; font-weight: 600; }}"
-            f"QPushButton:hover {{ background: {ACCENT}; }}"
+            f"QPushButton:hover {{ background: {ACCENT_HELL}; }}"
             f"QPushButton:pressed {{ background: {ACCENT_DIM}; }}"
         ),
         "danger": (

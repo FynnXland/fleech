@@ -6,10 +6,11 @@ die Feineinstellungen unter „Mehr Optionen".
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QPushButton, QWidget
+from PySide6.QtWidgets import QLineEdit, QPushButton, QWidget
 
 from ...i18n import tr
 from ...usersettings import TOAST_LEVELS, apply_toast_level, toast_level
+from ..umbruch import Umbruch
 
 
 def zeilen(panel, form, mehr) -> None:
@@ -48,7 +49,7 @@ def zeilen(panel, form, mehr) -> None:
     panel._slider(mehr, tr("Fleech-eigene Töne im Spiel"), f.gaming_sound_factor,
                   "focus", lambda v: setattr(f, "gaming_sound_factor", v),
                   hint_text=tr("Lautstärke der Fleech-Töne im Spiel. 0 % = stumm."))
-    exceptions = QLineEdit(", ".join(f.gaming_exceptions))
+    panel._ausnahmen_feld = exceptions = QLineEdit(", ".join(f.gaming_exceptions))
     exceptions.editingFinished.connect(lambda: (
         setattr(f, "gaming_exceptions",
                 [e.strip() for e in exceptions.text().split(",") if e.strip()]),
@@ -60,14 +61,12 @@ def zeilen(panel, form, mehr) -> None:
     )
     mehr.addRow(label_w, exceptions)
     buttons = QWidget()
-    row = QHBoxLayout(buttons)
-    row.setContentsMargins(0, 0, 0, 0)
+    row = Umbruch(buttons, 6, 6)
     test_toast = QPushButton(tr("Test-Benachrichtigung"))
     test_toast.clicked.connect(lambda: panel._test_hooks.get("toast", lambda: None)())
     test_sound = QPushButton(tr("Ton testen"))
     test_sound.clicked.connect(lambda: panel._test_hooks.get("sound", lambda: None)())
     row.addWidget(test_toast)
     row.addWidget(test_sound)
-    row.addStretch(1)
     label_w, _ = panel._row_label(tr("Testen"), tr("Probe-Banner und Probe-Ton abspielen."))
     mehr.addRow(label_w, buttons)

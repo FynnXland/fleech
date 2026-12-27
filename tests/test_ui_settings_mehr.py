@@ -1,4 +1,4 @@
-"""Sechs Seiten mit „Mehr Optionen" (6.5.0): oben nur das Noetige, der Rest zugeklappt.
+"""Acht Seiten mit „Mehr Optionen" (6.5.0): oben nur das Noetige, der Rest zugeklappt.
 
 Wacht darueber, dass die Seiten schlank bleiben. Kommt eine neue Einstellung dazu,
 gehoert sie im Zweifel unter „Mehr Optionen" — die Obergrenze unten soll genau
@@ -9,7 +9,7 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-# Sichtbare Zeilen (mit Bezeichnung) aller sechs Seiten zusammen, bei Vorgaben.
+# Sichtbare Zeilen (mit Bezeichnung) aller acht Seiten zusammen, bei Vorgaben.
 # Stand 6.5.0: 24 (dazu 47 unter „Mehr Optionen“). Vorher waren es rund 80 auf einen Blick.
 OBERGRENZE_SICHTBAR = 30
 
@@ -60,9 +60,9 @@ def _beschriftete_zeilen(form) -> list:
     return namen
 
 
-def test_sechs_seiten(panel):
-    assert panel.PAGES == ["Allgemein", "KI & Text", "Wörterbuch", "Pille & Töne",
-                           "Ruhe", "Datenschutz"]
+def test_acht_seiten_nach_aufgaben(panel):
+    assert panel.PAGES == ["Diktieren", "KI & Text", "Wörterbuch", "Pille & Töne",
+                           "Ruhe & Spiele", "Leistung", "Datenschutz", "Allgemein"]
 
 
 def test_jede_seite_hat_einen_zugeklappten_bereich(panel):
@@ -95,8 +95,8 @@ def test_oben_steht_nur_das_noetige(panel):
         f"{gesamt} sichtbare Zeilen (Grenze {OBERGRENZE_SICHTBAR}) — gehört die "
         f"neue Einstellung nicht unter „Mehr Optionen“?\n{sichtbar}")
     # Was man zum Diktieren braucht, darf nie hinter einem Klick verschwinden.
-    for name, zeile in (("Allgemein", "Diktiertaste"), ("Allgemein", "Mikrofon"),
-                        ("Allgemein", "Diktiersprache"), ("KI & Text", "Anbieter"),
+    for name, zeile in (("Diktieren", "Diktiertaste"), ("Diktieren", "Mikrofon"),
+                        ("Diktieren", "Diktiersprache"), ("KI & Text", "Anbieter"),
                         ("Wörterbuch", "Wörterbuch"), ("Datenschutz", "Verlauf löschen")):
         treffer = [z for z in sichtbar[name] if zeile.split()[0] in z]
         assert treffer, f"„{zeile}“ fehlt oben auf „{name}“: {sichtbar[name]}"
@@ -122,7 +122,7 @@ def test_bedingte_zeilen_folgen_weiter_ihrer_wahl(panel):
     """Sprechpause nur bei „Anstupsen" — auch nach dem Umbau im richtigen Formular."""
     from PySide6.QtWidgets import QComboBox
 
-    seite = panel._pages.widget(panel.PAGES.index("Allgemein"))
+    seite = panel._pages.widget(panel.PAGES.index("Diktieren"))
     oben, _ = _formulare(seite)
     assert oben.isRowVisible(panel._sprechpause_box) is False
     modus = [c for c in seite.findChildren(QComboBox) if c.findData("nudge") >= 0][0]

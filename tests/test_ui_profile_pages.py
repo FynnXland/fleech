@@ -263,22 +263,22 @@ def test_jetzt_zeile_nennt_regel_und_wirkung():
     settings = _settings_mit_zuordnung()
     text = beschreibe_jetzt(settings, "claude.exe", "Fleech — Claude")
     assert "claude.exe" in text and "Fleech — Claude" in text
-    assert "Profil KI-Prompt" in text and "Regel: claude.exe" in text
+    assert "→ KI-Prompt" in text and "Regel: claude.exe" in text
     assert "Ausgabe: KI-Prompt" in text
     assert "Sprache: Englisch" in text
     assert "schickt direkt ab" in text          # der Haken, der Enter drueckt
 
     # Titelregel: derselbe Prozess, anderer Kontext.
     text = beschreibe_jetzt(settings, "obsidian.exe", "2026-08-18 — Tagebuch")
-    assert "Profil Notizen" in text and "Regel: obsidian.exe :: Tagebuch" in text
+    assert "→ Notizen" in text and "Regel: obsidian.exe :: Tagebuch" in text
     assert "übersetzt in: Französisch" in text
     text = beschreibe_jetzt(settings, "obsidian.exe", "Projektplan")
-    assert "Profil Standard (Standardprofil)" in text
+    assert "→ Standard (nichts zugeordnet)" in text
 
     # Von Hand gewaehlt sticht die Zuordnung — und sagt das auch.
     settings.profiles.active = "Notizen"
     text = beschreibe_jetzt(settings, "claude.exe", "")
-    assert "Profil Notizen (von Hand gewählt)" in text
+    assert "→ Notizen (von Hand gewählt)" in text
 
     # Global aus: kein Profil-Theater, sondern die ehrliche Auskunft.
     settings.profiles.enabled = False
@@ -307,7 +307,7 @@ def test_apps_seite_zeigt_was_jetzt_passieren_wuerde(qapp, tmp_path, monkeypatch
     settings.profiles.items = _settings_mit_zuordnung().profiles.items
     page.refresh()
     page._jetzt_aktualisieren()
-    assert "Profil KI-Prompt" in page._jetzt.text()
+    assert "→ KI-Prompt" in page._jetzt.text()
 
     monkeypatch.setattr("fleech.ui.windowsfocus.foreground_now",
                         lambda: ("Fleech.exe", "Fleech"))
@@ -315,14 +315,14 @@ def test_apps_seite_zeigt_was_jetzt_passieren_wuerde(qapp, tmp_path, monkeypatch
     text = page._jetzt.text()
     assert "(Fleech selbst)" in text
     assert "zuletzt claude.exe" in text          # der gemerkte fremde Vordergrund
-    assert "Profil KI-Prompt" in text
+    assert "→ KI-Prompt" in text
 
     # Der Takt laeuft nur, solange die Seite sichtbar ist.
     from PySide6.QtGui import QHideEvent, QShowEvent
 
-    page.showEvent(QShowEvent())
+    page._jetzt.showEvent(QShowEvent())
     assert page._jetzt_timer.isActive() is True
-    page.hideEvent(QHideEvent())
+    page._jetzt.hideEvent(QHideEvent())
     assert page._jetzt_timer.isActive() is False
 
 
@@ -366,7 +366,7 @@ def test_apps_page_assigns_profile_per_app(qapp, tmp_path, monkeypatch):
     assert coding["apps"] == ["Code.exe :: Fleech"]
     zeile = next(page._regeln.item(i) for i in range(page._regeln.count()))
     # Item-Padding der Liste schnitt die Zeile ab und verdeckte das × (gerendert).
-    assert "padding: 0px" in page._regeln.styleSheet()
+    assert "padding" not in page._regeln.styleSheet()
     assert zeile.sizeHint().height() >= page._regeln.itemWidget(zeile).minimumHeight()
     page._regeln.itemWidget(zeile).knopf.click()       # das × der Zeile (seit 6.6.4)
     qapp.processEvents()
@@ -765,11 +765,11 @@ def test_profile_global_aus_nimmt_keinen_profilwechsel_an(qapp):
 
     DesktopApp._set_profile(fake, "Mail")
     assert fake.settings.profiles.active == ""       # nichts geschrieben
-    assert fake.gezeigt == ["Profile sind ausgeschaltet"]
+    assert fake.gezeigt == ["Formate sind ausgeschaltet"]
 
     DesktopApp.cycle_profile(fake)
     assert fake.settings.profiles.active == ""
-    assert fake.gezeigt == ["Profile sind ausgeschaltet"] * 2
+    assert fake.gezeigt == ["Formate sind ausgeschaltet"] * 2
 
     fake.settings.profiles.enabled = True            # wieder an: es geht wieder
     DesktopApp._set_profile(fake, "Mail")

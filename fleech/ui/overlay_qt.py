@@ -153,11 +153,11 @@ class OverlayWindow(GeometrieMixin, EinblendungenMixin, ZustandMixin, QWidget):
         self._cancel_btn.setToolTip(tr("Abbrechen — nichts einfügen"))
         self._finish_btn.setToolTip(tr("Fertig — Text einfügen"))
         self._dot_tooltip_base = tr(
-            "Zeigt das Profil, das für das nächste Diktat gilt — es bestimmt, "
+            "Zeigt das Format, das für das nächste Diktat gilt — es bestimmt, "
             "WAS aus dem Diktat wird: normaler Text, eine E-Mail oder ein "
-            "KI-Prompt. Ein Klick wechselt reihum durch deine Profile, aber nur "
-            "während einer laufenden Aufnahme. Vorher: Profiltaste oder "
-            "Profilseite."
+            "KI-Prompt. Ein Klick wechselt reihum durch deine Formate, aber nur "
+            "während einer laufenden Aufnahme. Vorher: Formattaste oder "
+            "Seite „Formate“."
         )
         self._math_dot.setToolTip(self._dot_tooltip_base)
         # Tooltips auch bei INAKTIVEM Fenster zeigen: das Overlay ist ein Tool-Fenster

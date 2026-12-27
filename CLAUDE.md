@@ -115,11 +115,25 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   Löschen = sofort + `widgets.RueckgaengigLeiste`, keine Rückfrage, wenn es umkehrbar ist
   (Profile, Verlauf via `HistoryStore.entnehme`/`lege_zurueck`, Titel-Ausnahmen); nur „alles
   löschen“ fragt. Neue Felder ohne QFormLayout-Zeile bekommen `setAccessibleName`.
-  **Schriftgröße, Radius, Farbe nur als Token aus `theme.py`** (`FS_*`-Skala mit sechs Stufen
+  **Schriftgröße, Radius, Farbe nur als Token aus `theme.py`** (`FS_*`-Skala mit vier Stufen
   nach Rolle, `RADIUS_*`, `rund(hoehe)` für runde Formen, `ERFOLG`/`WARNUNG`/`FEHLER` …) —
   `tests/test_design_token.py` findet jede Zahl und jeden Hex-Wert außerhalb. Formulare der
   Einstellungen: `mehr.angleichen` setzt die Spalte auf `FORM_LABEL_W`, Knöpfe ungestreckt.
-- `fleech/ui/pages/` — die vier Seiten des Hauptfensters (home, insights, apps, profiles);
+- **Oberfläche 7.0:** `seitenleiste.py` (Navigation, schmal unter 1000 px) mit `statusfeld.py`
+  (gespeist aus `desktopapp/status.py`: `melde_ki`, `merke_freigabe`), `zweispalter.py` (Liste +
+  Detail; unter 860 px Seitenbreite Detail statt Liste — Verlauf, Formate und Apps erben davon),
+  `spaltenliste.py` (QListWidget-Zeilen in Spalten), `umbruch.py` (Reihen, die umbrechen statt
+  abzuschneiden), `tonwiedergabe.py`. Schriften in `assets/fonts` (Inter, Geist Mono), geladen von
+  `grundstil.lade_schriften`. **Jede Seite hält ab `MINDESTGROESSE` (720 × 520) ohne Überlauf** —
+  `tests/test_fenstergroessen.py` prüft alle Seiten in Deutsch und Englisch; neue Seite = dort eintragen.
+  Mit der mitgelieferten Schrift misst auch `offscreen` echte Breiten.
+- Sichtbar heißen Profile seit 7.0 **Formate**, Home **Verlauf**, Insights **Statistik**
+  (`docs/glossar.de.md`); Module, Klassen und `settings.json` behalten die alten Namen.
+- `fleech/kennzahlen.py` — Kennzahlen je Zeitraum, Wartezeit je Tag, Tempo je KI-Modell.
+  `fleech/speicherbedarf.py` — Grafik-/Arbeitsspeicher von Fleech und KI, gemessen bei Windows (PDH).
+- `fleech/ui/pages/` — die Seiten (home = Verlauf, insights = Statistik, profiles + apps = die zwei
+  Reiter von „Formate“, gemeinsamer Kopf in `formatkopf`); `verlaufdetail`, `tageszeile`,
+  `wartezeitdiagramm`, `vorschlagskarte` (Mixin der Statistik);
   dazu `verlauffilter` (Suche/Zeitraum/Export der Home-Timeline), `jetztzeile`
   („Wenn du jetzt diktierst …" auf der Apps-Seite, ohne Qt prüfbar), `titelvorschlag`
   (Titel per Knopf übernehmen), `appsvorschlaege` (Zuordnungs-Karte der Apps-Seite) und
@@ -135,8 +149,8 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   von GitHub `main` gelesen — **Empfehlungen dort pflegen**, erreicht alle ohne Update).
 - `fleech/ui/onboarding.py` (Rahmen, Navigation, Mikrofon) + `fleech/ui/onboardingseiten/`
   (je Seite ein Modul: willkommen/Sprache, ki, taste, modi, verlauf, probediktat).
-- `fleech/ui/settings/` — seit 6.5.0 sechs Seiten (`allgemein`, `ki_text`, `woerterbuch`, `pille_toene`,
-  `ruhe`, `datenschutz`), je Seite ein `build(panel)`, oben das Nötige, der Rest unter „Mehr Optionen“
+- `fleech/ui/settings/` — seit 7.0 acht Seiten (`diktieren`, `ki_text`, `woerterbuch`, `pille_toene`,
+  `ruhe`, `leistung`, `datenschutz`, `allgemein`; `navigation` = Liste links bzw. Auswahl oben), je Seite ein `build(panel)`, oben das Nötige, der Rest unter „Mehr Optionen“
   (`mehr.py`). Die alten Seitenmodule (`aufnahme`, `ki`, `ausgabe`, `overlay`, `sounds`, `audiofokus`,
   `benachrichtigungen`, `advanced`) sind Bausteine mit `zeilen(panel, form, mehr)`. Neue Einstellung =
   im Zweifel unter „Mehr Optionen“ (`tests/test_ui_settings_mehr.py` deckelt die sichtbaren Zeilen).
@@ -254,7 +268,7 @@ halten (`platformpaths`, `clipboard`, `audiofocus.default_playback_sessions`,
 - **Edit-Falle**: Eine Methode mitten in `__init__` einfügen schiebt Konstruktor-Code in
   den Methodenrumpf (gleiche Einrückung) → `AttributeError` → Access Violation. Methoden
   ans Klassenende hängen oder den ganzen Konstruktor als `old_string` nehmen.
-- **Offscreen-Rendering**: `offscreen`-Plattform hat keine Font-Engine → über die echte
+- **Offscreen-Rendering**: `offscreen`-Plattform hat keine Systemschriften → Bilder über die echte
   Plattform rendern und `widget.grab()` **ohne** `show()` nutzen. Für Sichtbarkeits-Checks
   `isHidden()` statt `isVisible()` (Letzteres ist ohne gezeigtes Fenster immer False).
 - **QSS-Kaskade**: Container per `objectName` scopen (`QFrame#card{…}`) — ein unscoped

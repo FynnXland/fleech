@@ -1,8 +1,7 @@
 """Dialoge des Hauptfensters — jeder eine abgeschlossene Sache.
 
-Vier Stueck, die nichts voneinander wissen: den Prompt eines Formats ansehen und
-aendern, ein Transkript im Detail zeigen, ein Wort aus den Insights aufschluesseln,
-einen Woerterbuch-Eintrag vorschlagen.
+Sie wissen nichts voneinander: den Prompt eines Formats ansehen und aendern,
+einen Woerterbuch-Eintrag vorschlagen, ein Wort zur Probe sprechen.
 
 Sie liegen zusammen, weil sie dieselbe Rolle haben, nicht weil sie zusammen
 arbeiten — entsprechend darf hier nie einer den anderen aufrufen.
@@ -15,20 +14,14 @@ import logging
 
 from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtWidgets import (
-    QApplication, QDialog, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea,
-    QTextEdit, QVBoxLayout, QWidget,
+    QApplication, QDialog, QHBoxLayout, QLabel, QPushButton, QTextEdit, QVBoxLayout,
 )
 
-from .. import gruende
-from ..history import HistoryStore
 from ..i18n import tr
-from ..profiles import anzeigename
 from .theme import (
-    ACCENT, AMBER, BG, BORDER_CONTROL, BORDER_HAIRLINE, CARD, FS_KLEIN, FS_LESE, FS_TEXT,
+    ACCENT, BG, BORDER_CONTROL, CARD, FONT_MONO, FS_KLEIN, FS_LESE, FS_TEXT,
     FS_TITEL, MUTED, RADIUS_MITTEL, TEXT, style_button,
 )
-from .widgets import _ranked_row, ton_icon
-from .pages.anzeigetext import dauer, modelle
 
 log = logging.getLogger(__name__)
 
@@ -97,7 +90,7 @@ class PromptDialog(QDialog):
         self._edit.setStyleSheet(
             f"QTextEdit {{ background: {CARD}; color: {TEXT};"
             f"  border: 1px solid {BORDER_CONTROL}; border-radius: {RADIUS_MITTEL}px;"
-            f"  padding: 10px; font-family: Consolas, monospace; font-size: {FS_LESE}pt; }}")
+            f"  padding: 10px; font-family: '{FONT_MONO}'; font-size: {FS_LESE}pt; }}")
         outer.addWidget(self._edit, 1)
 
         self._meldung = QLabel("")
@@ -143,207 +136,6 @@ class PromptDialog(QDialog):
         self._meldung.setText(tr("Werkszustand wiederhergestellt."))
         self._zurueck_btn.setEnabled(False)
         self.gespeichert.emit()
-
-
-class TranscriptDetailDialog(QDialog):
-    """Zeigt einen Verlaufseintrag vollstaendig (nicht abgeschnitten) und laesst den
-    Text in die Zwischenablage kopieren — z. B. um ein Diktat nachzuholen, das im
-    Zielfeld nicht angekommen ist (Fokus verloren, versehentlich weggeklickt)."""
-
-    # „KI-Austausch …" geklickt — die Seite oeffnet den Dialog dazu (`kiaustauschdialog`).
-    ki_gewuenscht = Signal()
-    ton_gewuenscht = Signal(int)      # „Aufnahme anhören" — Diktatnummer
-
-    def __init__(self, entry: dict, parent=None, raw: str = "", ki_anzahl: int = 0):
-        # Bewusst NICHT modal: der Dialog soll sich schliessen, sobald man daneben
-        # klickt (siehe event()) — statt den Klick zu blocken (Windows-Fehlerton).
-        super().__init__(parent)
-        self.setWindowTitle(tr("Transkript"))
-        self.resize(480, 440)
-        self.setStyleSheet(f"QDialog {{ background: {BG}; }}")
-        self._text = entry["cleaned"]
-        self._was_activated = False
-
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(20, 16, 20, 14)
-        outer.setSpacing(4)
-
-        ts = _dt.datetime.fromtimestamp(entry["ts"])
-        header = QLabel(tr("TRANSKRIPT · {datum}", datum=_datum(ts)))
-        header.setStyleSheet(
-            f"color: {MUTED}; font-size: {FS_TEXT}pt; font-weight: 600; letter-spacing: 0.5px;"
-        )
-        outer.addWidget(header)
-
-        # Der erklaerende Teil (V-1): Bis 5.10.3 stand hier nur der Text — welches
-        # Profil galt, in welchem Fenster, und warum es nicht glatt lief, war nach
-        # dem Diktat nicht mehr feststellbar. Leere Felder (Altzeilen, glatter
-        # Lauf) erzeugen KEINE Zeile, sonst waere jeder Eintrag voller "—".
-        for beschriftung, wert, farbe in (
-            (tr("Profil"), anzeigename(entry.get("profile", "")), MUTED),
-            (tr("Fenster"), entry.get("title", ""), MUTED),
-            (tr("Modelle"), modelle(entry), MUTED),
-            (tr("Grund"), gruende.anzeige(entry.get("reason", "")), AMBER),
-            (tr("Verworfen (Rohtext-Ende)"), entry.get("dropped", ""), AMBER),
-        ):
-            wert = str(wert or "").strip()
-            if not wert:
-                continue
-            zeile = QLabel(tr("{feld}: {wert}", feld=beschriftung, wert=wert))
-            zeile.setWordWrap(True)
-            zeile.setStyleSheet(f"color: {farbe}; font-size: {FS_KLEIN}pt;")
-            outer.addWidget(zeile)
-        self._ton_btn = None
-        if entry.get("ton"):
-            self._nummer, self._dauer = entry["id"], dauer(entry.get("audio_seconds", 0))
-            self._ton_btn = style_button(QPushButton(), "ghost")
-            self._ton_btn.clicked.connect(self._melde_ton)
-            self.zeige_wiedergabe(0)
-            reihe = QHBoxLayout()
-            reihe.addWidget(self._ton_btn)
-            reihe.addStretch(1)
-            outer.addSpacing(4)
-            outer.addLayout(reihe)
-        outer.addSpacing(6)
-
-        def _section(caption: str) -> None:
-            lab = QLabel(caption)
-            lab.setStyleSheet(
-                f"color: {MUTED}; font-size: {FS_KLEIN}pt; font-weight: 500;"
-                f" letter-spacing: 1px;"
-            )
-            outer.addWidget(lab)
-
-        _section(tr("BEREINIGT"))
-        self._edit = QTextEdit()
-        self._edit.setReadOnly(True)
-        self._edit.setPlainText(self._text)
-        self._edit.setStyleSheet(
-            f"QTextEdit {{ background: {CARD}; color: {TEXT};"
-            f"  border: 1px solid {BORDER_HAIRLINE};"
-            f"  border-radius: {RADIUS_MITTEL}px; padding: 8px; font-size: {FS_LESE}pt; }}"
-        )
-        outer.addWidget(self._edit, 2)
-
-        raw = (raw or "").strip()
-        if raw and raw != self._text:
-            outer.addSpacing(6)
-            _section(tr("ROH"))
-            raw_edit = QTextEdit()
-            raw_edit.setReadOnly(True)
-            raw_edit.setPlainText(raw)
-            raw_edit.setStyleSheet(
-                f"QTextEdit {{ background: {CARD}; color: {MUTED};"
-                f"  border: 1px solid {BORDER_HAIRLINE};"
-                f"  border-radius: {RADIUS_MITTEL}px; padding: 8px; font-size: {FS_LESE}pt; }}"
-            )
-            outer.addWidget(raw_edit, 1)
-        outer.addSpacing(8)
-
-        buttons = QHBoxLayout()
-        meta_parts = []
-        app = (entry.get("app") or "").removesuffix(".exe")
-        if app:
-            meta_parts.append(app)
-        meta_parts.append(tr("{n} Wörter", n=entry.get("words", len(self._text.split()))))
-        meta_parts.append(tr("lokal verarbeitet"))
-        meta = QLabel(" · ".join(meta_parts))
-        meta.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
-        buttons.addWidget(meta)
-        buttons.addStretch(1)
-        if ki_anzahl:
-            ki_btn = style_button(QPushButton(tr("KI-Austausch …")), "ghost")
-            ki_btn.setToolTip(
-                tr("1 KI-Aufruf: Eingabe, System-Prompt und Antwort") if ki_anzahl == 1
-                else tr("{n} KI-Aufrufe: Eingabe, System-Prompt und Antwort", n=ki_anzahl))
-            ki_btn.clicked.connect(self.ki_gewuenscht)
-            buttons.addWidget(ki_btn)
-        self._copy_btn = style_button(QPushButton(tr("Kopieren")))
-        self._copy_btn.clicked.connect(self._copy)
-        close_btn = style_button(QPushButton(tr("Schließen")), "ghost")
-        close_btn.clicked.connect(self.accept)
-        buttons.addWidget(close_btn)
-        buttons.addWidget(self._copy_btn)
-        outer.addLayout(buttons)
-
-    def _melde_ton(self) -> None:
-        self.ton_gewuenscht.emit(self._nummer)
-
-    def zeige_wiedergabe(self, nummer: int) -> None:
-        if self._ton_btn is None:
-            return
-        laeuft = nummer == self._nummer
-        self._ton_btn.setIcon(ton_icon(ACCENT if laeuft else MUTED, laeuft))
-        self._ton_btn.setText(tr("Wiedergabe anhalten") if laeuft
-                              else tr("Aufnahme anhören ({dauer})", dauer=self._dauer))
-
-    def _copy(self) -> None:
-        from ..clipboard import copy_text   # privat: nicht im Win+V-Verlauf
-
-        copy_text(self._text)
-        self._copy_btn.setText(tr("Kopiert ✓"))
-
-    def event(self, e) -> bool:
-        # Klick ausserhalb / Fensterwechsel → schliessen (nicht nur in den
-        # Hintergrund fallen). Der Kopieren-Button klickt INNERHALB, deaktiviert
-        # das Fenster also nicht. Der _was_activated-Guard verhindert, dass ein
-        # verirrtes Deactivate direkt beim Oeffnen das Fenster sofort schliesst.
-        if e.type() == QEvent.WindowActivate:
-            self._was_activated = True
-        elif e.type() == QEvent.WindowDeactivate and self._was_activated:
-            self.close()
-        return super().event(e)
-
-
-class WordDetailDialog(QDialog):
-    """Vollstaendigere Rangliste der haeufigsten Woerter (Klick auf "Alle anzeigen"
-    in der Insights-Karte) — auch die Woerter, die auf den ersten 5 keinen Platz
-    mehr fanden."""
-
-    def __init__(self, store: HistoryStore, parent=None):
-        super().__init__(parent)
-        self.setWindowTitle(tr("Häufigste Wörter"))
-        self.resize(420, 520)
-        self.setStyleSheet(f"QDialog {{ background: {BG}; }}")
-
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(20, 16, 20, 14)
-        title = QLabel(tr("ALLE WÖRTER"))
-        title.setStyleSheet(
-            f"color: {MUTED}; font-size: {FS_TEXT}pt; font-weight: 600; letter-spacing: 0.5px;"
-        )
-        outer.addWidget(title)
-        hint = QLabel(tr("Gesamter Verlauf, ohne Füllwörter wie „der“, „die“, „das“."))
-        hint.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
-        outer.addWidget(hint)
-        outer.addSpacing(8)
-
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.NoFrame)
-        scroll.setStyleSheet(
-            "QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }"
-        )
-        holder = QWidget()
-        box = QVBoxLayout(holder)
-        box.setContentsMargins(0, 0, 8, 0)
-        box.setSpacing(4)
-
-        words = store.top_words(limit=50)
-        if not words:
-            empty = QLabel(tr("Noch keine Daten."))
-            empty.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
-            box.addWidget(empty)
-        else:
-            for word, count, share in words:
-                box.addWidget(_ranked_row(word, share, f"{count}×"))
-        box.addStretch(1)
-        scroll.setWidget(holder)
-        outer.addWidget(scroll, 1)
-
-        close_btn = style_button(QPushButton(tr("Schließen")))
-        close_btn.clicked.connect(self.accept)
-        outer.addWidget(close_btn, 0, Qt.AlignRight)
 
 
 class DictionarySuggestionDialog(QDialog):

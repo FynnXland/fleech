@@ -19,15 +19,14 @@ from __future__ import annotations
 import datetime as _dt
 import difflib
 import logging
-import math
-import re
 import time
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import i18n, kiverlauf, tresor
+from . import i18n, kennzahlen, kiverlauf, tresor
 from .i18n import tr
+from .kennzahlen import perzentil as _percentile
 from .tonarchiv import TonArchiv
 from .usersettings import SETTINGS_DIR
 
@@ -35,33 +34,7 @@ log = logging.getLogger(__name__)
 
 DB_PATH = SETTINGS_DIR / "history.db"
 
-# Deutsche Funktions-/Fuellwoerter — fuer "Haeufigste Woerter" ausgeblendet, sonst
-# dominieren Artikel/Pronomen jede Rangliste bedeutungslos (bewusst eigenstaendig
-# von den Korrektur-Markern in textfilter.py, andere Aufgabe: Frequenz statt Erkennung).
-STOPWORDS_DE = frozenset("""
-der die das den dem des ein eine einen einem einer eines
-und oder aber doch dass daß wenn weil also wie was wer wo wann warum
-ist sind war waren sein hat haben hatte hatten wird werden wurde wurden
-kann können könnte muss müssen musste soll sollen sollte will wollen wollte würde würden
-ich du er sie es wir ihr mich dich sich uns euch mir dir ihm ihnen
-mein meine dein deine seine ihre unser unsere euer eure
-auf in im an am aus bei bis durch für gegen mit nach ohne seit über um
-unter von vor während wegen zu zum zur zwischen
-nicht kein keine auch noch nur schon so sehr mehr dann ja nein halt mal
-man ganz immer jetzt hier da dort als alle alles etwas
-diese dieser dieses diesen diesem jede jeder jedes
-""".split())
 
-_WORD_RE = re.compile(r"[a-zA-ZäöüÄÖÜß]+")
-
-
-def _tokenize_words(text: str) -> list[str]:
-    return [w.lower() for w in _WORD_RE.findall(text)]
-
-
-# Tageszeit-Buckets fuer die "Deine Muster"-Karte — grob genug, um mit wenigen
-# Diktaten schon ein stabiles Muster zu ergeben (einzelne Stunden waeren bei
-# kleiner Historie reines Zufallsrauschen).
 def _daypart_for_hour(hour: int) -> str:
     if 5 <= hour < 11:
         return "morgens"
@@ -147,20 +120,8 @@ _MIGRATION_COLUMNS = {
 _ZEILE = ("id, ts, cleaned, app, mode, words, reason, profile, title, dropped, "
           "audio_seconds, stt_modell, COALESCE((SELECT modell FROM ki_aufrufe a "
           "WHERE a.diktat = dictations.id AND a.fehler = '' ORDER BY a.nr DESC LIMIT 1), "
-          "'') AS ki_modell")
-
-
-def _percentile(sorted_values: list[int], q: float) -> int:
-    """Perzentil per Index (nearest-rank) auf einer BEREITS sortierten Liste —
-    kein numpy/scipy noetig, bei ein paar tausend Zeilen unkritisch (Bahn F: rund
-    5 ms fuer 1399 Zeilen, gemessen). Ersetzt AVG(): Ein Mittelwert ueberzeichnet
-    kurze, haeufige Faelle durch seltene Ausreisser (Kaltstarts) — Median/p90
-    zeigen stattdessen, was die Haelfte bzw. neun von zehn Diktaten wirklich
-    erlebt haben (F-B4)."""
-    if not sorted_values:
-        return 0
-    idx = max(0, min(len(sorted_values) - 1, math.ceil(q * len(sorted_values)) - 1))
-    return int(sorted_values[idx])
+          "'') AS ki_modell, stt_ms, llm_ms, (SELECT COALESCE(SUM(laden_ms), 0) "
+          "FROM ki_aufrufe a WHERE a.diktat = dictations.id) AS laden_ms")
 
 
 def corrected_word_count(raw: str, cleaned: str) -> int:
@@ -249,7 +210,6 @@ class Stats:
     non_cleanup_dictations: int = 0      # Diktate im Zeitraum mit mode != 'cleanup'
     wpm: float = 0.0                     # Sprechtempo: Woerter / Sprechminute
     app_usage: list = None               # [(app, words, anteil 0..1)]
-    top_words: list = None               # [(wort, anzahl, anteil am haeufigsten 0..1)]
     daily_counts: dict = None            # {"YYYY-MM-DD": anzahl}
     streak: int = 0                      # aktuelle Serie (Tage, bis heute/gestern)
     longest_streak: int = 0
@@ -747,6 +707,17 @@ class HistoryStore:
         liste = sorted(gesammelt.values(), key=lambda e: -e.diktate)
         return liste, sum(e.diktate for e in liste)
 
+    def format_nutzung(self, seit: float) -> dict:
+        """{Name des Formats: Anzahl Diktate} seit `seit`. "" = Diktate ohne Angabe
+        (vor 5.10.4 oder bei ausgeschalteten Formaten)."""
+        try:
+            with self._connect() as con:
+                return dict(con.execute("SELECT profile, COUNT(*) FROM dictations "
+                                        "WHERE ts >= ? GROUP BY profile", (seit,)).fetchall())
+        except Exception:
+            log.exception("Historie: Nutzung der Formate nicht lesbar.")
+            return {}
+
     def last_seen_apps(self) -> dict:
         """{prozessname_klein: letzter Zeitstempel} — wann wurde zuletzt in diese
         App diktiert? Grundlage fuer den „lange nicht gesehen"-Hinweis auf der
@@ -781,6 +752,31 @@ class HistoryStore:
                 return kiverlauf.fuer_diktat(con, entry_id)
         except Exception:
             log.exception("Historie: KI-Austausch zu %s nicht lesbar.", entry_id)
+            return []
+
+    def kennzahlen(self, von: float | None = None,
+                   bis: float | None = None) -> kennzahlen.Kennzahlen:
+        try:
+            with self._connect() as con:
+                return kennzahlen.zeitraum(con, von, bis)
+        except Exception:
+            log.exception("Historie: Kennzahlen nicht ermittelbar.")
+            return kennzahlen.Kennzahlen()
+
+    def wartezeit_je_tag(self, seit: float) -> list:
+        try:
+            with self._connect() as con:
+                return kennzahlen.wartezeit_je_tag(con, seit)
+        except Exception:
+            log.exception("Historie: Wartezeit je Tag nicht ermittelbar.")
+            return []
+
+    def je_modell(self, seit: float | None = None) -> list:
+        try:
+            with self._connect() as con:
+                return kennzahlen.je_modell(con, seit)
+        except Exception:
+            log.exception("Historie: Tempo je Modell nicht ermittelbar.")
             return []
 
     def bestand(self) -> dict:
@@ -891,7 +887,7 @@ class HistoryStore:
             non_cleanup_dictations=non_cleanup,
             lifetime_words=int(lifetime_words or 0) + int(alle_b_woerter or 0),
             wpm=(words / (seconds / 60.0)) if seconds > 0 else 0.0,
-            app_usage=[], top_words=[], daily_counts={}, tier_shares={},
+            app_usage=[], daily_counts={}, tier_shares={},
         )
         stt_vals = [r[0] for r in stt_rows]
         llm_vals = [r[0] for r in llm_rows]
@@ -904,7 +900,6 @@ class HistoryStore:
         stats.fallback_rate = (fallback_count / lebend) if lebend else 0.0
         usage_total = sum(w for _a, w in usage_rows) or 1
         stats.app_usage = [(a, w, w / usage_total) for a, w in usage_rows]
-        stats.top_words = self.top_words(limit=8, since=since)
         stats.daily_counts = dict(sorted(tage.items()))
         stats.streak, stats.longest_streak = self._streaks(set(stats.daily_counts))
 
@@ -921,29 +916,6 @@ class HistoryStore:
                 best_wd, _w = max(weekday_rows, key=lambda row: row[1])
                 stats.productive_weekday = _WEEKDAY_NAMES_DE[best_wd]
         return stats
-
-    def top_words(self, limit: int = 8, since: float | None = None) -> list[tuple[str, int, float]]:
-        """Haeufigste Woerter ueber die gesamte Historie (ohne Fuellwoerter). Anteil
-        ist relativ zum haeufigsten Wort (fuer eine Balken-Rangliste wie App-Nutzung),
-        NICHT ein Anteil an der Gesamtwortzahl — bei freiem Text waere Letzteres
-        fuer jedes Wort winzig und optisch uninteressant. `limit` hoeher gesetzt fuer
-        die Detail-Ansicht (Insights-Karte selbst zeigt nur die ersten 5)."""
-        with self._connect() as con:
-            if since:
-                cleaned_texts = con.execute(
-                    "SELECT cleaned FROM dictations WHERE ts >= ?", (since,)).fetchall()
-            else:
-                cleaned_texts = con.execute("SELECT cleaned FROM dictations").fetchall()
-        counter = Counter()
-        for (text,) in cleaned_texts:
-            for w in _tokenize_words(text):
-                if len(w) >= 2 and w not in STOPWORDS_DE:
-                    counter[w] += 1
-        top = counter.most_common(limit)
-        if not top:
-            return []
-        max_count = top[0][1]
-        return [(w, c, c / max_count) for w, c in top]
 
     @staticmethod
     def _streaks(days: set[str]) -> tuple[int, int]:

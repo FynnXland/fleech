@@ -11,6 +11,36 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 7.0.0 — 2026-12-23
+
+**Eine neue Oberfläche.** Ruhiger, dichter, mit eigener Schrift und klaren Spalten. Links
+steht jetzt immer, ob Fleech bereit ist, ob die KI geladen ist (und wenn nicht, warum),
+welche Taste gilt und welches Mikrofon zuhört. Deine Einstellungen, dein Verlauf, dein
+Wörterbuch und deine Aufnahmen bleiben, wie sie sind.
+
+**Verlauf statt Home.** Neben der Liste steht das gewählte Diktat vollständig: eingefügt
+gegen gesprochen, was geändert wurde und wohin die Wartezeit ging. Musste die KI erst
+laden, steht die Zeit in Gelb. Oben siehst du den heutigen Tag: Diktate, Wörter, gesparte
+Zeit, Wartezeit. Pfeiltasten wählen, Strg+C kopiert, Entf löscht.
+
+**Formate statt Profile und Apps.** Aus zwei Seiten wird eine mit zwei Reitern. Jedes
+Format zeigt, was daraus wird, in welchen Apps es automatisch gilt und wie oft du es in
+den letzten 30 Tagen benutzt hast. Apps ordnest du ihm jetzt direkt zu.
+
+**Statistik statt Insights.** Neu ist die Wartezeit je Tag: Man sieht sofort, ob Fleech
+gleichmäßig läuft. Dazu das Tempo je KI-Modell, die Nutzung der Formate und wo es hakte.
+Die Liste der häufigsten Wörter ist entfallen.
+
+**Einstellungen nach Aufgaben sortiert.** Acht Seiten: Diktieren, KI & Text, Wörterbuch,
+Pille & Töne, Ruhe & Spiele, Leistung, Datenschutz, Allgemein. Unter *Leistung* wählst du
+zwischen „Immer bereit“, „Ausgewogen“ und „Sparsam“, siehst, wie viel Speicher Fleech
+gerade wirklich belegt, und kannst sagen: „Das ist kein Spiel“.
+
+**Jede Fenstergröße.** Das Fenster lässt sich viel kleiner ziehen als bisher. Wird es eng,
+schrumpft die Seitenleiste auf Symbole, und Details treten an die Stelle der Liste.
+
+---
+
 ## 6.6.8 — 2026-12-23 · nicht einzeln veröffentlicht
 
 **Der Verlauf zeigt, welches Modell gearbeitet hat.** Neben jedem Diktat steht die KI, die

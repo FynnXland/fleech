@@ -454,3 +454,19 @@ class ProfilesSettings:
     # Dasselbe Muster wie `output.dictionary_ignores`: dauerhaft statt befristet.
     # Eine Vorschlagskarte, die man nicht wegbekommt, ist schlimmer als keine.
     vorschlag_ignores: list = field(default_factory=list)
+
+
+def weise_app_zu(items: list, app: str, ziel: str) -> None:
+    """Die Regel OHNE Titel-Bedingung fuer `app` setzen; `ziel` "" = keine.
+
+    Erst ueberall entfernen, dann neu setzen: Eine App gehoert nie zu zwei Formaten,
+    sonst entscheidet die Listenreihenfolge und niemand kann nachvollziehen, warum
+    welches gewinnt. Titel-Ausnahmen bleiben, wo sie sind."""
+    profile = [p for p in items if isinstance(p, dict)]
+    for p in profile:
+        p["apps"] = [e for e in p.get("apps", [])
+                     if parse_app_rule(e)[0].lower() != app.lower() or parse_app_rule(e)[1]]
+    for p in profile:
+        if ziel and str(p.get("name", "")) == ziel:
+            p.setdefault("apps", []).append(app)
+            break

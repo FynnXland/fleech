@@ -1,8 +1,9 @@
-"""Insights: Kennzahlen aus der eigenen Historie — alles lokal gerechnet.
+"""Statistik: was das Diktieren bringt, wie gleichmaessig es laeuft, wo es hakt.
 
-Woerter je Minute, Korrekturen, Gesamtwoerter, App-Nutzung, Serien-Kalender und
-die drei handlungsfaehigen Hinweise. Die Konstanten oben stehen hier und nicht in
-`widgets`, weil sie nur diese Seite betreffen.
+Alles lokal aus der eigenen Historie gerechnet. Reihenfolge nach Nutzen: erst die
+Zahlen, dann Vorschlaege mit Handlung, dann die Wartezeit je Tag, dann Nutzung und
+Rueckfaelle. Die Liste „Häufigste Wörter" gibt es seit 7.0 nicht mehr: Sie zeigte vor
+allem Grussformeln.
 """
 
 from __future__ import annotations
@@ -12,32 +13,29 @@ import random
 import time as _time
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSpinBox, QVBoxLayout,
+    QWidget,
+)
 
 from ...history import HistoryStore
 from ...i18n import N_, dezimal, tr
 from ...milestones import word_milestone
-from ..dialogs import WordDetailDialog
+from ...profiles import anzeigename as profilname
 from .anzeigetext import ganzzahl
+from .vorschlagskarte import VorschlaegeMixin
+from .wartezeitdiagramm import WartezeitDiagramm
 from ..theme import (
-    ACCENT, AKZENT_FLAECHE, FS_KLEIN, FS_TEXT, MUTED, PAGE_MARGINS, PAGE_SPACING, RADIUS_MITTEL,
-    TEXT, page_title_qss, style_button,
+    ACCENT_HELL, AKZENT_FLAECHE, BORDER_HAIRLINE, FONT_MONO, FS_KLEIN,
+    FS_TEXT, FS_UNTERTITEL, FS_ZAHL, MUTED, PAGE_MARGINS, RADIUS_MITTEL, TEXT,
+    TEXT_2, page_title_qss,
 )
+from ..umbruch import Umbruch
 from ..widgets import (
-    StreakCalendar, WpmGauge, _card, _diktierzeit_text, _link_button, _metric,
-    _rebuild_ranked_list, enable_card_hiding,
+    StreakCalendar, UsageBar, _ElidedLabel, _dauer, _diktierzeit_text, enable_card_hiding,
 )
 
 log = logging.getLogger(__name__)
-
-
-def _ganzzahl(n: int) -> str:
-    """Deutsche Tausendertrennung fuer Stueckzahlen. `:n` folgt der C-Locale und
-    liefert ohne `locale.setlocale()` (kommt im Projekt nirgends vor) gar keinen
-    Trenner (F-9/Befund 9) — `milestones._zahl` haengt bei Werten < 10 eine
-    Nachkommastelle an (fuer Faktoren gedacht), das waere fuer eine Stueckzahl
-    falsch, deshalb dieser einfachere Zwilling."""
-    return ganzzahl(n)
 
 
 def _tier_names() -> tuple:
@@ -64,90 +62,31 @@ def _tier_names() -> tuple:
             ("complex", tr("großes Modell")))
 
 
-def _gruende_zeile(gruende_zaehler) -> str:
-    """„Rückfälle: 2× Ollama · 1× Sinnumkehr" ("" = nichts zu melden).
+def _processing_summary(stats) -> str:
+    """Zeile unter dem Diagramm: Erkennung, KI, Wege und Rueckfallquote.
 
-    Die Fallback-Quote sagt WIE OFT, nie WARUM (H-2). Kurzform statt vollem Satz:
-    In einer Aufzaehlung zaehlt die Unterscheidbarkeit, den ganzen Grund zeigt der
-    Detail-Dialog des Eintrags."""
-    from collections import Counter
-
-    from ...gruende import kurzform
-
-    kurz: Counter = Counter()
-    for grund, anzahl in (gruende_zaehler or {}).items():
-        kurz[kurzform(grund)] += anzahl
-    if not kurz:
-        return ""
-    # `kurzform` liefert das Etikett schon in der Sprache der Oberfläche.
-    teile = [f"{anzahl}× {name}" for name, anzahl in kurz.most_common(4)]
-    return "\n" + tr("Rückfälle: {liste}", liste=" · ".join(teile))
-
-
-def _processing_summary(stats, gruende_zaehler=None) -> str:
-    """Text der "Verarbeitung"-Karte: Median/p90-Latenzen, Routing-Verteilung,
-    Fallback-Quote — plus die Gruende-Zeile.
-
-    Median/p90 statt Mittelwert (F-B4): Ein Mittelwert ueberzeichnet den Normalfall
-    durch seltene Kaltstart-Ausreisser nach oben UND wird durch Diktate ohne
-    Modelllauf (`llm_ms=0`, "trivial") nach unten verzerrt — zwei Fehler, die sich
-    gegenseitig verwischen. Die KI-Zeile filtert deshalb eigenstaendig auf
-    `llm_ms > 0`, nicht auf `stt_ms > 0` wie die Erkennung.
-
-    `gruende_zaehler`: {Grund: Anzahl} aus `HistoryStore.reasons(since)` — None
-    laesst die Gruende-Zeile weg (Aufrufer ohne Verlauf, z. B. Tests)."""
+    Median statt Mittelwert (F-B4): Der ueberzeichnet den Normalfall durch seltene
+    Kaltstarts nach oben UND wird durch Diktate ohne Modelllauf (`llm_ms=0`) nach unten
+    verzerrt — zwei Fehler, die sich gegenseitig verwischen."""
     if not stats.stt_median_ms and not (stats.tier_shares or {}):
         return tr("Noch keine Daten — Latenzen werden ab dem nächsten Diktat erfasst.")
-    lines = []
-    if stats.stt_median_ms or stats.llm_median_ms:
-        median_s = (stats.stt_median_ms + stats.llm_median_ms) / 1000
-        p90_s = (stats.stt_p90_ms + stats.llm_p90_ms) / 1000
-        lines.append(tr(
-            "Verarbeitung: die Hälfte deiner Diktate war nach {median} s da, "
-            "neun von zehn nach {p90} s", median=dezimal(median_s), p90=dezimal(p90_s)))
-        detail = tr("davon {s} s Erkennung (Median)",
-                    s=dezimal(stats.stt_median_ms / 1000))
-        if stats.llm_median_ms:
-            detail += " · " + tr("{s} s KI-Bereinigung (Median)",
-                                 s=dezimal(stats.llm_median_ms / 1000))
-        lines.append(detail)
+    teile = []
+    if stats.stt_median_ms:
+        teile.append(tr("{s} s Erkennung (Median)", s=dezimal(stats.stt_median_ms / 1000)))
+    if stats.llm_median_ms:
+        teile.append(tr("{s} s KI-Bereinigung (Median)", s=dezimal(stats.llm_median_ms / 1000)))
     shares = stats.tier_shares or {}
     if shares:
-        parts = [f"{round(shares[key] * 100)} % {label}"
-                 for key, label in _tier_names() if key in shares]
-        lines.append(tr("Routing: {teile}", teile=" · ".join(parts)))
-    lines.append(tr("Fallback-Quote: {n} % (Diktate, die auf das Roh-Transkript "
-                    "zurückfielen)", n=round(stats.fallback_rate * 100)))
-    return "\n".join(lines) + _gruende_zeile(gruende_zaehler)
+        teile.append(", ".join(f"{round(shares[key] * 100)} % {label}"
+                               for key, label in _tier_names() if key in shares))
+    teile.append(tr("{n} % als Rohtext", n=round(stats.fallback_rate * 100)))
+    return " · ".join(teile)
 
 
-# Vorschlaege: wie viele gleichzeitig gezeigt werden und wie viele dafuer geprueft
-# werden (Puffer fuer uebernommene/ignorierte, damit Nachruecker sichtbar werden).
-_ADVICE_SHOWN = 3
-
-
-_ADVICE_SCAN = 12
-
-
-def _latency_trend_line(store) -> str:
-    """Kurzer Verlauf der KI-Latenz — macht Modell-Kaltstarts sichtbar (ein einzelner
-    Ausreisser nach oben ist fast immer ein Kaltstart, kein langsameres Modell)."""
-    try:
-        days = store.latency_by_day(days=14)
-    except Exception:
-        return ""
-    if len(days) < 2:
-        return ""
-    values = [ms for _day, ms in days]
-    best, worst = min(values), max(values)
-    if worst <= 0:
-        return ""
-    line = "\n" + tr("KI-Latenz der letzten {n} Tage: {s} s zuletzt",
-                     n=len(values), s=dezimal(values[-1] / 1000))
-    if worst >= best * 2 and worst - best > 2000:
-        line += " · " + tr("Spanne {von}–{bis} s (Ausreisser = Modell-Kaltstart)",
-                           von=dezimal(best / 1000), bis=dezimal(worst / 1000))
-    return line
+def _kurz(text: str) -> QLabel:
+    lab = QLabel(text)
+    lab.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
+    return lab
 
 
 # Anzeigetexte fuer history.Stats.productive_daypart ("Deine Muster"-Karte).
@@ -174,7 +113,62 @@ INSIGHT_RANGES = (("day", N_("Heute")), ("week", N_("7 Tage")),
 _RANGE_DAYS = {"day": 1, "week": 7, "month": 30, "all": None}
 
 
-class InsightsPage(QWidget):
+# So viele Tage zeigt das Diagramm je Zeitraum. „Heute" allein waere ein einzelner
+# Punkt — der sagt nichts darueber, ob es gleichmaessig laeuft.
+_DIAGRAMM_TAGE = {"day": 14, "week": 14, "month": 30, "all": 90}
+
+
+def _abschnitt(titel: str, satz: str = "") -> tuple[QFrame, QVBoxLayout]:
+    """Ein Abschnitt der Seite: Haarlinie, Ueberschrift, Inhalt — keine Karte in einer Karte."""
+    rahmen = QFrame()
+    rahmen.setObjectName("abschnitt")
+    rahmen.setStyleSheet(
+        f"QFrame#abschnitt {{ border: none; border-top: 1px solid {BORDER_HAIRLINE}; }}")
+    box = QVBoxLayout(rahmen)
+    box.setContentsMargins(0, 14, 0, 8)
+    box.setSpacing(6)
+    kopf = QLabel(titel)
+    kopf.setStyleSheet(
+        f"color: {TEXT}; font-size: {FS_UNTERTITEL}pt; font-weight: 600; border: none;")
+    box.addWidget(kopf)
+    if satz:
+        box.addWidget(_nebentext(satz))
+    return rahmen, box
+
+
+def _nebentext(text: str = "") -> QLabel:
+    lab = QLabel(text)
+    lab.setWordWrap(True)
+    lab.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt; border: none;")
+    return lab
+
+
+def _balkenzeile(name: str, anteil: float, wert: str) -> QWidget:
+    zeile = QWidget()
+    h = QHBoxLayout(zeile)
+    h.setContentsMargins(0, 2, 0, 2)
+    h.setSpacing(12)
+    links = _ElidedLabel()
+    links.setFixedWidth(180)
+    links.setStyleSheet(f"color: {TEXT_2}; font-size: {FS_TEXT}pt; border: none;")
+    links.setFullText(name)
+    links.setToolTip(name)
+    balken = UsageBar()
+    balken.set_share(anteil)
+    rechts = QLabel(wert)
+    rechts.setMinimumWidth(56)
+    rechts.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+    rechts.setStyleSheet(f"color: {TEXT}; font-size: {FS_KLEIN}pt; font-family: '{FONT_MONO}';"
+                         f" border: none;")
+    h.addWidget(links)
+    h.addWidget(balken, 1)
+    h.addWidget(rechts)
+    return zeile
+
+
+class InsightsPage(VorschlaegeMixin, QWidget):
+    ZWEI_SPALTEN_AB = 720
+
     def __init__(self, store: HistoryStore, on_add_rule=None, settings=None,
                  on_ignored=None, kontext_fn=None):
         """on_add_rule: Callable(falsch, richtig) — uebernimmt einen erkannten
@@ -190,388 +184,180 @@ class InsightsPage(QWidget):
         self._settings = settings
         self._on_ignored = on_ignored
         self._kontext_fn = kontext_fn
-        self._init_page(store)
-
-    def _init_page(self, store: HistoryStore):
         super().__init__()
         self.store = store
+        self._stats = None
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(*PAGE_MARGINS)
-        outer.setSpacing(PAGE_SPACING)   # Karten-Grid-Gap, siehe theme.py
-        # Kopfzeile: Titel links, Zeitraum rechts. Der Zeitraum ist der Grund, warum
-        # die Seite ueberhaupt lebendig wirkt — ohne ihn rechnet jede Zahl ueber die
-        # gesamte Historie, und nach ein paar hundert Diktaten bewegt sich nichts mehr.
+        outer.setSpacing(12)
+        self._range = self._stored_range()
+        self._baue_kopf(outer)
+        # Die Seite scrollt: Im kleinen Fenster soll nichts gestaucht werden.
+        self._scroll = QScrollArea()
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setFrameShape(QFrame.NoFrame)
+        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self._scroll.setStyleSheet(
+            "QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }")
+        innen = QWidget()
+        self._box = QVBoxLayout(innen)
+        self._box.setContentsMargins(0, 0, 10, 0)
+        self._box.setSpacing(6)
+        self._scroll.setWidget(innen)
+        outer.addWidget(self._scroll, 1)
+        self._baue_zahlen(self._box)
+        self._advice_frame, self._advice_box = _abschnitt(tr("Vorschläge"))
+        self._advice_rows: list[QWidget] = []
+        self._advice_allowed = True
+        self._box.addWidget(self._advice_frame)
+        self._baue_wartezeit(self._box)
+        self._baue_spalten(self._box)
+        self._box.addStretch(1)
+
+    def _baue_kopf(self, outer) -> None:
         head = QHBoxLayout()
-        title = QLabel(tr("Insights"))
+        title = QLabel(tr("Statistik"))
         title.setStyleSheet(page_title_qss())
         head.addWidget(title)
         head.addStretch(1)
+        gruppe = QFrame()
+        gruppe.setObjectName("zeitraum")
+        gruppe.setAccessibleName(tr("Zeitraum"))
+        gruppe.setStyleSheet(f"QFrame#zeitraum {{ border: 1px solid {BORDER_HAIRLINE};"
+                             f"  border-radius: {RADIUS_MITTEL}px; }}")
+        knoepfe = QHBoxLayout(gruppe)
+        knoepfe.setContentsMargins(1, 1, 1, 1)
+        knoepfe.setSpacing(0)
         self._range_buttons: dict[str, QPushButton] = {}
         for key, label in INSIGHT_RANGES:
             btn = QPushButton(tr(label))
             btn.setCheckable(True)
             btn.setCursor(Qt.PointingHandCursor)
+            btn.setFixedHeight(28)
             btn.setProperty("range_key", key)   # KEIN Lambda mit self — Referenzzyklus
             btn.clicked.connect(self._on_range_clicked)
             self._range_buttons[key] = btn
-            head.addWidget(btn)
+            knoepfe.addWidget(btn)
+        head.addWidget(gruppe)
         outer.addLayout(head)
-        self._range = self._stored_range()
         self._apply_range_styles()
 
-        # Reihe 1 — drei KPI-Karten (Titel im Header, grosse Kennzahl darunter).
-        row1 = QHBoxLayout()
-        row1.setSpacing(12)
-        outer.addLayout(row1)
+    def _baue_zahlen(self, box) -> None:
+        halter = QWidget()
+        reihe = Umbruch(halter, 36, 12)
+        self._zahlen: dict[str, tuple[QLabel, QLabel]] = {}
+        for schluessel in ("diktate", "woerter", "gespart", "wartezeit", "tempo", "korrekturen"):
+            feld = QWidget()
+            f = QVBoxLayout(feld)
+            f.setContentsMargins(0, 0, 0, 0)
+            f.setSpacing(0)
+            wert, name = QLabel(""), QLabel("")
+            wert.setStyleSheet(f"color: {TEXT}; font-size: {FS_ZAHL}pt; font-family: '{FONT_MONO}';")
+            name.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
+            f.addWidget(wert)
+            f.addWidget(name)
+            reihe.addWidget(feld)
+            self._zahlen[schluessel] = (wert, name)
+        self._words_value = self._zahlen["woerter"][0]
+        box.addWidget(halter)
+        self._local_label = _nebentext()
+        box.addWidget(self._local_label)
+        # Die Annahme hinter „gespart" steht daneben und laesst sich aendern — sonst
+        # waere die Zahl eine Behauptung.
+        zeile = QHBoxLayout()
+        zeile.setSpacing(8)
+        zeile.addWidget(_kurz(tr("„Gespart“ nimmt an, du tippst")))
+        self._tippen = QSpinBox()
+        self._tippen.setRange(10, 150)
+        self._tippen.setSingleStep(5)
+        self._tippen.setAccessibleName(tr("Tipptempo in Wörtern pro Minute"))
+        self._tippen.setValue(self._tipptempo())
+        self._tippen.valueChanged.connect(self._tipptempo_geaendert)
+        zeile.addWidget(self._tippen)
+        zeile.addWidget(_kurz(tr("Wörter pro Minute.")))
+        zeile.addStretch(1)
+        box.addLayout(zeile)
+        box.addSpacing(6)
 
-        self._wpm_frame, wpm_box = _card(tr("Tempo"))
-        gauge_row = QHBoxLayout()
-        self._gauge = WpmGauge()
-        gauge_row.addStretch(1)
-        gauge_row.addWidget(self._gauge)
-        gauge_row.addStretch(1)  # Gauge mittig in der Karte (Design)
-        wpm_box.addLayout(gauge_row)
-        # Echte Sprechzeit aus `audio_seconds` der Historie — NICHT aus Woertern
-        # geteilt durch WPM gerechnet. Das waere ein Zirkelschluss (WPM stammt aus
-        # denselben zwei Zahlen) und haette Pausen, Verwerfungen und abgebrochene
-        # Aufnahmen unterschlagen.
-        self._time_label = QLabel("")
-        self._time_label.setWordWrap(True)
-        self._time_label.setAlignment(Qt.AlignCenter)
-        self._time_label.setStyleSheet(
-            f"color: {MUTED}; font-size: {FS_KLEIN}pt; border: none;")
-        wpm_box.addWidget(self._time_label)
-        wpm_box.addStretch(1)
+    def _baue_wartezeit(self, box) -> None:
+        self._processing_frame, b = _abschnitt(tr("Wartezeit je Tag"), tr(
+            "Vom Loslassen der Taste bis zum Text. Der Punkt ist der Median, der Strich "
+            "reicht bis zu dem Wert, unter dem neun von zehn Diktaten lagen. Kurze Striche "
+            "heißen: Es läuft gleichmäßig."))
+        self._diagramm = WartezeitDiagramm()
+        b.addWidget(self._diagramm)
+        self._processing_label = _nebentext()
+        b.addWidget(self._processing_label)
+        box.addWidget(self._processing_frame)
 
-        self._fix_frame, fix_box, self._fix_value = _metric(tr("Korrekturen von Fleech"))
-        self._fix_detail = QLabel("")
-        self._fix_detail.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt; border: none;")
-        fix_box.addWidget(self._fix_detail)
-        fix_box.addStretch(1)
-
-        self._words_frame, words_box, self._words_value = _metric(tr("Wörter diktiert"))
-        # Hier stand bisher der Lokal-Anteil („Desktop · 100 % lokal"). Seit v3.6.0
-        # gibt es ueberhaupt keinen Cloud-Pfad mehr — die Zeile konnte gar nichts
-        # anderes mehr sagen und war damit tote Flaeche. Jetzt steht dort ein
-        # Groessenvergleich mit einem bekannten Buch: „74.245" sagt niemandem etwas,
-        # „etwa das 1,2-Fache von Momo" schon.
-        self._local_label = QLabel("")
-        self._local_label.setWordWrap(True)
-        self._local_label.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt; border: none;")
-        words_box.addWidget(self._local_label)
-        words_box.addStretch(1)
-
-        row1.addWidget(self._wpm_frame, 1)
-        row1.addWidget(self._fix_frame, 1)
-        row1.addWidget(self._words_frame, 1)
-
-        # Reihe 2 — App-Nutzung und Serie, gleich breit (Design). Die fruehere
-        # "Befehle"-Karte ist entfallen (Bahn F/Bahn I: 8 Befehle in 1399 Diktaten
-        # belegten ein Drittel der Reihe und ignorierten den Zeitraum) — ihr Inhalt
-        # steht jetzt als eine Zeile in "Deine Muster", siehe `_commands_line`.
-        row2 = QHBoxLayout()
-        row2.setSpacing(12)
-        outer.addLayout(row2)
-        self._usage_frame, self._usage_box = _card(tr("App-Nutzung"))
-        self._streak_frame, streak_box = _card(tr("Serie"))
+    def _baue_spalten(self, box) -> None:
+        """Paare nebeneinander, im schmalen Fenster untereinander (`_ordne`)."""
+        self._formate_frame, self._formate_box = _abschnitt(tr("Formate"))
+        self._usage_frame, self._usage_box = _abschnitt(tr("Apps"))
+        self._modell_frame, self._modell_box = _abschnitt(
+            tr("Tempo je KI-Modell"), tr("Median der KI-Zeit, ohne Diktate, bei denen sie "
+                                         "erst geladen werden musste."))
+        self._gruende_frame, self._gruende_box = _abschnitt(
+            tr("Wo es hakte"), tr("Wie oft ein Diktat nicht glatt lief, und warum. Den "
+                                  "Einzelfall zeigt der Verlauf."))
+        self._streak_frame, streak_box = _abschnitt(tr("Serie"))
         self._calendar = StreakCalendar()
         streak_box.addWidget(self._calendar)
-        self._streak_label = QLabel("")
-        self._streak_label.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt; border: none;")
+        self._streak_label = _nebentext()
         streak_box.addWidget(self._streak_label)
-        row2.addWidget(self._usage_frame, 1)
-        row2.addWidget(self._streak_frame, 1)
-
-        # Reihe 3 — Haeufigste Woerter · Deine Muster · Verarbeitung, je ein Drittel.
-        row3 = QHBoxLayout()
-        row3.setSpacing(12)
-        outer.addLayout(row3)
-
-        # Haeufigste Woerter — Rangliste wie App-Nutzung, Fuellwoerter ausgeblendet
-        # (STOPWORDS_DE); die erste Zeile ist damit implizit das "Lieblingswort".
-        # "Alle anzeigen" oeffnet die vollstaendige Liste (nicht nur die Top 5).
-        show_all_words = _link_button(tr("Alle anzeigen"))
-        show_all_words.clicked.connect(self._open_word_detail)
-        self._words_freq_frame, self._words_freq_box = _card(
-            tr("Häufigste Wörter"), header_action=show_all_words
-        )
-        row3.addWidget(self._words_freq_frame, 1)
-
-        # Deine Muster — kurze Einordnung aus Tageszeit/Wochentag der Diktate.
-        self._pattern_frame, pattern_box = _card(tr("Deine Muster"))
+        self._pattern_frame, pattern_box = _abschnitt(tr("Deine Muster"))
         self._pattern_label = QLabel("")
         self._pattern_label.setWordWrap(True)
-        self._pattern_label.setStyleSheet(f"color: {TEXT}; font-size: {FS_TEXT}pt; border: none;")
+        self._pattern_label.setStyleSheet(
+            f"color: {TEXT_2}; font-size: {FS_TEXT}pt; border: none;")
         pattern_box.addWidget(self._pattern_label)
-        pattern_box.addStretch(1)
-        row3.addWidget(self._pattern_frame, 1)
+        self._teile = [self._formate_frame, self._usage_frame, self._modell_frame,
+                       self._gruende_frame, self._streak_frame, self._pattern_frame]
+        for _f, b in ((None, self._formate_box), (None, self._usage_box),
+                      (None, self._modell_box), (None, self._gruende_box),
+                      (None, streak_box), (None, pattern_box)):
+            b.setAlignment(Qt.AlignTop)
+        halter = QWidget()
+        self._gitter = QGridLayout(halter)
+        self._gitter.setContentsMargins(0, 0, 0, 0)
+        self._gitter.setHorizontalSpacing(36)
+        self._gitter.setVerticalSpacing(6)
+        box.addWidget(halter)
+        self._spalten = 0
+        self._zeilen: dict[str, list] = {k: [] for k in ("formate", "apps", "modelle", "gruende")}
+        self._ordne(2)
 
-        # Verarbeitung — lokale Latenz-Telemetrie + Routing-/Fallback-Bild.
-        # Vorschlags-Karte: aus Zahlen wird eine Handlung. Wird nur eingeblendet,
-        # wenn es tatsaechlich etwas vorzuschlagen gibt (sonst leerer Platz).
-        self._advice_frame, self._advice_box = _card(tr("Vorschläge"))
-        self._advice_rows: list[QWidget] = []
-        outer.addWidget(self._advice_frame)
-
-        self._processing_frame, processing_box = _card(tr("Verarbeitung"))
-        self._processing_label = QLabel("")
-        self._processing_label.setWordWrap(True)
-        self._processing_label.setStyleSheet(f"color: {TEXT}; font-size: {FS_TEXT}pt; border: none;")
-        processing_box.addWidget(self._processing_label)
-        processing_box.addStretch(1)
-        row3.addWidget(self._processing_frame, 1)
-
-        outer.addStretch(1)
-        self._usage_rows: list[QWidget] = []
-        self._words_freq_rows: list[QWidget] = []
-        self._advice_allowed = True
-
-    # -- Vorschlaege ------------------------------------------------------------------
-
-    def _advice_text(self, text: str) -> QWidget:
-        label = QLabel(text)
-        label.setWordWrap(True)
-        label.setStyleSheet(f"color: {TEXT}; font-size: {FS_TEXT}pt; border: none;")
-        self._advice_box.addWidget(label)
-        return label
-
-    def _correction_row(self, wrong: str, right: str, count: int) -> QWidget:
-        row = QWidget()
-        h = QHBoxLayout(row)
-        h.setContentsMargins(0, 2, 0, 2)
-        h.setSpacing(10)
-        # F-1: sagen, was der Klick TUT (nicht nur, was bisher passiert ist) —
-        # "Als Regel übernehmen" wirkt global, wortgrenzenbasiert, in jedem
-        # künftigen Diktat, nicht nur an dieser einen Stelle.
-        label = QLabel(tr(
-            "„{falsch}“ wurde {n}× zu „{richtig}“ korrigiert — die Regel ersetzt "
-            "„{falsch}“ künftig überall durch „{richtig}“.",
-            falsch=wrong, richtig=right, n=count))
-        label.setStyleSheet(f"color: {TEXT}; font-size: {FS_TEXT}pt; border: none;")
-        button = style_button(QPushButton(tr("Als Regel übernehmen")))
-        # Daten am Button statt in einem Lambda: ein Lambda, das `self` faengt und in
-        # einem Kind-Widget haengt, erzeugt einen Referenzzyklus (real: sporadische
-        # Access Violations). Eine gebundene Methode + sender()-Property ist sicher.
-        button.setProperty("rule_wrong", wrong)
-        button.setProperty("rule_right", right)
-        button.clicked.connect(self._on_take_rule)
-        ignore = style_button(QPushButton(tr("Ignorieren")))
-        ignore.setToolTip(tr(
-            "Schlägt dieses Paar nicht mehr vor. Die Liste der ignorierten Paare "
-            "steht unter Einstellungen → Wörterbuch → Mehr Optionen — dort löschen holt den "
-            "Vorschlag zurück."
-        ))
-        ignore.setProperty("rule_wrong", wrong)
-        ignore.setProperty("rule_right", right)
-        ignore.clicked.connect(self._on_ignore_rule)
-        h.addWidget(label, 1)
-        h.addWidget(button)
-        h.addWidget(ignore)
-        self._advice_box.addWidget(row)
-        return row
-
-    def _varianten_row(self, frage) -> QWidget:
-        """Zwei Schreibweisen desselben Begriffs — als FRAGE, nie als Behauptung.
-
-        V-14/Befund H-B3: Der haeufigere Begriff ist hier ausdruecklich nicht der
-        richtige („Cloud-Code" 18× gegen „Claude Code" 10×), und ein Cluster kann
-        auch zwei echte Woerter zusammenziehen („Matrize"/„Matrix"). Deshalb zwei
-        gleichwertige Knoepfe und ein „Ignorieren" — keine Vorauswahl.
-        """
-        row = QWidget()
-        h = QHBoxLayout(row)
-        h.setContentsMargins(0, 2, 0, 2)
-        h.setSpacing(10)
-        label = QLabel(tr(
-            "„{a}“ {n_a}× · „{b}“ {n_b}× — welche Schreibweise stimmt?",
-            a=frage.haeufig, n_a=frage.haeufig_anzahl,
-            b=frage.selten, n_b=frage.selten_anzahl))
-        label.setWordWrap(True)
-        label.setStyleSheet(f"color: {TEXT}; font-size: {FS_TEXT}pt; border: none;")
-        h.addWidget(label, 1)
-        # Jede Seite ein Knopf „diese ist richtig": die ANDERE wird zur Regel
-        # „falsch => richtig" und wirkt damit in beide Richtungen (Priming vor der
-        # Erkennung, Ersetzung danach).
-        for richtig, falsch in ((frage.haeufig, frage.selten),
-                                (frage.selten, frage.haeufig)):
-            btn = style_button(QPushButton(tr("„{richtig}“ ist richtig", richtig=richtig)))
-            btn.setToolTip(tr(
-                "Ersetzt künftig jedes „{falsch}“ durch „{richtig}“ — überall, "
-                "in jedem Diktat — und vergisst „{falsch}“ im Gedächtnis.",
-                falsch=falsch, richtig=richtig))
-            btn.setProperty("rule_wrong", falsch)
-            btn.setProperty("rule_right", richtig)
-            btn.clicked.connect(self._on_take_rule)
-            h.addWidget(btn)
-        ignore = style_button(QPushButton(tr("Ignorieren")))
-        ignore.setToolTip(tr(
-            "Fragt nie wieder nach diesem Paar — z. B. weil es zwei verschiedene "
-            "Wörter sind. Zurücknehmen: Einstellungen → Wörterbuch → Mehr Optionen → Ignoriert."
-        ))
-        ignore.setProperty("rule_wrong", frage.haeufig)
-        ignore.setProperty("rule_right", frage.selten)
-        ignore.clicked.connect(self._on_ignore_rule)
-        h.addWidget(ignore)
-        self._advice_box.addWidget(row)
-        return row
-
-    @staticmethod
-    def _advice_key(wrong: str, right: str) -> str:
-        return f"{wrong} => {right}".lower()
-
-    def _on_take_rule(self) -> None:
-        button = self.sender()
-        if button is None or self._on_add_rule is None:
+    def _ordne(self, spalten: int) -> None:
+        if spalten == self._spalten:
             return
-        wrong = button.property("rule_wrong")
-        right = button.property("rule_right")
-        if not wrong or not right:
-            return
-        self._on_add_rule(str(wrong), str(right))
-        # Kein zusaetzlicher Merkposten noetig: `_refresh_advice` blendet Paare aus,
-        # fuer die bereits eine Woerterbuch-Regel existiert. Loescht man die Regel
-        # spaeter wieder, taucht der Vorschlag zu Recht erneut auf.
-        self._refresh_advice()
+        self._spalten = spalten
+        for teil in self._teile:
+            self._gitter.removeWidget(teil)
+        for i, teil in enumerate(self._teile):
+            self._gitter.addWidget(teil, i // spalten, i % spalten)
+        for s in range(2):
+            self._gitter.setColumnStretch(s, 1 if s < spalten else 0)
 
-    def _on_ignore_rule(self) -> None:
-        """„Ignorieren": Paar dauerhaft in die sichtbare Ignorier-Liste.
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._ordne(2 if self.width() >= self.ZWEI_SPALTEN_AB else 1)
 
-        Dieselbe Liste, die auch abgelehnte Woerterbuch-Rueckfragen traegt — sie
-        steht als Editor unter Einstellungen → Textersetzung. Dauerhaft ist hier
-        vertretbar, WEIL sie sichtbar ist: Ein Fehlklick laesst sich dort per
-        Zeile-loeschen zuruecknehmen."""
-        button = self.sender()
-        settings = self._settings
-        if button is None or settings is None:
-            return
-        wrong = button.property("rule_wrong")
-        right = button.property("rule_right")
-        if not wrong or not right:
-            return
-        key = self._advice_key(str(wrong), str(right))
-        ignores = settings.output.dictionary_ignores
-        if not any(str(i).strip().lower() == key for i in ignores):
-            ignores.append(key)
-            settings.save()
-        if self._on_ignored is not None:
-            self._on_ignored()
-        self._refresh_advice()
+    # -- Annahme „Tipptempo" ----------------------------------------------------------
 
-    def _advice_suppressed(self, wrong: str, right: str) -> bool:
-        """Vorschlag ausblenden — weil die Regel schon existiert oder das Paar auf
-        der Ignorier-Liste steht."""
-        settings = self._settings
-        if settings is None:
-            return False
-        line = f"{wrong} => {right}".strip().lower()
-        for existing in settings.output.dictionary or []:
-            if str(existing).strip().lower() == line:
-                return True
-        key = self._advice_key(wrong, right)
-        return any(str(i).strip().lower() == key
-                   for i in settings.output.dictionary_ignores or [])
+    def _tipptempo(self) -> int:
+        return int(getattr(getattr(self._settings, "interface", None), "tipptempo", 40) or 40)
 
-    def _variante_unterdrueckt(self, a: str, b: str) -> bool:
-        """Frage ausblenden — in BEIDE Richtungen.
-
-        Anders als bei einer Korrektur steht bei einer Variantenfrage nicht fest,
-        welche Seite die falsche ist. Wer „Claude Code ist richtig" geklickt hat,
-        hat die Regel `Cloud-Code => Claude Code` angelegt; die Frage darf danach
-        genauso wenig wiederkommen wie nach einem „Ignorieren" der Gegenrichtung.
-        """
-        settings = self._settings
-        if settings is None:
-            return False
-        paare = {self._advice_key(a, b), self._advice_key(b, a)}
-        zeilen = list(settings.output.dictionary or []) \
-            + list(settings.output.dictionary_ignores or [])
-        return any(str(zeile).strip().lower() in paare for zeile in zeilen)
-
-    def _varianten_fragen(self) -> list:
-        """Die Schreibvarianten-Fragen holen — Fehler kosten hier einen Vorschlag,
-        nicht ein Diktat, deshalb still auf „nichts zu fragen"."""
-        from ...varianten import vorschlaege
-
-        gedaechtnis = None
-        if callable(self._kontext_fn):
-            try:
-                gedaechtnis = self._kontext_fn()
-            except Exception:
-                log.debug("Gedaechtnis fuer Varianten nicht lesbar.", exc_info=True)
-        try:
-            return vorschlaege(self.store, gedaechtnis, limit=_ADVICE_SHOWN)
-        except Exception:
-            log.debug("Schreibvarianten-Auswertung fehlgeschlagen.", exc_info=True)
-            return []
-
-    def _update_advice_visibility(self) -> None:
-        self._advice_frame.setVisible(self._advice_allowed and bool(self._advice_rows))
-
-    def _refresh_advice(self) -> None:
-        """Beobachtungen, aus denen eine Handlung folgt. Nichts zu sagen → Karte weg."""
-        for row in self._advice_rows:
-            self._advice_box.removeWidget(row)
-            row.hide()
-            row.deleteLater()
-        self._advice_rows = []
-
-        shown = 0
-        # Schreibvarianten ZUERST (V-14): Sie sind die Frage, die das Woerterbuch
-        # wirklich fuellt. Der Roh-gegen-Bereinigt-Diff darunter findet Grammatik;
-        # Eigennamen zeigen sich erst im Vergleich MEHRERER Diktate — „Cloud-Code"
-        # 18× gegen „Claude Code" 10× ist nach 1399 Diktaten der wichtigste
-        # Fachbegriff des Nutzers, und er steht in keinem einzigen Diff.
-        if self._on_add_rule is not None:
-            for frage in self._varianten_fragen():
-                if shown >= _ADVICE_SHOWN - 1:
-                    break
-                if self._variante_unterdrueckt(frage.haeufig, frage.selten):
-                    continue
-                shown += 1
-                self._advice_rows.append(self._varianten_row(frage))
-
-        try:
-            # Mehr holen als angezeigt wird: Sonst bliebe die Karte leer, sobald die
-            # drei staerksten Paare uebernommen oder weggeklickt sind — obwohl es
-            # dahinter weitere echte Funde gibt.
-            corrections = self.store.top_corrections(limit=_ADVICE_SCAN)
-        except Exception:
-            corrections = []
-        for wrong, right, count in corrections:
-            if shown >= _ADVICE_SHOWN:
-                break
-            if self._advice_suppressed(wrong, right):
-                continue
-            shown += 1
-            if self._on_add_rule is None:
-                self._advice_rows.append(self._advice_text(tr(
-                    "„{falsch}“ wurde {n}× zu „{richtig}“ korrigiert.",
-                    falsch=wrong, richtig=right, n=count)))
-            else:
-                self._advice_rows.append(self._correction_row(wrong, right, count))
-
-        try:
-            recent, previous, seen = self.store.fallback_trend()
-        except Exception:
-            recent, previous, seen = 0.0, 0.0, 0
-        # Nur melden, wenn es genug Diktate gab UND der Anstieg deutlich ist —
-        # sonst ist jede Schwankung ein Fehlalarm.
-        if seen >= 5 and recent >= 0.25 and recent > previous * 1.5:
-            self._advice_rows.append(self._advice_text(tr(
-                "Die Fallback-Quote liegt zuletzt bei {jetzt} % (davor {davor} %) — "
-                "läuft Ollama noch, und stimmt das Modell in der Konfiguration?",
-                jetzt=round(recent * 100), davor=round(previous * 100))))
-        self._update_advice_visibility()
+    def _tipptempo_geaendert(self, wert: int) -> None:
+        if self._settings is not None:
+            self._settings.interface.tipptempo = int(wert)
+            self._settings.save()
+        self._zeige_zahlen()
 
     def apply_interface(self, ui) -> None:
         """Bausteine gemaess InterfaceSettings ein-/ausblenden."""
-        self._wpm_frame.setVisible(ui.insights_show_wpm)
-        self._fix_frame.setVisible(ui.insights_show_corrections)
-        self._words_frame.setVisible(ui.insights_show_words)
         self._usage_frame.setVisible(ui.insights_show_app_usage)
         self._streak_frame.setVisible(ui.insights_show_streak)
-        self._words_freq_frame.setVisible(ui.insights_show_top_words)
         self._pattern_frame.setVisible(ui.insights_show_patterns)
         self._processing_frame.setVisible(ui.insights_show_processing)
         self._advice_allowed = getattr(ui, "insights_show_advice", True)
@@ -580,20 +366,13 @@ class InsightsPage(QWidget):
     def enable_hiding(self, settings, on_changed) -> None:
         """Jede Karte per Rechtsklick ausblendbar machen (statt Checkbox-Liste)."""
         for frame, title, attr in (
-            (self._wpm_frame, tr("Wörter pro Minute"), "insights_show_wpm"),
-            (self._fix_frame, tr("Korrekturen"), "insights_show_corrections"),
-            (self._words_frame, tr("Wörter diktiert"), "insights_show_words"),
-            (self._usage_frame, tr("App-Nutzung"), "insights_show_app_usage"),
+            (self._usage_frame, tr("Apps"), "insights_show_app_usage"),
             (self._streak_frame, tr("Serie"), "insights_show_streak"),
-            (self._words_freq_frame, tr("Häufigste Wörter"), "insights_show_top_words"),
             (self._pattern_frame, tr("Deine Muster"), "insights_show_patterns"),
-            (self._processing_frame, tr("Verarbeitung"), "insights_show_processing"),
+            (self._processing_frame, tr("Wartezeit je Tag"), "insights_show_processing"),
             (self._advice_frame, tr("Vorschläge"), "insights_show_advice"),
         ):
             enable_card_hiding(frame, title, attr, settings, on_changed)
-
-    def _open_word_detail(self) -> None:
-        WordDetailDialog(self.store, self).exec()
 
     def _stored_range(self) -> str:
         gemerkt = getattr(getattr(self._settings, "interface", None),
@@ -624,9 +403,9 @@ class InsightsPage(QWidget):
             btn.setChecked(aktiv)
             btn.setStyleSheet(
                 f"QPushButton {{ background: {AKZENT_FLAECHE if aktiv else 'transparent'};"
-                f"  color: {ACCENT if aktiv else MUTED}; border: none;"
-                f"  border-radius: {RADIUS_MITTEL}px; padding: 4px 11px; font-size: {FS_KLEIN}pt;"
-                f"  font-weight: {'600' if aktiv else '500'}; }}"
+                f"  color: {ACCENT_HELL if aktiv else TEXT_2}; border: none;"
+                f"  border-radius: {RADIUS_MITTEL - 1}px; padding: 0 11px;"
+                f"  font-size: {FS_TEXT}pt; }}"
                 f"QPushButton:hover {{ color: {TEXT}; }}"
             )
 
@@ -655,58 +434,88 @@ class InsightsPage(QWidget):
         teile = " · ".join(f"{tr(name)} {count}×" for name, count in kinds)
         return "\n" + tr("Befehle: {teile}", teile=teile)
 
+    def _zeige_zahlen(self) -> None:
+        """Die Reihe oben. Eigene Methode, weil auch das Tipptempo sie aendert."""
+        seit = self._range_since()
+        stats, k = self._stats, self.store.kennzahlen(seit)
+        warten = k.wartezeit_ms > 0
+        werte = {
+            "diktate": (ganzzahl(stats.total_dictations), tr("Diktate")),
+            "woerter": (ganzzahl(stats.total_words), tr("Wörter")),
+            "gespart": (_dauer(k.gespart(self._tipptempo())), tr("gespart gegenüber Tippen")),
+            "wartezeit": (dezimal(k.wartezeit_ms / 1000, 1) + " s" if warten else "–",
+                          tr("Wartezeit im Median · 9 von 10 unter {n} s",
+                             n=dezimal(max(50, k.wartezeit_p90_ms) / 1000, 1)) if warten
+                          else tr("Wartezeit im Median")),
+            "tempo": (str(round(stats.wpm)), tr("Wörter pro Minute gesprochen")),
+            "korrekturen": (ganzzahl(stats.corrected_words), tr("Wörter korrigiert oder entfernt")),
+        }
+        for schluessel, (wert, name) in werte.items():
+            self._zahlen[schluessel][0].setText(wert)
+            self._zahlen[schluessel][1].setText(name)
+
+    def _zeige_liste(self, name: str, box, eintraege: list, leer: str) -> None:
+        """Balkenzeilen ersetzen: [(Name, Anteil 0..1, Wert)]."""
+        for zeile in self._zeilen[name]:
+            box.removeWidget(zeile)
+            zeile.hide()
+            zeile.deleteLater()
+        neu = [_balkenzeile(*e) for e in eintraege] or [_nebentext(leer)]
+        for zeile in neu:
+            box.addWidget(zeile)
+        self._zeilen[name] = neu
+
+    def _zeige_listen(self, seit: float | None) -> None:
+        nutzung = self.store.format_nutzung(seit or 0)
+        ohne = nutzung.pop("", 0)
+        if ohne:
+            nutzung["Standard"] = nutzung.get("Standard", 0) + ohne
+        rang = sorted(nutzung.items(), key=lambda e: -e[1])[:6]
+        meiste = rang[0][1] if rang else 1
+        self._zeige_liste("formate", self._formate_box, [
+            (profilname(n), z / meiste, f"{ganzzahl(z)}×") for n, z in rang], tr("Noch keine Daten."))
+        self._zeige_liste("apps", self._usage_box, [
+            (app.removesuffix(".exe"), anteil, f"{round(anteil * 100)} %")
+            for app, _w, anteil in (self._stats.app_usage or [])[:6]], tr("Noch keine Daten."))
+        modelle = self.store.je_modell(seit)[:5]
+        langsam = max((m.median_ms for m in modelle), default=1) or 1
+        self._zeige_liste("modelle", self._modell_box, [
+            (f"{m.modell} ({ganzzahl(m.diktate)})", m.median_ms / langsam,
+             dezimal(m.median_ms / 1000, 2) + " s") for m in modelle],
+            tr("Noch keine Messwerte in diesem Zeitraum."))
+        self._zeige_gruende(self.store.reasons(since=seit))
+
+    def _zeige_gruende(self, zaehler) -> None:
+        from collections import Counter
+
+        from ...gruende import kurzform
+
+        # Kurzform statt vollem Satz: In einer Aufzaehlung zaehlt die
+        # Unterscheidbarkeit; den ganzen Grund zeigt der Verlauf.
+        kurz: Counter = Counter()
+        for grund, anzahl in (zaehler or {}).items():
+            kurz[kurzform(grund)] += anzahl
+        rang = kurz.most_common(5)
+        self._zeige_liste("gruende", self._gruende_box, [
+            (n, z / rang[0][1], f"{ganzzahl(z)}×") for n, z in rang],
+            tr("In diesem Zeitraum lief alles glatt."))
+
     def refresh(self) -> None:
         seit = self._range_since()
-        stats = self.store.stats(since=seit)
-        self._gauge.set_wpm(stats.wpm)  # Kennzahl steht IM Gauge (Design)
-        self._time_label.setText(_diktierzeit_text(stats))
-        self._fix_value.setText(_ganzzahl(stats.corrected_words))
-        # NUR mode='cleanup' (F-B11) — Diktate mit umformulierenden Modi (prompt/
-        # command/email/math) zaehlen separat, nicht in den Korrektur-Schnitt hinein.
-        cleanup_dictations = stats.total_dictations - stats.non_cleanup_dictations
-        per_dictation = (stats.corrected_words / cleanup_dictations
-                         if cleanup_dictations else 0.0)
-        fix_detail = tr(
-            "Wörter korrigiert oder entfernt\naus {n} Diktaten · Ø {schnitt} je Diktat",
-            n=_ganzzahl(cleanup_dictations), schnitt=dezimal(per_dictation))
-        if stats.non_cleanup_dictations:
-            fix_detail += "\n" + tr("{n} Diktate umformuliert",
-                                    n=_ganzzahl(stats.non_cleanup_dictations))
-        self._fix_detail.setText(fix_detail)
-        self._words_value.setText(_ganzzahl(stats.total_words))
+        self._stats = stats = self.store.stats(since=seit)
+        self._zeige_zahlen()
         self._streak_label.setText(tr(
             "Aktuell {n} Tage · längste Serie {laengste} Tage",
-            n=stats.streak, laengste=stats.longest_streak))
+            n=stats.streak, laengste=stats.longest_streak)
+            + " · " + _diktierzeit_text(stats))
         self._calendar.set_data(stats.daily_counts or {})
-
-        usage_entries = [
-            (app.removesuffix(".exe"), share, f"{round(share * 100)} %")
-            for app, _words, share in (stats.app_usage or [])[:5]
-        ]
-        self._usage_rows = _rebuild_ranked_list(
-            self._usage_box, self._usage_rows, usage_entries, tr("Noch keine Daten.")
-        )
-
-        # Deterministisch aus der (ungefilterten) LEBENSZEIT-Wortzahl gewuerfelt,
-        # nicht aus der Zeitraum-Zahl (F-B2) — sonst behauptet die Karte auf
-        # "Heute" faelschlich, kaum etwas erreicht zu sein. Der feste Seed
-        # (`lifetime // 1000`) sorgt dafuer, dass der Titel nur wechselt, wenn
-        # wirklich 1000 Woerter dazugekommen sind — `refresh()` laeuft bei jedem
-        # Diktat, solange die Seite offen ist, und wuerfelte vorher jedes Mal neu
-        # (F-B3).
+        tage = _DIAGRAMM_TAGE[self._range]
+        self._diagramm.zeige(self.store.wartezeit_je_tag(_time.time() - tage * 86400), tage)
+        self._zeige_listen(seit)
+        # Der feste Seed (`lifetime // 1000`) sorgt dafuer, dass der Vergleich nur
+        # wechselt, wenn wirklich 1000 Woerter dazugekommen sind (F-B2/F-B3).
         lifetime = int(stats.lifetime_words or 0)
-        self._local_label.setText(
-            word_milestone(lifetime, rng=random.Random(lifetime // 1000))
-        )
-
-        word_entries = [
-            (word, share, f"{count}×")
-            for word, count, share in (stats.top_words or [])[:5]
-        ]
-        self._words_freq_rows = _rebuild_ranked_list(
-            self._words_freq_box, self._words_freq_rows, word_entries,
-            tr("Noch keine Daten.")
-        )
+        self._local_label.setText(word_milestone(lifetime, rng=random.Random(lifetime // 1000)))
 
         # Wochentag-/Tageszeit-Satz erst ab einem Zeitraum, der ueberhaupt eine
         # Aussage zulaesst (F-B7): "Heute" hat nur einen Wochentag — die Aussage
@@ -738,10 +547,5 @@ class InsightsPage(QWidget):
             )
         self._pattern_label.setText(pattern_text + self._commands_line())
 
-        # Gruende aus DEMSELBEN Zeitraum wie die Quote darueber — eine Zeile, die
-        # anders rechnet als die Zahl direkt ueber ihr, wuerde nur verwirren.
-        self._processing_label.setText(
-            _processing_summary(stats, self.store.reasons(since=seit))
-            + _latency_trend_line(self.store)
-        )
+        self._processing_label.setText(_processing_summary(stats))
         self._refresh_advice()

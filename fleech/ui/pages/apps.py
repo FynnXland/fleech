@@ -1,8 +1,9 @@
-"""Anwendungen: welches Profil greift in welchem Programm.
+"""Reiter „Apps" der Seite „Formate": was in welcher App gilt.
 
-Drei Spalten — Programme, Zuordnung, Detail. Die Seite fuehrt bewusst Buch
-darueber, wann ein zugewiesenes Programm zuletzt gesehen wurde: Ein Tippfehler im
-Prozessnamen faellt sonst nie auf, weil das Profil einfach stumm nie greift.
+Links die Apps, rechts die gewaehlte: ihr Format, was die Formattaste dort durchtippt, und
+Ausnahmen nach Fenstertitel. Die Seite fuehrt bewusst Buch darueber, wann ein zugewiesenes
+Programm zuletzt gesehen wurde: Ein Tippfehler im Prozessnamen faellt sonst nie auf, weil
+das Format einfach stumm nie greift.
 """
 
 from __future__ import annotations
@@ -12,22 +13,29 @@ from functools import partial
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
-    QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QVBoxLayout,
-    QWidget,
+    QComboBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton,
+    QVBoxLayout, QWidget,
 )
 
 from ...history import HistoryStore
 from ...i18n import N_, tr
 from ...profiles import anzeigename as profilname
+from ...profiles import weise_app_zu
 from ...usersettings import UserSettings
+from ..chevron import apply_chevrons
 from ..theme import (
-    ACCENT, ACCENT_DIM, AMBER, BORDER_CONTROL, BORDER_HAIRLINE, CARD, FS_KLEIN, FS_LESE,
-    FS_TEXT, FS_UNTERTITEL, MUTED, NAV_ACTIVE_BG, PAGE_MARGINS, PAGE_SPACING, RADIUS_GROSS,
-    RADIUS_KLEIN, RADIUS_MITTEL, ROW_HOVER, SIDEBAR, TEXT, TRACK, page_title_qss, style_button,
+    ACCENT, AMBER, BORDER_CONTROL, BORDER_HAIRLINE, CARD, FS_KLEIN, FS_TEXT, FS_UNTERTITEL,
+    MUTED, PAGE_MARGINS, PAGE_SPACING, RADIUS_GROSS, RADIUS_KLEIN, RADIUS_MITTEL, TEXT, TEXT_2,
+    style_button,
 )
 from ..settings.fusszeile import Fusszeile, speichere_und_melde
-from ..widgets import RueckgaengigLeiste, _card, _no_hscroll, _passt, _suchfeld
+from ..spaltenliste import ZEILE, Spalte, Spaltenkopf, richte_ein
+from ..umbruch import Umbruch
+from ..widgets import HelpBadge, RueckgaengigLeiste, _no_hscroll, _passt, _suchfeld, combo_qss
+from ..zweispalter import DetailSpalte, Zweispalter
 from ...protokolltext import inhalt
+from .anzeigetext import ganzzahl
+from .formatkopf import FormatKopf, JetztLeiste
 from .titelregeln import RegelZeile, entferne, lege_zurueck
 
 
@@ -40,24 +48,36 @@ log = logging.getLogger(__name__)
 _STALE_APP_DAYS = 30
 
 
-class AppsPage(QWidget):
-    """Zuordnung App → Profil, von der APP aus gedacht.
+def _spalten() -> list:
+    return [Spalte(tr("FORMAT"), 150, 420), Spalte(tr("WÖRTER"), 80, 340, mono=True)]
 
-    Auf der Profilseite stand dieselbe Beziehung andersherum („welche Apps gehoeren
-    zu diesem Profil?") — und damit an der falschen Stelle: Ein Profil beantwortet
-    seit den Ausgabeformaten die Frage „was wird aus dem Diktat", nicht „wo".
-    Gefragt wird im Alltag aber „was soll Fleech in DIESEM Programm tun?" — genau
-    das ist diese Seite.
 
-    Die Daten bleiben unveraendert: zugewiesen wird weiterhin in `profil["apps"]`,
-    nur die Blickrichtung dreht sich. Keine Migration.
+def _abschnitt(text: str, tip: str) -> QWidget:
+    w = QWidget()
+    lay = QHBoxLayout(w)
+    lay.setContentsMargins(0, 6, 0, 0)
+    lay.setSpacing(4)
+    lab = QLabel(text)
+    lab.setStyleSheet(f"color: {TEXT_2}; font-size: {FS_TEXT}pt; font-weight: 500;")
+    lay.addWidget(lab)
+    lay.addWidget(HelpBadge(tip))
+    lay.addStretch(1)
+    return w
+
+
+class AppsPage(Zweispalter):
+    """Zuordnung App → Format, von der APP aus gedacht.
+
+    Der Reiter „Formate" zeigt dieselbe Beziehung andersherum. Gefragt wird im Alltag
+    aber meist: „Was soll Fleech in DIESEM Programm tun?" — genau das ist diese Seite.
+    Zugewiesen wird in `profil["apps"]`, nur die Blickrichtung dreht sich.
     """
 
-    KEIN_PROFIL = N_("— kein Profil (Standard)")
+    KEIN_PROFIL = N_("Standard (nichts zugeordnet)")
 
     def __init__(self, settings: UserSettings, store: HistoryStore, on_changed=None,
                  kontext_fn=None):
-        super().__init__()
+        super().__init__(DetailSpalte())
         self.settings = settings
         self.store = store
         self._on_changed = on_changed or (lambda section: None)
@@ -68,164 +88,146 @@ class AppsPage(QWidget):
         self._segment_cache: dict = {}
         self._loading = False
 
-        from PySide6.QtWidgets import QComboBox, QLineEdit
-
-        from ..chevron import apply_chevrons
-
-        layout = QVBoxLayout(self)
-        # Dieselben Masse wie Home, Insights und Profile — siehe theme.PAGE_MARGINS.
-        # Diese Seite war herausgewachsen (Rand 28/24/28/20, Titel 17 pt), und beim
-        # Umschalten sprang dadurch sichtbar das ganze Layout.
+        layout = QVBoxLayout(self._inhalt)
         layout.setContentsMargins(*PAGE_MARGINS)
         layout.setSpacing(PAGE_SPACING)
-        titel = QLabel(tr("Apps"))
-        titel.setStyleSheet(page_title_qss())
-        layout.addWidget(titel)
-        unter = QLabel(tr("Anwendung links wählen. In der Mitte, welches Profil "
-                          "Fleech dort automatisch nimmt — rechts, zwischen welchen "
-                          "die Profiltaste dort wechselt. Ohne Zuordnung gilt das "
-                          "Standardprofil oder das, was du von Hand gewählt hast."))
-        unter.setWordWrap(True)
-        unter.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
-        layout.addWidget(unter)
+        self.kopf = FormatKopf("apps", tr(
+            "Was Fleech in welcher App tut. Links die App wählen, rechts ihr Format. "
+            "Ohne Zuordnung gilt Standard — oder das Format, das du von Hand gewählt hast."),
+            settings.profiles.enabled)
+        self.kopf.schalter.toggled.connect(self._formate_umschalten)
+        layout.addWidget(self.kopf)
         self._baue_vorschlagskarte(layout)
         self._baue_jetzt_zeile(layout)
+        self._baue_liste(layout)
+        # Scheitert das Speichern, sagt es die Seite (bis 6.6.3 nur das Log).
+        self._speicherfehler = Fusszeile(self._speichern, mit_hinweis=False)
+        layout.addWidget(self._speicherfehler)
+        self._baue_detail(self._detail.lay)
+        # Namen fuer Bildschirmleser: Die Beschriftungen stehen als eigene Labels
+        # ueber den Feldern und sind fuer Qt unverbunden.
+        for feld, name in (
+                (self._app_suche, tr("App suchen …")),
+                (self._apps, tr("Apps")),
+                (self._profil_combo, tr("Format in dieser App")),
+                (self._schnell, tr("Schnellwechsel")),
+                (self._regeln, tr("Ausnahmen nach Fenstertitel")),
+                (self._regel_titel, tr("Titel der neuen Ausnahme")),
+                (self._regel_profil, tr("Format der neuen Ausnahme"))):
+            feld.setAccessibleName(name)
 
-        body = QHBoxLayout()
-        body.setSpacing(PAGE_SPACING)   # 12 wie Home, Insights und Profile (war 14)
-        layout.addLayout(body, 1)
+    # -- Aufbau -----------------------------------------------------------------------
 
-        list_style = (
-            f"QListWidget {{ background: transparent; border: none; outline: none;"
-            f"  color: {TEXT}; font-size: {FS_LESE}pt; }}"
-            f"QListWidget::item {{ padding: 7px 10px; border-radius: {RADIUS_MITTEL}px; }}"
-            f"QListWidget::item:hover {{ background: {ROW_HOVER}; }}"
-            f"QListWidget::item:selected {{ background: {NAV_ACTIVE_BG}; color: {ACCENT}; }}"
-        )
-        links, links_box = _card(tr("Anwendungen"))
-        self._app_suche = _suchfeld(tr("Anwendung suchen …"))
+    def _formate_umschalten(self, an: bool) -> None:
+        self.settings.profiles.enabled = an
+        self._speichern()
+
+    def _baue_liste(self, layout) -> None:
+        self._app_suche = _suchfeld(tr("App suchen …"))
         self._app_suche.textChanged.connect(lambda _t: self._filter_apps())
-        links_box.addWidget(self._app_suche)
+        layout.addWidget(self._app_suche)
         self._apps = QListWidget()
-        self._apps.setStyleSheet(list_style)
-        _no_hscroll(self._apps)
+        delegate = richte_ein(self._apps, _spalten())
         self._apps.currentRowChanged.connect(lambda _r: self._refresh_detail())
-        links_box.addWidget(self._apps, 1)
-        body.addWidget(links, 5)
+        self._apps.itemClicked.connect(self._geoeffnet)
+        self._apps.itemActivated.connect(self._geoeffnet)
+        box = QVBoxLayout()
+        box.setSpacing(6)
+        box.addWidget(Spaltenkopf(tr("APP"), delegate, self._apps))
+        box.addWidget(self._apps, 1)
+        layout.addLayout(box, 1)
 
-        rechts, rechts_box = _card(tr("Zuordnung"))
+    def _geoeffnet(self, _item) -> None:
+        self._oeffne_detail()
+
+    def _hat_detail(self) -> bool:
+        return bool(self._aktuelle_app())
+
+    def _fokus_zur_liste(self) -> None:
+        self._apps.setFocus()
+
+    def _baue_detail(self, box) -> None:
+        box.setSpacing(8)
         self._app_titel = QLabel("")
+        self._app_titel.setWordWrap(True)
         self._app_titel.setStyleSheet(
             f"color: {TEXT}; font-size: {FS_UNTERTITEL}pt; font-weight: 600;")
-        rechts_box.addWidget(self._app_titel)
-
-        hinweis = QLabel(tr("Profil für diese Anwendung"))
-        hinweis.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
-        rechts_box.addWidget(hinweis)
+        box.addWidget(self._app_titel)
+        box.addWidget(_abschnitt(
+            tr("Format in dieser App"), tr("Dieses Format nimmt Fleech hier automatisch.")))
         self._profil_combo = QComboBox()
-        self._profil_combo.setStyleSheet(apply_chevrons(
-            f"QComboBox {{ background: {CARD}; color: {TEXT};"
-            f"  border: 1px solid {BORDER_CONTROL}; border-radius: {RADIUS_MITTEL}px;"
-            f"  padding: 6px 10px; }}"
-            f"QComboBox::drop-down {{ border: none; width: 22px; }}"
-            f"QComboBox::down-arrow {{ width: 11px; height: 11px;"
-            f"  margin-right: 6px; image: url(__CHEV_DOWN__); }}"
-            f"QComboBox QAbstractItemView {{ background: {SIDEBAR}; color: {TEXT};"
-            f"  border: 1px solid {TRACK}; outline: none; padding: 4px;"
-            f"  selection-background-color: {NAV_ACTIVE_BG};"
-            f"  selection-color: {ACCENT}; }}"))
+        self._profil_combo.setStyleSheet(combo_qss())
         self._profil_combo.currentIndexChanged.connect(self._on_profil_gewaehlt)
-        rechts_box.addWidget(self._profil_combo)
+        box.addWidget(self._profil_combo)
 
-        # Eigene, DRITTE Spalte: acht Profile in die Zuordnungs-Karte gequetscht
-        # zeigten drei Zeilen mit Scrollbalken — man sah nicht einmal, welche
-        # angehakt sind. Und es ist ohnehin eine andere Frage: „welches Profil gilt
-        # hier" (Mitte) gegen „zwischen welchen kann ich hier wechseln" (rechts).
-        dritte, dritte_box = _card(tr("Schnellwechsel"))
-        self._app_titel2 = QLabel("")
-        self._app_titel2.setStyleSheet(
-            f"color: {TEXT}; font-size: {FS_UNTERTITEL}pt; font-weight: 600;")
-        dritte_box.addWidget(self._app_titel2)
-        schnell_hinweis = QLabel(tr(
-            "Was die Profiltaste in dieser Anwendung durchtippt — und beim "
-            "Halten zur Auswahl stellt. Alles angehakt = keine Einschränkung."))
-        schnell_hinweis.setWordWrap(True)
-        schnell_hinweis.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
-        dritte_box.addWidget(schnell_hinweis)
+        box.addWidget(_abschnitt(tr("Schnellwechsel"), tr(
+            "Was die Formattaste in dieser App durchtippt — und beim "
+            "Halten zur Auswahl stellt. Alles angehakt = keine Einschränkung.")))
         self._schnell = QListWidget()
-        # Ankreuz-Kaestchen im Design-System (15px, Radius 4, Akzent-Fuellung mit
-        # generiertem Haken) — der Windows-Standardindikator sass hier als einziges
-        # helles Element in einer dunklen Karte.
         self._schnell.setStyleSheet(apply_chevrons(
-            list_style
-            + f"QListWidget::indicator {{ width: 15px; height: 15px;"
-              f"  border-radius: {RADIUS_KLEIN}px; border: 1.5px solid {BORDER_CONTROL};"
-              f"  background: transparent; margin-right: 4px; }}"
-              f"QListWidget::indicator:hover {{ border-color: {TEXT}; }}"
-              f"QListWidget::indicator:checked {{ background: {ACCENT};"
-              f"  border-color: {ACCENT}; image: url(__CHEV_CHECK__); }}"))
+            f"QListWidget {{ background: transparent; border: none; outline: none;"
+            f"  color: {TEXT}; font-size: {FS_TEXT}pt; }}"
+            f"QListWidget::item {{ padding: 5px 6px; border-radius: {RADIUS_KLEIN}px; }}"
+            f"QListWidget::item:hover, QListWidget::item:selected {{ background: {CARD};"
+            f"  color: {TEXT}; }}"
+            f"QListWidget::indicator {{ width: 15px; height: 15px;"
+            f"  border-radius: {RADIUS_KLEIN}px; border: 1.5px solid {BORDER_CONTROL};"
+            f"  background: transparent; margin-right: 4px; }}"
+            f"QListWidget::indicator:hover {{ border-color: {TEXT}; }}"
+            f"QListWidget::indicator:checked {{ background: {ACCENT};"
+            f"  border-color: {ACCENT}; image: url(__CHEV_CHECK__); }}"))
         _no_hscroll(self._schnell)
+        self._schnell.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self._schnell.itemChanged.connect(self._schnell_geaendert)
-        dritte_box.addWidget(self._schnell, 1)
+        box.addWidget(self._schnell)
+        self._baue_ausnahmen(box)
+        box.addStretch(1)
 
-        rechts_box.addSpacing(8)
-        regel_hinweis = QLabel(tr(
-            "Ausnahmen nach Fenstertitel — derselbe Prozess trägt oft sehr "
-            "verschiedene Kontexte (ein Editor mit Code, einer mit Notizen). "
-            "Eine Ausnahme gewinnt gegen das Profil oben. Das × entfernt sie."))
-        regel_hinweis.setWordWrap(True)
-        regel_hinweis.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
-        rechts_box.addWidget(regel_hinweis)
+    def _baue_ausnahmen(self, box) -> None:
+        box.addWidget(_abschnitt(tr("Ausnahmen nach Fenstertitel"), tr(
+            "Dieselbe App trägt oft sehr verschiedene Kontexte (ein Editor mit Code, einer "
+            "mit Notizen). Eine Ausnahme gewinnt gegen das Format oben. Das × entfernt sie.")))
         self._regeln = QListWidget()
-        # Eigene Zeilen-Widgets (RegelZeile) tragen ihre Ränder selbst: Item-Padding
-        # würde sie abschneiden und das × verdecken.
+        # Eigene Zeilen-Widgets (RegelZeile) tragen ihre Ränder selbst.
         self._regeln.setStyleSheet(
-            list_style.replace("padding: 7px 10px;", "padding: 0px;"))
+            "QListWidget { background: transparent; border: none; outline: none; }")
         _no_hscroll(self._regeln)
-        self._regeln.setMinimumHeight(60)
-        rechts_box.addWidget(self._regeln, 1)
+        self._regeln.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        box.addWidget(self._regeln)
         # Entfernen ist umkehrbar (Audit-Befund 4): dasselbe Muster wie Profile
         # und Verlauf. (Profilname, Eintrag, Stelle) der zuletzt entfernten Regel.
         self._regel_weg: tuple[str, str, int] | None = None
         self._regel_rueckgaengig = RueckgaengigLeiste(self._regel_zurueck)
-        rechts_box.addWidget(self._regel_rueckgaengig)
-
-        self._baue_titel_uebernahme(rechts_box)
-
-        neu_row = QHBoxLayout()
-        neu_row.setSpacing(6)
+        box.addWidget(self._regel_rueckgaengig)
         self._regel_titel = QLineEdit()
-        self._regel_titel.setPlaceholderText(tr("Titel …"))
+        self._regel_titel.setPlaceholderText(tr("Titel enthält …"))
         self._regel_titel.setStyleSheet(
             f"QLineEdit {{ background: {CARD}; color: {TEXT};"
             f"  border: 1px solid {BORDER_CONTROL}; border-radius: {RADIUS_MITTEL}px;"
-            f"  padding: 6px 10px; font-size: {FS_LESE}pt; }}"
+            f"  padding: 5px 10px; font-size: {FS_TEXT}pt; }}"
             f"QLineEdit:focus {{ border-color: {ACCENT}; }}")
         self._regel_titel.returnPressed.connect(self._regel_hinzufuegen)
-        neu_row.addWidget(self._regel_titel, 3)
+        box.addWidget(self._regel_titel)
+        zeile = QHBoxLayout()
+        zeile.setSpacing(6)
         self._regel_profil = QComboBox()
-        self._regel_profil.setStyleSheet(self._profil_combo.styleSheet())
-        neu_row.addWidget(self._regel_profil, 2)
-        plus = style_button(QPushButton(tr("Hinzufügen")), "ghost")
+        self._regel_profil.setStyleSheet(combo_qss())
+        for combo in (self._profil_combo, self._regel_profil):
+            combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            combo.setMinimumContentsLength(10)
+        zeile.addWidget(self._regel_profil, 1)
+        plus = style_button(QPushButton(tr("Hinzufügen")))
         plus.clicked.connect(self._regel_hinzufuegen)
-        neu_row.addWidget(plus)
-        rechts_box.addLayout(neu_row)
-        body.addWidget(rechts, 5)
-        body.addWidget(dritte, 4)
-        # Scheitert das Speichern, sagt es die Seite (bis 6.6.3 nur das Log).
-        self._speicherfehler = Fusszeile(self._speichern, mit_hinweis=False)
-        layout.addWidget(self._speicherfehler)
-        # Namen fuer Bildschirmleser: Die Beschriftungen stehen als eigene Labels
-        # ueber den Feldern und sind fuer Qt unverbunden.
-        for feld, name in (
-                (self._app_suche, tr("Anwendung suchen …")),
-                (self._apps, tr("Anwendungen")),
-                (self._profil_combo, tr("Profil für diese Anwendung")),
-                (self._schnell, tr("Schnellwechsel")),
-                (self._regeln, tr("Ausnahmen nach Fenstertitel")),
-                (self._regel_titel, tr("Titel der neuen Ausnahme")),
-                (self._regel_profil, tr("Profil der neuen Ausnahme"))):
-            feld.setAccessibleName(name)
+        zeile.addWidget(plus)
+        box.addLayout(zeile)
+        self._baue_titel_uebernahme(box)
+
+    @staticmethod
+    def _hoehe_nach_inhalt(liste) -> None:
+        """Die Listen im Detail scrollen nicht selbst — das Detail scrollt als Ganzes."""
+        hoehe = sum(liste.sizeHintForRow(i) for i in range(liste.count()))
+        liste.setFixedHeight(hoehe + 2)
+        liste.setHidden(not liste.count())
 
     # -- Zuordnungsvorschläge aus dem Verlauf (V-13/G-4 + H-7) ----------------------
 
@@ -244,7 +246,7 @@ class AppsPage(QWidget):
         self._vorschlag_karte.setObjectName("vorschlagKarte")
         self._vorschlag_karte.setStyleSheet(
             f"QFrame#vorschlagKarte {{ background: {CARD};"
-            f"  border: 1px solid {ACCENT_DIM}; border-radius: {RADIUS_GROSS}px; }}")
+            f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: {RADIUS_GROSS}px; }}")
         self._vorschlag_lay = QVBoxLayout(self._vorschlag_karte)
         self._vorschlag_lay.setContentsMargins(12, 10, 12, 10)
         self._vorschlag_lay.setSpacing(8)
@@ -280,8 +282,8 @@ class AppsPage(QWidget):
         text.setWordWrap(True)
         text.setStyleSheet(f"color: {TEXT}; font-size: {FS_TEXT}pt;")
         lay.addWidget(text)
-        knopfreihe = QHBoxLayout()
-        knopfreihe.setSpacing(6)
+        reihe = QWidget()
+        knopfreihe = Umbruch(reihe, 6, 6)
         for name, art in ((vorschlag.profil, "primary"),
                           (vorschlag.alternative, "ghost")):
             if not name:
@@ -291,9 +293,8 @@ class AppsPage(QWidget):
                 tr("{name} zuweisen", name=anzeige) if art == "primary" else anzeige), art)
             knopf.setProperty("app", vorschlag.app)
             knopf.setProperty("profil", name)
-            knopf.setToolTip(tr("Trägt {app} beim Profil „{name}“ ein — dieselbe "
-                                "Regel, die du unten von Hand anlegen würdest. "
-                                "Zugewiesen wird nur auf Klick.",
+            knopf.setToolTip(tr("{app} bekommt das Format „{name}“ — dasselbe, was du "
+                                "rechts von Hand einstellen würdest.",
                                 app=vorschlag.app, name=anzeige))
             # Werte am Knopf, gebundene Methode am Signal (CLAUDE.md,
             # Referenzzyklus): kein Lambda, das `self` in ein Kind-Widget zieht.
@@ -306,12 +307,11 @@ class AppsPage(QWidget):
         # Anzeige-ohne-Wirkung, gegen die diese ganze Karte gebaut ist.
         weg.setToolTip(tr("Diese Anwendung nicht mehr vorschlagen. Gilt dauerhaft; "
                           "zurückholen lässt es sich nur in der settings.json "
-                          "(profiles.vorschlag_ignores). Ein Profil kannst du ihr "
-                          "trotzdem jederzeit unten von Hand geben."))
+                          "(profiles.vorschlag_ignores). Ein Format kannst du ihr "
+                          "trotzdem jederzeit rechts von Hand geben."))
         weg.clicked.connect(self._vorschlag_ignoriert)
         knopfreihe.addWidget(weg)
-        knopfreihe.addStretch(1)
-        lay.addLayout(knopfreihe)
+        lay.addWidget(reihe)
         return zeile
 
     def _ignorierte_apps(self) -> list:
@@ -349,70 +349,28 @@ class AppsPage(QWidget):
     # -- „Wenn du jetzt diktierst" (Vorschlag G-2) ----------------------------------
 
     def _baue_jetzt_zeile(self, layout) -> None:
-        """Mitlaufende Zeile unter der Ueberschrift: was die Regeln JETZT ergaeben.
-
-        Reine Anzeige. Der Takt laeuft nur, solange die Seite sichtbar ist —
-        `foreground_now()` ist billig, aber ein Timer, der im Tray weiterlaeuft,
-        ist trotzdem Unfug."""
-        from PySide6.QtCore import QTimer
-
-        self._letzter_fremder: tuple = ("", "")
         # Ringpuffer der zuletzt gesehenen fremden Fenster (V-11/G-3). Er haengt
         # bewusst am selben Poll: eine zweite Abfrage waere dieselbe Arbeit noch
         # einmal, nur zu einem anderen Zeitpunkt.
         self._titel_puffer: list = []
         self._titel_angebot: str = ""
-        self._jetzt = QLabel("")
-        self._jetzt.setWordWrap(True)
-        self._jetzt.setStyleSheet(
-            f"color: {TEXT}; font-size: {FS_KLEIN}pt; background: {CARD};"
-            f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: {RADIUS_MITTEL}px;"
-            f"  padding: 7px 10px;")
-        self._jetzt.setToolTip(tr(
-            "Führt die Zuordnung vor, statt sie zu behaupten: Vordergrund-App, "
-            "das daraus aufgelöste Profil samt Regel, und was es am Diktat ändert. "
-            "Ein Tippfehler in einer Titel-Regel fällt sonst nie auf — sie greift "
-            "einfach stumm nie."))
+        self._jetzt = JetztLeiste(self.settings)
+        self._jetzt_timer = self._jetzt.takt
+        self._jetzt.gesehen.connect(self._merke_titel)
+        self._jetzt.aktualisiert.connect(self._titel_angebot_aktualisieren)
         layout.addWidget(self._jetzt)
-        # Gebundene Methode statt Lambda (CLAUDE.md, Referenzzyklus): ein Lambda mit
-        # `self` als Attribut eines Kind-Objekts baut einen Zyklus.
-        self._jetzt_timer = QTimer(self)
-        self._jetzt_timer.setInterval(1000)
-        self._jetzt_timer.timeout.connect(self._jetzt_aktualisieren)
 
-    def showEvent(self, event) -> None:
-        super().showEvent(event)
-        self._jetzt_aktualisieren()
-        self._jetzt_timer.start()
+    def _merke_titel(self, app: str, titel: str) -> None:
+        from .titelvorschlag import merke
+
+        self._titel_puffer = merke(self._titel_puffer, app, titel)
+
+    def _jetzt_aktualisieren(self) -> None:
+        self._jetzt.aktualisiere()
 
     def hideEvent(self, event) -> None:
         super().hideEvent(event)
-        self._jetzt_timer.stop()
         self._regel_rueckgaengig_verwerfen()
-
-    def _jetzt_aktualisieren(self) -> None:
-        from .jetztzeile import beschreibe_jetzt, ist_fleech_selbst
-
-        try:
-            from ..windowsfocus import foreground_now
-
-            app, titel = foreground_now()
-        except Exception:
-            log.debug("Vordergrund nicht abfragbar.", exc_info=True)
-            app, titel = "", ""
-        # Wer diese Seite ansieht, hat Fleech im Vordergrund. Interessant ist die
-        # Anwendung, aus der er gerade kam — sonst zeigte die Zeile dauerhaft sich
-        # selbst und beantwortete nie die Frage, um die es geht.
-        selbst = ist_fleech_selbst(app)
-        if app and not selbst:
-            self._letzter_fremder = (app, titel)
-            from .titelvorschlag import merke
-
-            self._titel_puffer = merke(self._titel_puffer, app, titel)
-        ziel = self._letzter_fremder if selbst else (app, titel)
-        self._jetzt.setText(
-            beschreibe_jetzt(self.settings, ziel[0], ziel[1], fleech_selbst=selbst))
-        self._titel_angebot_aktualisieren()
 
     # -- Titel uebernehmen statt abtippen (V-11/G-3) --------------------------------
 
@@ -423,8 +381,6 @@ class AppsPage(QWidget):
         der falsche sein (man hat zwischendurch geklickt). Das Feld bleibt
         editierbar, der Knopf fuellt es nur.
         """
-        zeile = QHBoxLayout()
-        zeile.setSpacing(6)
         self._titel_knopf = style_button(
             QPushButton(tr("Aktuellen Titel übernehmen")), "ghost")
         self._titel_knopf.setToolTip(tr(
@@ -432,20 +388,17 @@ class AppsPage(QWidget):
             "Anwendung unten ein — Fleech selbst zählt nicht. Der Titel bleibt "
             "danach änderbar; meist will man nur den stabilen Teil davon."))
         self._titel_knopf.clicked.connect(self._titel_uebernehmen)
-        zeile.addWidget(self._titel_knopf)
+        box.addWidget(self._titel_knopf, 0, Qt.AlignLeft)
         self._titel_hinweis = QLabel("")
         self._titel_hinweis.setWordWrap(True)
         self._titel_hinweis.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
-        zeile.addWidget(self._titel_hinweis, 1)
-        box.addLayout(zeile)
+        box.addWidget(self._titel_hinweis)
 
         # Eigene Zeile fuer die Segment-Knoepfe: Ein ganzer Fenstertitel ist als
         # Bedingung fast immer zu genau („(866) ich habe …") — der stabile Teil
         # ist das, was man tatsaechlich eintragen will.
         self._segment_leiste = QWidget()
-        self._segment_lay = QHBoxLayout(self._segment_leiste)
-        self._segment_lay.setContentsMargins(0, 0, 0, 0)
-        self._segment_lay.setSpacing(6)
+        self._segment_lay = Umbruch(self._segment_leiste, 6, 6)
         self._segmente_gezeigt: list = []
         box.addWidget(self._segment_leiste)
         self._segment_leiste.setVisible(False)
@@ -521,7 +474,6 @@ class AppsPage(QWidget):
             # haengt am Knopf, die gebundene Methode holt ihn ueber sender().
             knopf.clicked.connect(self._segment_uebernehmen)
             self._segment_lay.addWidget(knopf)
-        self._segment_lay.addStretch(1)
         self._segment_leiste.setVisible(bool(segmente))
 
     def _titel_uebernehmen(self) -> None:
@@ -562,8 +514,12 @@ class AppsPage(QWidget):
         from ..windowsfocus import list_visible_window_processes
 
         vorher = self._aktuelle_app()
+        self.kopf.schalter.blockSignals(True)
+        self.kopf.schalter.setChecked(self.settings.profiles.enabled)
+        self.kopf.schalter.blockSignals(False)
         self._loading = True
         self._apps.clear()
+        self._daten: dict = {}        # App → Zeilendaten der Spaltenansicht
         self._segment_cache = {}      # gelernte Segmente neu holen (V-11)
         gesehen: set = set()
         self._erhoben: list = []      # [(app, zusatz, text, hinweis)] — Anzeigequelle
@@ -611,7 +567,7 @@ class AppsPage(QWidget):
             gesehen.add(app.lower())
             zusaetze = ([tr("läuft")] if app.lower() in laeuft else []) + \
                        [tr("{n} Wörter diktiert", n=words)]
-            self._eintrag(app, zusaetze)
+            self._eintrag(app, zusaetze, woerter=words)
             if not self._vorgabe_app:
                 self._vorgabe_app = app
 
@@ -664,7 +620,8 @@ class AppsPage(QWidget):
                     stale[process] = days
         return stale
 
-    def _eintrag(self, app: str, zusaetze: list, hinweis: bool = False) -> None:
+    def _eintrag(self, app: str, zusaetze: list, hinweis: bool = False,
+                 woerter: int = 0) -> None:
         """Eine Zeile merken. `zusaetze` werden zusammengefasst statt zu verdraengen
         („claude.exe · läuft · 17580 Wörter diktiert") — vorher legte der erste
         Treffer den Zusatz fest und die Wortzahl fiel weg (Befund G-B8)."""
@@ -690,6 +647,16 @@ class AppsPage(QWidget):
         if ausnahmen:
             text += "   " + tr("(+{n} nach Titel)", n=ausnahmen)
         self._erhoben.append((app, zusatz, text, hinweis))
+        gilt = profilname(profil) if profil else tr("Standard")
+        if ausnahmen:
+            gilt += " " + tr("(+{n} nach Titel)", n=ausnahmen)
+        self._daten[app] = {
+            "name": app.removesuffix(".exe"),
+            "zusatz": zusatz if hinweis else tr("läuft") if tr("läuft") in zusaetze else "",
+            "werte": [gilt, ganzzahl(woerter) if woerter else "–"],
+            "farbe": AMBER if hinweis else "",
+            "gedaempft": [i for i, leer in enumerate((not profil and not ausnahmen, not woerter))
+                          if leer]}
 
     def _refresh_detail(self) -> None:
         from ...profiles import parse_app_rule
@@ -714,8 +681,7 @@ class AppsPage(QWidget):
                 name = str(p.get("name", ""))
                 self._profil_combo.addItem(profilname(name), name)
                 self._regel_profil.addItem(profilname(name), name)
-        self._app_titel.setText(app or tr("Keine Anwendung gewählt"))
-        self._app_titel2.setText(app or "—")
+        self._app_titel.setText(app or tr("Keine App gewählt"))
         self._profil_combo.setEnabled(bool(app))
         for w in (self._regel_titel, self._regel_profil):
             w.setEnabled(bool(app) and self._regel_profil.count() > 0)
@@ -723,6 +689,7 @@ class AppsPage(QWidget):
         # Das Titel-Angebot gilt je Anwendung — mit der Auswahl wechselt es mit.
         self._titel_angebot_aktualisieren()
         if not app:
+            self._hoehe_nach_inhalt(self._regeln)
             self._loading = False
             return
 
@@ -753,6 +720,7 @@ class AppsPage(QWidget):
         # Eine Ausnahme praezisiert meistens die bestehende Zuordnung; ohne
         # Zuordnung bleibt das Standardprofil vorn.
         self._regel_profil.setCurrentIndex(max(0, self._regel_profil.findData(gewaehlt)))
+        self._hoehe_nach_inhalt(self._regeln)
         self._loading = False
 
     # -- Aenderungen ----------------------------------------------------------------
@@ -772,21 +740,8 @@ class AppsPage(QWidget):
         Vorschlagskarte oben schreiben denselben Eintrag. Zwei Kopien waeren zwei
         Gelegenheiten, die Zuordnung unterschiedlich zu verstehen.
         """
-        from ...profiles import parse_app_rule
-
         self._regel_rueckgaengig_verwerfen()
-        # Erst ueberall entfernen (nur die Regel OHNE Titel), dann neu setzen: Eine
-        # App gehoert nie zu zwei Profilen, sonst entscheidet die Listenreihenfolge
-        # und niemand kann nachvollziehen, warum welches gewinnt.
-        for p in self._items():
-            p["apps"] = [e for e in p.get("apps", [])
-                         if not (parse_app_rule(e)[0].lower() == app.lower()
-                                 and not parse_app_rule(e)[1])]
-        if ziel:
-            for p in self._items():
-                if str(p.get("name", "")) == ziel:
-                    p.setdefault("apps", []).append(app)
-                    break
+        weise_app_zu(self._items(), app, ziel)
         self._speichern()
         self._on_changed("profiles")
         log.info("App %s → Profil %s", app, ziel or "(keins)")
@@ -825,6 +780,7 @@ class AppsPage(QWidget):
             item.setData(Qt.UserRole, name)
             self._schnell.addItem(item)
         self._schnell.setEnabled(bool(app) and bool(namen))
+        self._hoehe_nach_inhalt(self._schnell)
 
     def _schnell_geaendert(self, _item) -> None:
         if self._loading:
@@ -873,6 +829,7 @@ class AppsPage(QWidget):
                 continue
             item = QListWidgetItem(text)
             item.setData(Qt.UserRole, app)
+            item.setData(ZEILE, self._daten.get(app))
             if hinweis:
                 # Zugewiesen, aber nie gesehen — das ist ein Hinweis und keine
                 # gewoehnliche Zeile. Vorher stand er als schlichter Text ganz unten.

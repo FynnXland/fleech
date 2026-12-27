@@ -164,7 +164,7 @@ def _zeilen(s):
 def test_zeile_zeigt_modell_und_abspielknopf(seite):
     s, ohne, mit = seite
     z = _zeilen(s)
-    assert z[mit]._modell._full == "gemma4:e2b" and "large-v3-turbo" in z[mit].toolTip()
+    assert z[mit]._modell._full == "gemma4:e2b" and "large-v3-turbo" in z[mit]._modell.toolTip()
     assert not z[mit]._ton_btn.isHidden() and z[ohne]._ton_btn.isHidden()
     z[mit]._ton_btn.click()
     assert s.wiedergabe.nummer == mit and z[mit]._ton_btn.toolTip() == "Wiedergabe anhalten"
@@ -194,21 +194,18 @@ def test_loeschen_und_verlassen_halten_an(seite, strom):
     assert strom[-1].closed
 
 
-def test_menue_und_dialog_bieten_die_aufnahme_an(seite, monkeypatch):
-    from fleech.ui.dialogs import TranscriptDetailDialog
-
+def test_menue_und_detail_bieten_die_aufnahme_an(seite):
     s, ohne, mit = seite
     e = {x["id"]: x for x in s.store.recent()}
     texte = lambda x: [a.text() for a in s._baue_eintrag_menue(x).actions()]
     assert "Aufnahme anhören" in texte(e[mit]) and "Aufnahme anhören" not in texte(e[ohne])
-    monkeypatch.setattr(TranscriptDetailDialog, "show", lambda self: None)
-    s._open_entry(e[mit])
-    knopf = s._detail_dialog._ton_btn
-    assert knopf.text() == "Aufnahme anhören (1:06)"
+    s._waehle(mit)
+    knopf = s._detail._ton
+    assert knopf.text() == "Anhören · 1:06"
     knopf.click()
     assert s.wiedergabe.nummer == mit and knopf.text() == "Wiedergabe anhalten"
-    s._open_entry(e[ohne])
-    assert s._detail_dialog._ton_btn is None
+    s._waehle(ohne)
+    assert knopf.isHidden()
 
 
 def test_nach_dem_speichern_wird_der_verlauf_neu_gezeichnet(tmp_path):

@@ -45,6 +45,9 @@ class StateBus(QObject):
     # Wichtiger Hinweis ohne Bezug zu einem Diktat (z. B. KI auf dem Prozessor) —
     # als Blase an der Pille, unabhaengig von Benachrichtigungs-Einstellungen.
     hinweis = Signal(str)
+    # Zustand der lokalen KI fuer das Statusfeld: ("bereit"|"laedt"|"frei"|"fehlt"|
+    # "cloud"|"aus", Grund bzw. Name). Laden und Entladen laufen in Worker-Threads.
+    ki_status = Signal(str, str)
     dictionary_suggestion = Signal(str, str, str)  # (erkannt, gemeint, satz) — Rueckfrage
     command_armed = Signal(bool)     # Befehls-Aufnahme laeuft (Trigger-Button) → Pille armen
     # Update-Pruefung/-Download laufen im Worker-Thread; das Ergebnis darf die UI nur

@@ -66,10 +66,10 @@ class Vorschlag:
     def satz(self) -> str:
         if self.anteil:
             satz = tr("In {app} hast du {n} Diktate gemacht ({anteil} % aller). "
-                      "Kein Profil zugewiesen.", app=self.app, n=self.diktate,
+                      "Kein Format zugeordnet.", app=self.app, n=self.diktate,
                       anteil=f"{self.anteil * 100:.0f}")
         else:
-            satz = tr("In {app} hast du {n} Diktate gemacht. Kein Profil zugewiesen.",
+            satz = tr("In {app} hast du {n} Diktate gemacht. Kein Format zugeordnet.",
                       app=self.app, n=self.diktate)
         return f"{satz} {self.grund}".strip()
 

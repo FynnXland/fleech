@@ -12,7 +12,7 @@ from __future__ import annotations
 import datetime as _dt
 
 from ... import i18n
-from ...i18n import tr
+from ...i18n import N_, tr
 
 # Englische Monatskürzel. Deutsch bleibt beim gewohnten 03.11.2026.
 _MONATE_EN = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -46,3 +46,13 @@ def modelle(eintrag: dict) -> str:
     stt = str(eintrag.get("stt_modell") or "").rsplit("/", 1)[-1]
     return " · ".join(t for t in (tr("KI {modell}", modell=ki) if ki else "",
                                   tr("Erkennung {modell}", modell=stt) if stt else "") if t)
+
+
+# Nur umformulierende Formate tragen einen Namen; „Diktat" waere in jeder Zeile Laerm.
+_FORMATE = {"email": N_("E-Mail"), "summary": N_("Stichpunkte"), "prompt": N_("KI-Prompt"),
+            "command": N_("Befehl"), "math": N_("Formeln"), "math_mix": N_("Formeln")}
+
+
+def formatname(eintrag: dict) -> str:
+    name = _FORMATE.get(str(eintrag.get("mode") or ""), "")
+    return tr(name) if name else ""

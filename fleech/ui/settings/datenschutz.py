@@ -37,13 +37,13 @@ def tresor_zeile() -> str:
 def build(panel) -> None:
     s = panel.settings
     seite, form = panel._page()
-    form.addRow("", hint(
+    form.addRow(hint(
         tr("Was Fleech speichert, wie es geschützt ist — und wie du es löschst.")
     ))
     mehr = bereich(seite, form)
     panel._check(form, tr("Diktat-Verlauf speichern"), s.general.save_history, "general",
                  lambda v: setattr(s.general, "save_history", v),
-                 tr("Speichert Diktate lokal für Home und Insights — keine Cloud, "
+                 tr("Speichert Diktate lokal für Verlauf und Statistik — keine Cloud, "
                     "verschlüsselt auf der Platte."))
     _verschluesselung(panel, form)
     clear_btn = style_button(QPushButton(tr("Verlauf löschen …")), "danger")
@@ -105,7 +105,7 @@ def _verschluesselung(panel, form) -> None:
         s.general.verlauf_tage if s.general.verlauf_tage in dict(AUFBEWAHRUNG) else 90,
         "datenschutz", lambda v: setattr(s.general, "verlauf_tage", int(v)),
         hint_text=tr("Ältere Diktate löscht Fleech automatisch. Die Zahlen für "
-                     "Insights (Serie, Wörter) bleiben erhalten, Text, App und "
+                     "die Statistik (Serie, Wörter) bleiben erhalten, Text, App und "
                      "Fenstertitel nicht."))
     code_btn = style_button(QPushButton(tr("Wiederherstellungscode …")))
     label_w, _ = panel._row_label(
@@ -114,10 +114,8 @@ def _verschluesselung(panel, form) -> None:
                                   "verloren geht (Neuinstallation, neuer Rechner). Ohne ihn sind sie dann "
                                   "nicht mehr lesbar."))
     form.addRow(label_w, code_btn)
-    # Einzeilig: Umbrechende Labels bekommen im QFormLayout zu viel Hoehe.
     panel._code_offen = hint(tr("Noch nicht notiert. Ohne Code sind die Daten nach einer "
                                 "Neuinstallation weg."))
-    panel._code_offen.setWordWrap(False)
     panel._code_offen.setStyleSheet(f"color: {WARNUNG}; font-size: {FS_KLEIN}pt;")
     panel._code_offen.setHidden(bool(s.general.wiederherstellung_notiert))
     form.addRow("", panel._code_offen)

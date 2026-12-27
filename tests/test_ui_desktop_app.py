@@ -75,7 +75,7 @@ def _keep_warm_fake(monkeypatch, gaming: bool = False):
         settings=UserSettings(),
         _last_dictation=_t.monotonic(),
         _keep_llm_warm=lambda: calls["warm"].append(1),
-        _unload_llms_async=lambda reason: calls["unload"].append(reason),
+        _unload_llms_async=lambda reason, *_mehr: calls["unload"].append(reason),
         notifier=types.SimpleNamespace(
             context=object(),
             policy=types.SimpleNamespace(
@@ -1124,7 +1124,7 @@ def _poll_fake(ctx_wert, signal):
     fake = types.SimpleNamespace(
         settings=UserSettings(),
         _was_gaming=False, _spiel_ende=float("-inf"),
-        _unload_llms_async=entladen.append,
+        _unload_llms_async=lambda grund, *_mehr: entladen.append(grund),
         notifier=types.SimpleNamespace(
             refresh=lambda: ctx_wert,
             policy=types.SimpleNamespace(overlay_override=lambda c: None,

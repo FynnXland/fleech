@@ -17,39 +17,35 @@ from __future__ import annotations
 import logging
 import sys
 
-from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QButtonGroup, QFrame, QHBoxLayout, QLabel, QMainWindow, QPushButton,
-    QSizeGrip, QStackedWidget, QVBoxLayout, QWidget,
+    QHBoxLayout, QMainWindow, QSizeGrip, QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from .. import __version__
 from ..i18n import tr
 from ..history import HistoryStore
 from ..usersettings import UserSettings
-from .theme import (
-    ACCENT, ACCENT_DIM, BG, BORDER_CARD, BORDER_HAIRLINE, CARD, DANGER_TEXT, FS_LESE, FS_MARKE,
-    MUTED, NAV_ACTIVE_BG, ON_ACCENT, RADIUS_FENSTER, RADIUS_MITTEL, ROW_HOVER, SIDEBAR, TEXT,
-    TRACK, _STREAK_SHADES, button_qss, style_button,
+from .seitenleiste import Seitenleiste
+from .seitenleiste import logo_pixmap as _logo_pixmap  # noqa: F401
+from .theme import (  # noqa: F401
+    ACCENT, ACCENT_DIM, BG, BORDER_HAIRLINE, CARD, MUTED, SIDEBAR, TEXT, _STREAK_SHADES,
+    button_qss, style_button,
 )
 
 # -- Weiterhin von hier erreichbar (Re-Export, siehe Modul-Docstring) --------------
 from .dialogs import (  # noqa: F401
-    DictionarySuggestionDialog, PromptDialog, TranscriptDetailDialog,
-    WordDetailDialog,
+    DictionarySuggestionDialog, PromptDialog,
 )
 from .pages.apps import _STALE_APP_DAYS, AppsPage  # noqa: F401
 from .pages.home import HistoryEntryRow, HomePage  # noqa: F401
 from .pages.insights import (  # noqa: F401
-    _ADVICE_SCAN, _ADVICE_SHOWN, _DAYPART_LABELS, _RANGE_DAYS, INSIGHT_RANGES,
-    InsightsPage, _latency_trend_line, _processing_summary,
+    _DAYPART_LABELS, _RANGE_DAYS, INSIGHT_RANGES, InsightsPage, _processing_summary,
 )
+from .pages.vorschlagskarte import _ADVICE_SCAN, _ADVICE_SHOWN  # noqa: F401
 from .pages.profiles import ProfilesPage  # noqa: F401
 from .widgets import (  # noqa: F401
-    HelpBadge, StreakCalendar, UsageBar, WpmGauge, _ElidedLabel, _card, _dauer,
-    _diktierzeit_text, _link_button, _metric, _no_hscroll, _passt, _ranked_row,
-    _rebuild_ranked_list, _suchfeld, _x_icon, enable_card_hiding,
+    HelpBadge, StreakCalendar, UsageBar, _ElidedLabel, _dauer, _diktierzeit_text, _passt,
 )
 from ..protokolltext import inhalt
 
@@ -57,62 +53,15 @@ from ..protokolltext import inhalt
 log = logging.getLogger(__name__)
 
 
-def _logo_pixmap(size: int = 26, dpr: float = 1.0) -> QPixmap:
-    """Brand-Waveform (5 Balken) in Akzentfarbe — wie Tray/Overlay, eine Sprache.
-
-    Rendert in Geraetepixeln (dpr) und setzt devicePixelRatio → auch auf HiDPI scharf."""
-    px = max(1, round(size * dpr))
-    pm = QPixmap(px, px)
-    pm.fill(Qt.transparent)
-    p = QPainter(pm)
-    p.setRenderHint(QPainter.Antialiasing)
-    p.setPen(Qt.NoPen)
-    p.setBrush(QColor(ACCENT))
-    heights = (0.42, 0.68, 1.0, 0.68, 0.42)
-    bar_w = px * 0.13
-    gap = (px - 5 * bar_w) / 4
-    for i, h in enumerate(heights):
-        bh = px * h
-        x = i * (bar_w + gap)
-        p.drawRoundedRect(QRectF(x, (px - bh) / 2, bar_w, bh), bar_w / 2, bar_w / 2)
-    p.end()
-    pm.setDevicePixelRatio(dpr)
-    return pm
-
-
-def _nav_icon(kind: str, color: str) -> QIcon:
-    pm = QPixmap(20, 20)
-    pm.fill(Qt.transparent)
-    p = QPainter(pm)
-    p.setRenderHint(QPainter.Antialiasing)
-    p.setPen(QPen(QColor(color), 1.8, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
-    if kind == "home":
-        p.drawPolyline([QPointF(3, 10), QPointF(10, 3.5), QPointF(17, 10)])
-        p.drawRect(QRectF(5.5, 10, 9, 6.5))
-    elif kind == "chart":
-        p.drawLine(5, 16, 5, 10)
-        p.drawLine(10, 16, 10, 5)
-        p.drawLine(15, 16, 15, 8)
-    elif kind == "profile":
-        # Person: Kopf + Schulterbogen
-        p.drawEllipse(QRectF(7, 3.5, 6, 6))
-        p.drawArc(QRectF(4.5, 11, 11, 10), 0, 180 * 16)
-    elif kind == "apps":
-        # Vier Kacheln — die uebliche Bildsprache fuer „Anwendungen"; klar
-        # unterscheidbar von den Reglern der Einstellungen daneben.
-        for x, y in ((3.5, 3.5), (11, 3.5), (3.5, 11), (11, 11)):
-            p.drawRoundedRect(QRectF(x, y, 5.5, 5.5), 1.5, 1.5)
-    else:  # sliders
-        for y, knob_x in ((5, 13), (10, 7), (15, 11)):
-            p.drawLine(4, y, 16, y)
-            p.setBrush(QColor(color))
-            p.drawEllipse(knob_x - 2, y - 2, 4, 4)
-    p.end()
-    return QIcon(pm)
+# Darunter schrumpft die Seitenleiste auf eine Symbolspalte.
+LEISTE_BREIT_AB = 1000
+MINDESTGROESSE = (720, 520)
 
 
 class MainWindow(QMainWindow):
     PAGE_KEYS = ("home", "insights", "profiles", "apps", "settings")
+    # „Formate" ist eine Seite mit zwei Reitern; die Navigation fuehrt zum letzten.
+    _REITER = ("profiles", "apps")
 
     def __init__(self, settings: UserSettings, store: HistoryStore,
                  settings_panel: QWidget, on_close_to_tray, on_reprocess=None):
@@ -121,12 +70,11 @@ class MainWindow(QMainWindow):
         self._on_close_to_tray = on_close_to_tray
 
         self.setWindowTitle(f"Fleech {__version__}")
-        # Untergrenze, unter der Inhalte rechts abgeschnitten wuerden: Die
-        # Insights-Reihen (drei Karten) und die Profilseite (drei Spalten) brauchen
-        # diese Breite. Ohne Minimum liess sich das Fenster in einen Zustand ziehen,
-        # in dem Text einfach verschwand — statt umzubrechen oder zu scrollen.
-        self.setMinimumSize(940, 620)
+        # Jede Seite haelt bis hier hinunter ohne abgeschnittene Inhalte
+        # (tests/test_fenstergroessen.py).
+        self.setMinimumSize(*MINDESTGROESSE)
         w = settings.window
+        groesse = (max(w.width, MINDESTGROESSE[0]), max(w.height, MINDESTGROESSE[1]))
         lage = None
         if w.x is not None and w.y is not None:
             # Gegen die Bildschirme pruefen, bevor die gespeicherte Lage gilt —
@@ -138,16 +86,13 @@ class MainWindow(QMainWindow):
 
             flaechen = [(g.x(), g.y(), g.width(), g.height()) for g in
                         (s.availableGeometry() for s in QGuiApplication.screens())]
-            lage = sichtbare_lage(w.x, w.y, max(w.width, 940), max(w.height, 620),
+            lage = sichtbare_lage(w.x, w.y, *groesse,
                                   flaechen)
         if lage is not None:
-            self.setGeometry(lage[0], lage[1], max(w.width, 940), max(w.height, 620))
+            self.setGeometry(lage[0], lage[1], *groesse)
         else:
             self.resize(w.width, w.height)
 
-        # Root = Sidebar-Farbe. Der Content-Bereich (dunkler) legt sich als eigenes
-        # Panel mit abgerundeter oberer Ecke darueber → weicher Uebergang von der
-        # Sidebar ins Dunkle statt einer harten Kante.
         root = QWidget()
         root.setObjectName("root")
         root.setStyleSheet(f"QWidget#root {{ background: {SIDEBAR}; }}")
@@ -180,65 +125,14 @@ class MainWindow(QMainWindow):
         else:
             self.setCentralWidget(root)
 
-        # -- Sidebar --------------------------------------------------------------
-        sidebar = QFrame()
-        sidebar.setObjectName("sidebar")
-        sidebar.setFixedWidth(176)
-        sidebar.setStyleSheet(f"QFrame#sidebar {{ background: {SIDEBAR}; }}")
-        side = QVBoxLayout(sidebar)
-        side.setContentsMargins(10, 10, 10, 12)
-
-        brand = QHBoxLayout()
-        brand.setSpacing(9)
-        brand.setContentsMargins(6, 2, 6, 0)
-        logo = QLabel()
-        logo.setPixmap(_logo_pixmap(30, self.devicePixelRatioF()))
-        brand_name = QLabel("Fleech")
-        brand_name.setStyleSheet(f"color: {TEXT}; font-size: {FS_MARKE}pt; font-weight: 600;")
-        brand.addWidget(logo)
-        brand.addWidget(brand_name)
-        brand.addStretch(1)
-        side.addLayout(brand)
-        side.addSpacing(20)
-
-        self._nav_group = QButtonGroup(self)
-        self._nav_buttons: dict[str, QPushButton] = {}
-
-        def nav_button(key: str, label: str, icon_kind: str) -> QPushButton:
-            btn = QPushButton(f"  {label}")
-            btn.setCheckable(True)
-            btn.setIcon(_nav_icon(icon_kind, MUTED))
-            btn.setCursor(Qt.PointingHandCursor)
-            btn.setFixedHeight(34)
-            # Design-System: gedaempft → Hover hellt auch die SCHRIFT auf → aktiv Akzent.
-            btn.setStyleSheet(
-                f"QPushButton {{ color: {MUTED}; background: transparent; border: none;"
-                f"  border-radius: {RADIUS_MITTEL}px; padding: 0 10px; text-align: left;"
-                f"  font-size: {FS_LESE}pt; font-weight: 500; }}"
-                f"QPushButton:hover {{ background: {CARD}; color: {TEXT}; }}"
-                f"QPushButton:checked {{ background: {NAV_ACTIVE_BG}; color: {ACCENT}; }}"
-            )
-            btn.clicked.connect(lambda: self.show_page(key))
-            self._nav_group.addButton(btn)
-            self._nav_buttons[key] = btn
-            return btn
-
-        side.addWidget(nav_button("home", tr("Home"), "home"))
-        side.addSpacing(2)
-        side.addWidget(nav_button("insights", tr("Insights"), "chart"))
-        side.addSpacing(2)
-        side.addWidget(nav_button("profiles", tr("Profile"), "profile"))
-        side.addSpacing(2)
-        side.addWidget(nav_button("apps", tr("Apps"), "apps"))
-        side.addStretch(1)
-        # Einstellungen unten, mit Hairline-Trenner abgesetzt (Design-System).
-        divider = QFrame()
-        divider.setFixedHeight(1)
-        divider.setStyleSheet(f"background: {BORDER_HAIRLINE}; border: none;")
-        side.addWidget(divider)
-        side.addSpacing(8)
-        side.addWidget(nav_button("settings", tr("Einstellungen"), "sliders"))
-        layout.addWidget(sidebar)
+        # -- Seitenleiste ----------------------------------------------------------
+        self.leiste = Seitenleiste((
+            ("home", tr("Verlauf"), "liste"), ("formate", tr("Formate"), "kacheln"),
+            ("insights", tr("Statistik"), "statistik"),
+            ("settings", tr("Einstellungen"), "regler")), self.devicePixelRatioF())
+        self.leiste.seite_gewaehlt.connect(self.show_page)
+        self._nav_buttons = self.leiste.knoepfe
+        layout.addWidget(self.leiste)
 
         # -- Seiten ----------------------------------------------------------------
         self._stack = QStackedWidget()
@@ -257,6 +151,9 @@ class MainWindow(QMainWindow):
             on_changed=getattr(settings_panel, "_on_changed", None),
             kontext_fn=self._kontext_speicher,
         )
+        self._formate_reiter = "profiles"
+        for seite in (self.profiles, self.apps):
+            seite.kopf.reiter_gewaehlt.connect(self.show_page)
         self.settings_panel = settings_panel
         # Karten per Rechtsklick ausblendbar — ersetzt elf Checkboxen.
         _notify = getattr(settings_panel, "_on_changed", None)
@@ -267,13 +164,9 @@ class MainWindow(QMainWindow):
         self._stack.addWidget(self.profiles)
         self._stack.addWidget(self.apps)
         self._stack.addWidget(settings_panel)
-        # Content-Panel: eigener dunkler Hintergrund mit abgerundeter oberer Ecke
-        # (oben links, wo es an die Sidebar/den oberen Rand grenzt).
         content = QWidget()
         content.setObjectName("content")
-        content.setStyleSheet(
-            f"QWidget#content {{ background: {BG}; border-top-left-radius: {RADIUS_FENSTER}px; }}"
-        )
+        content.setStyleSheet(f"QWidget#content {{ background: {BG}; }}")
         content_lay = QVBoxLayout(content)
         content_lay.setContentsMargins(0, 0, 0, 0)
         content_lay.addWidget(self._stack)
@@ -338,6 +231,10 @@ class MainWindow(QMainWindow):
             reload_editor()
 
     def show_page(self, key: str) -> None:
+        if key == "formate":
+            key = self._formate_reiter
+        elif key in self._REITER:
+            self._formate_reiter = key
         index = self.PAGE_KEYS.index(key) if key in self.PAGE_KEYS else 0
         # Wer die Einstellungen verlaesst, hat fertig getippt: offene Textfelder
         # jetzt uebernehmen (der Fuss verspricht „automatisch gespeichert").
@@ -345,7 +242,8 @@ class MainWindow(QMainWindow):
         if self._stack.currentIndex() == einstellungen and index != einstellungen:
             self.settings_panel.commit()
         self._stack.setCurrentIndex(index)
-        self._nav_buttons[self.PAGE_KEYS[index]].setChecked(True)
+        seite = self.PAGE_KEYS[index]
+        self._nav_buttons["formate" if seite in self._REITER else seite].setChecked(True)
         if key == "home":
             self.home.refresh()
         elif key == "insights":
@@ -416,6 +314,7 @@ class MainWindow(QMainWindow):
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
+        self.leiste.setze_schmal(self.width() < LEISTE_BREIT_AB)
         grip = getattr(self, "_size_grip", None)
         if grip is not None:
             grip.move(self.width() - grip.width(), self.height() - grip.height())

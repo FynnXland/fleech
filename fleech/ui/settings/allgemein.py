@@ -1,10 +1,4 @@
-"""Seite „Allgemein" — was man zum Diktieren braucht: Sprache, Taste, Mikrofon.
-
-Seit 6.5.0 setzt sie sich aus Bausteinen zusammen: eigene Zeilen (Sprache,
-Autostart, Anzeigename, Einfuehrung, Karten), `aufnahme` und `advanced.updates`.
-Oben steht nur das Noetige, der Rest unter „Mehr Optionen" (`mehr.py`).
-Verlauf und Verschluesselung sind auf die Seite „Datenschutz" gezogen.
-"""
+"""Seite „Allgemein" — Start mit Windows, Sprache der Oberflaeche, Updates, Name."""
 
 from __future__ import annotations
 
@@ -14,7 +8,7 @@ from ... import i18n
 from ...i18n import tr
 from .. import autostart
 from ..theme import FEHLER, FS_KLEIN, style_button
-from . import advanced, aufnahme
+from . import advanced
 from .common import hint
 from .mehr import angleichen, bereich
 
@@ -22,21 +16,9 @@ from .mehr import angleichen, bereich
 def build(panel) -> None:
     s = panel.settings
     seite, form = panel._page()
-    form.addRow("", hint(
-        tr("Sprache, Taste und Mikrofon — mehr braucht es zum Diktieren nicht.")
-    ))
+    form.addRow(hint(tr("Start mit Windows, Sprache der Fenster und Updates.")))
     mehr = bereich(seite, form)
-    panel._combo(
-        form, tr("Diktiersprache"),
-        [("de", tr("Deutsch")), ("en", tr("Englisch")),
-         ("auto", tr("Automatisch (mehrsprachig)"))],
-        s.general.language, "general", lambda v: setattr(s.general, "language", v),
-        hint_text=tr("Die Sprache, in der du sprichst; wirkt sofort auf die Erkennung. "
-                     "„Automatisch“ erkennt sie selbst. Die Sprache der Fenster und "
-                     "Menüs steht in der Zeile darunter."),
-    )
     _oberflaeche(panel, form)
-    aufnahme.zeilen(panel, form, mehr)
     panel._autostart_cb = auto = panel._check(
         form, tr("Autostart mit Windows"), autostart.is_autostart_enabled(), "general",
         lambda v: setattr(s.general, "autostart", v),
@@ -56,8 +38,8 @@ def build(panel) -> None:
     )
     label_w, _ = panel._row_label(
         tr("Anzeigename"),
-        tr("Name in der Begrüßung auf Home — und die Unterschrift unter Diktaten "
-           "im Profil „E-Mail“. Leer heißt: die Mail endet mit der Grußformel, "
+        tr("Die Unterschrift unter Diktaten "
+           "im Format „E-Mail“. Leer heißt: die Mail endet mit der Grußformel, "
            "ohne Namen (ein geratener Name unter einer Mail wäre schlimmer)."))
     mehr.addRow(label_w, name)
     onboarding_btn = style_button(QPushButton(tr("Einführung erneut zeigen")))
@@ -66,12 +48,12 @@ def build(panel) -> None:
         tr("Einführung"), tr("Der Erststart-Rundgang: Mikrofon, Bedienung, Modi."))
     mehr.addRow(label_w, onboarding_btn)
 
-    cards_btn = style_button(QPushButton(tr("Alle Karten wieder einblenden")))
+    cards_btn = style_button(QPushButton(tr("Alles wieder einblenden")))
     cards_btn.clicked.connect(panel._restore_cards)
     label_w, _ = panel._row_label(
-        tr("Karten"),
-        tr("Karten auf Home und Insights blendest du per Rechtsklick auf die "
-           "jeweilige Karte aus. Dieser Knopf holt alle zurück."))
+        tr("Ausgeblendetes"),
+        tr("Bereiche in Verlauf und Statistik blendest du per Rechtsklick "
+           "aus. Dieser Knopf holt alle zurück."))
     mehr.addRow(label_w, cards_btn)
     panel._cards_hint = hint("")
     mehr.addRow("", panel._cards_hint)

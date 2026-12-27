@@ -314,37 +314,6 @@ def test_der_verlaufseintrag_traegt_grund_profil_titel_und_verworfenes(qapp, tmp
 # -- Anzeige ----------------------------------------------------------------------------
 
 
-def test_der_detail_dialog_zeigt_profil_fenster_grund_und_verworfenes(qapp):
-    from PySide6.QtWidgets import QLabel
-
-    from fleech.ui.dialogs import TranscriptDetailDialog
-
-    eintrag = {
-        "id": 1, "ts": time.time(), "cleaned": "Der bereinigte Text.", "app": "Code.exe",
-        "mode": "cleanup", "words": 3, "reason": gruende.OLLAMA, "profile": "Coding",
-        "title": "pipeline.py — Fleech", "dropped": "Go Go Go and or",
-    }
-    dialog = TranscriptDetailDialog(eintrag, raw="der bereinigte text")
-    zusammen = " | ".join(w.text() for w in dialog.findChildren(QLabel))
-    assert "Profil: Coding" in zusammen
-    assert "Fenster: pipeline.py — Fleech" in zusammen
-    assert f"Grund: {gruende.OLLAMA}" in zusammen
-    assert "Verworfen (Rohtext-Ende): Go Go Go and or" in zusammen
-
-
-def test_der_detail_dialog_bleibt_ohne_diese_felder_unveraendert(qapp):
-    """Ein glatt gelaufenes Diktat bekommt KEINE Zeilen voller „—"."""
-    from PySide6.QtWidgets import QLabel
-
-    from fleech.ui.dialogs import TranscriptDetailDialog
-
-    eintrag = {"id": 1, "ts": time.time(), "cleaned": "Alles gut.", "app": "",
-               "mode": "cleanup", "words": 2}
-    dialog = TranscriptDetailDialog(eintrag)
-    zusammen = " | ".join(w.text() for w in dialog.findChildren(QLabel))
-    assert "Profil:" not in zusammen and "Grund:" not in zusammen
-
-
 def test_die_verlaufszeile_markiert_eintraege_mit_grund(qapp):
     from PySide6.QtWidgets import QLabel
 
@@ -357,34 +326,6 @@ def test_die_verlaufszeile_markiert_eintraege_mit_grund(qapp):
     assert len(punkte) == 1
     assert punkte[0].toolTip() == gruende.WORTSALAT
     assert not [w for w in ohne.findChildren(QLabel) if w.text() == "●"]
-
-
-def test_die_verarbeitungs_karte_nennt_die_haeufigsten_gruende():
-    from collections import Counter
-
-    from fleech.history import Stats
-    from fleech.ui.pages.insights import _processing_summary
-
-    stats = Stats(total_dictations=10, stt_median_ms=200, llm_median_ms=3000,
-                  stt_p90_ms=400, llm_p90_ms=6000,
-                  tier_shares={"complex": 1.0}, fallback_rate=0.3)
-    text = _processing_summary(stats, Counter({
-        gruende.OLLAMA: 2,
-        gruende.mit_detail(gruende.SINN_GEDREHT, "1 Zahl fehlt"): 1,
-    }))
-    assert "Fallback-Quote: 30 %" in text
-    assert "Rückfälle:" in text
-    assert "2× Ollama" in text
-    assert "1× Sinnumkehr" in text
-    # Ohne Gruende bleibt die Karte so knapp wie bisher.
-    assert "Rückfälle:" not in _processing_summary(stats)
-
-
-@pytest.mark.parametrize("grund", ["", None])
-def test_leere_gruende_erzeugen_keine_zeile(grund):
-    from fleech.ui.pages.insights import _gruende_zeile
-
-    assert _gruende_zeile(grund) == ""
 
 
 def test_nur_in_der_ablage_loest_die_blase_aus_auch_ohne_benachrichtigungen(qapp, tmp_path):

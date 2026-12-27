@@ -76,7 +76,7 @@ def zeilen(panel, form, mehr) -> None:
     panel._add_hotkey_field(
         mehr, tr("KI-Prompting"), "prompt_toggle_hotkey", "prompt_toggle", "ctrl+alt+p",
         hint_text=tr("Nur WÄHREND einer Aufnahme: dieses Diktat wird als strukturierter "
-                     "KI-Prompt formuliert. Dauerhaft: Profil „KI-Prompt“ wählen."),
+                     "KI-Prompt formuliert. Dauerhaft: Format „KI-Prompt“ wählen."),
     )
     panel._add_hotkey_field(
         mehr, tr("Rohtext einsetzen"), "undo_hotkey", "undo", "ctrl+alt+z",
@@ -89,9 +89,9 @@ def zeilen(panel, form, mehr) -> None:
                      "erkennen — dann lösche lieber von Hand."),
     )
     panel._add_hotkey_field(
-        mehr, tr("Profil wechseln"), "profile_hotkey", "profile", "",
-        hint_text=tr("Kurz drücken = nächstes Profil. GEDRÜCKT HALTEN = Liste aller "
-                     "Profile am Mauszeiger, dort direkt anklicken. Sinnvoll auf "
+        mehr, tr("Format wechseln"), "profile_hotkey", "profile", "",
+        hint_text=tr("Kurz drücken = nächstes Format. GEDRÜCKT HALTEN = Liste aller "
+                     "Formate am Mauszeiger, dort direkt anklicken. Sinnvoll auf "
                      "einer Maus-Zusatztaste (mouse4/mouse5) — deshalb ohne "
                      "Vorbelegung. Esc im Aufnahmefeld löscht eine Bindung."),
     )

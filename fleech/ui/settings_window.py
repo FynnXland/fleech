@@ -16,7 +16,7 @@ import logging
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFormLayout, QFrame,
-    QHBoxLayout, QLabel, QLineEdit, QListWidget, QPlainTextEdit,
+    QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
     QScrollArea, QSlider, QStackedWidget, QVBoxLayout, QWidget,
 )
 
@@ -24,10 +24,11 @@ from ..i18n import N_, tr
 from ..usersettings import UserSettings
 from . import autostart
 from .theme import (
-    ACCENT, ACCENT_DIM, BORDER_CONTROL, BORDER_HAIRLINE, CARD, FS_LESE, FS_TEXT, MUTED,
-    NAV_ACTIVE_BG, RADIUS_KLEIN, RADIUS_MITTEL, ROW_HOVER, SIDEBAR, TEXT, TRACK, button_qss,
-    page_title_qss, rund,
+    ACCENT, ACCENT_DIM, AUSWAHL_BG, BORDER_CONTROL, BORDER_HAIRLINE, CARD, FS_LESE, FS_TEXT,
+    NAV_ACTIVE_BG, RADIUS_KLEIN, RADIUS_MITTEL, ROW_HOVER, SCHWEBEND, TEXT, TEXT_2, TRACK,
+    button_qss, page_title_qss, rund,
 )
+from .settings.navigation import NavigationMixin
 from .settings.wortprobe import WortprobeMixin
 from .widgets import HelpBadge, benenne_felder
 from ..protokolltext import inhalt
@@ -41,11 +42,11 @@ log = logging.getLogger(__name__)
 _PANEL_QSS = f"""
 QListWidget {{
     background: transparent; border: none; outline: none;
-    color: {MUTED}; font-size: {FS_LESE}pt; font-weight: 500;
+    color: {TEXT_2}; font-size: {FS_TEXT}pt;
 }}
-QListWidget::item {{ padding: 6px 10px; border-radius: {RADIUS_MITTEL}px; margin: 1px 6px; }}
+QListWidget::item {{ padding: 6px 10px; border-radius: {RADIUS_MITTEL}px; margin: 1px 0; }}
 QListWidget::item:hover {{ background: {CARD}; color: {TEXT}; }}
-QListWidget::item:selected {{ background: {NAV_ACTIVE_BG}; color: {ACCENT}; }}
+QListWidget::item:selected {{ background: {AUSWAHL_BG}; color: {TEXT}; }}
 QScrollArea {{ background: transparent; border: none; }}
 QScrollArea > QWidget > QWidget {{ background: transparent; }}
 QLineEdit, QComboBox, QPlainTextEdit {{
@@ -59,7 +60,7 @@ QComboBox::down-arrow {{
     width: 11px; height: 11px; margin-right: 6px; image: url(__CHEV_DOWN__);
 }}
 QComboBox QAbstractItemView {{
-    background: {SIDEBAR}; color: {TEXT}; border: 1px solid {TRACK};
+    background: {SCHWEBEND}; color: {TEXT}; border: 1px solid {TRACK};
     outline: none; padding: 4px;
     selection-background-color: {NAV_ACTIVE_BG}; selection-color: {ACCENT};
 }}
@@ -100,19 +101,16 @@ def _combo_help_text(values, help_map, current) -> str:
     return "<br>".join(lines)
 
 
-class SettingsPanel(WortprobeMixin, QWidget):
-    # Seit 6.5.0 sechs Seiten statt zehn; was selten gebraucht wird, steht je
-    # Seite unter „Mehr Optionen" (settings/mehr.py). „Oberfläche" ist schon
-    # frueher entfallen: Karten blendet man per Rechtsklick aus, zurueckholen
-    # sammelt der Knopf auf „Allgemein".
-    # Die Namen sind zugleich die Schlüssel (Tests, Medien-Skripte); angezeigt
-    # werden sie übersetzt (`tr(name)` beim Füllen der Navigation).
-    PAGES = [N_("Allgemein"), N_("KI & Text"), N_("Wörterbuch"), N_("Pille & Töne"),
-             N_("Ruhe"), N_("Datenschutz")]
+class SettingsPanel(NavigationMixin, WortprobeMixin, QWidget):
+    # Geordnet nach Aufgaben; was selten gebraucht wird, steht je Seite unter „Mehr
+    # Optionen" (settings/mehr.py). Die Namen sind zugleich die Schlüssel (Tests,
+    # Medien-Skripte); angezeigt werden sie übersetzt.
+    PAGES = [N_("Diktieren"), N_("KI & Text"), N_("Wörterbuch"), N_("Pille & Töne"),
+             N_("Ruhe & Spiele"), N_("Leistung"), N_("Datenschutz"), N_("Allgemein")]
 
     def __init__(self, settings: UserSettings, on_changed, list_microphones,
                  test_hooks=None, hotkey_capture_guard=None, on_clear_history=None,
-                 overlay_hooks=None, wortprobe_fn=None):
+                 overlay_hooks=None, wortprobe_fn=None, leistung_hooks=None):
         super().__init__()
         self.settings = settings
         self._on_changed = on_changed          # callback(section: str)
@@ -122,6 +120,7 @@ class SettingsPanel(WortprobeMixin, QWidget):
         self._on_clear_history = on_clear_history
         # "edit_toggle": fn()->bool, "reset": fn(), "apply_preset": fn(key)
         self._overlay_hooks = overlay_hooks or {}
+        self._leistung_hooks = leistung_hooks or {}   # "freigaben": fn() -> Liste
         # fn(begriff, sekunden) -> Probe. None = kein Mikrofonzugriff (Tests,
         # Onboarding) → der Einsprech-Knopf erscheint dann gar nicht erst.
         self._wortprobe_fn = wortprobe_fn
@@ -132,20 +131,24 @@ class SettingsPanel(WortprobeMixin, QWidget):
 
         self.setStyleSheet(apply_chevrons(_PANEL_QSS))
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(4, 12, 8, 8)
+        outer.setContentsMargins(0, 0, 0, 8)
         outer.setSpacing(8)
         content = QHBoxLayout()
         content.setContentsMargins(0, 0, 0, 0)
-        self._nav = QListWidget()
-        self._nav.addItems([tr(name) for name in self.PAGES])
-        # Breit genug fuer den laengsten Eintrag („Pille & Töne") — nie abschneiden.
-        self._nav.setFixedWidth(150)
-        self._nav.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        content.setSpacing(0)
+        self._leiste = self._baue_leiste()
+        content.addWidget(self._leiste)
+        rechts = QVBoxLayout()
+        rechts.setSpacing(0)
+        self._auswahl = self._baue_auswahl()
+        rechts.addWidget(self._auswahl)
         self._pages = QStackedWidget()
-        content.addWidget(self._nav)
-        content.addWidget(self._pages, 1)
+        rechts.addWidget(self._pages, 1)
+        content.addLayout(rechts, 1)
         outer.addLayout(content, 1)
         self._nav.currentRowChanged.connect(self._pages.setCurrentIndex)
+        self._nav.currentRowChanged.connect(self._auswahl_box.setCurrentIndex)
+        self._auswahl_box.currentIndexChanged.connect(self._nav.setCurrentRow)
 
         # Fuss: EIN Speichermodell (alles sofort) und eine Meldung nur dann, wenn
         # das Speichern scheitert — siehe settings/fusszeile.py. Bis 6.6.2 stand
@@ -161,8 +164,14 @@ class SettingsPanel(WortprobeMixin, QWidget):
 
         self._build_pages()
         benenne_felder(self)
+        # Der laengste Eintrag einer Auswahl darf die Seite nicht breiter machen, als
+        # das Fenster ist; aufgeklappt zeigt die Liste ihn trotzdem ganz.
+        for box in self.findChildren(QComboBox):
+            box.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            box.setMinimumContentsLength(10)
         self._nav.setCurrentRow(0)
         self._loading = False
+        self._ordne()
 
     # ------------------------------------------------------------------ Hilfsbauer --
 
@@ -177,7 +186,10 @@ class SettingsPanel(WortprobeMixin, QWidget):
         page.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         holder = QWidget()
         outer = QVBoxLayout(holder)
-        outer.setContentsMargins(20, 8, 20, 16)
+        outer.setContentsMargins(24, 18, 24, 16)
+        # Lange Zeilen liest niemand gern: Auf einem breiten Bildschirm bleibt die Seite
+        # so breit wie im Entwurf.
+        holder.setMaximumWidth(860)
         # Seitentitel wie auf den Hauptseiten (Audit-Befund 5): Die Seite sagt selbst,
         # wo man ist, nicht nur die markierte Zeile links.
         titel = QLabel(tr(self.PAGES[self._pages.count()]))
@@ -185,6 +197,7 @@ class SettingsPanel(WortprobeMixin, QWidget):
         outer.addWidget(titel)
         form_holder = QWidget()
         form = QFormLayout(form_holder)
+        form.setContentsMargins(0, 4, 0, 4)      # buendig mit dem Seitentitel
         # Linksbuendige Bezeichnungen (ruhiger als rechtsbuendig „flatternde" Labels).
         form.setLabelAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         form.setHorizontalSpacing(18)
@@ -353,8 +366,8 @@ class SettingsPanel(WortprobeMixin, QWidget):
             setattr(ui, name, True)
         self.settings.save()
         self._cards_hint.setText(
-            tr("{n} Karte(n) wieder eingeblendet.", n=len(hidden)) if hidden
-            else tr("Es war keine Karte ausgeblendet.")
+            tr("{n} Bereich(e) wieder eingeblendet.", n=len(hidden)) if hidden
+            else tr("Es war nichts ausgeblendet.")
         )
         self._on_changed("interface")
 
@@ -547,7 +560,7 @@ class SettingsPanel(WortprobeMixin, QWidget):
     # eine Bedienung wachhielt, die ins Leere geht.
     _HOTKEY_FRIENDLY = {"dictate": N_("Diktat"),
                         "prompt_toggle": N_("KI-Prompting"), "undo": N_("Rohtext einsetzen"),
-                        "pause": N_("Pause"), "profile": N_("Profil wechseln")}
+                        "pause": N_("Pause"), "profile": N_("Format wechseln")}
 
     def _add_hotkey_field(self, form, label, settings_attr, kind, default, hint_text=""):
         from ..hotkey import HotkeySpec
@@ -594,7 +607,7 @@ class SettingsPanel(WortprobeMixin, QWidget):
     # ---------------------------------------------------------------------- Seiten --
 
     def _build_pages(self) -> None:
-        """Die sechs Seiten aufbauen — je Seite ein Modul in `ui/settings/`.
+        """Die acht Seiten aufbauen — je Seite ein Modul in `ui/settings/`.
 
         Stand 5.4.0 war das EINE Funktion mit 674 Zeilen, danach neun Methoden in
         dieser Datei. Beides liess sich sauber trennen, weil jede Seite mit

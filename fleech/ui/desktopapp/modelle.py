@@ -21,6 +21,7 @@ from ...app import DictationApp
 from ...audio import Recorder
 from ...pipeline_factory import build_pipeline
 from ..state import AppState
+from .status import melde_ki, merke_freigabe, spiel_grund
 from ...i18n import tr
 
 log = logging.getLogger(__name__)
@@ -251,9 +252,11 @@ class ModelleMixin:
             log.debug("Gaming-Check fuer Keep-Warm fehlgeschlagen.", exc_info=True)
         idle = time.monotonic() - self._last_dictation > self._idle_unload_window_s()
         if mode == "smart" and (signal or idle):
+            programm = str(getattr(ctx, "foreground_process", "") or "?")
             self._unload_llms_async(
-                f"Spiel erkannt: {getattr(ctx, 'foreground_process', '') or '?'}, {signal}"
-                if signal else "Leerlauf")
+                f"Spiel erkannt: {programm}, {signal}" if signal else "Leerlauf",
+                spiel_grund(programm) if signal else tr("länger nicht diktiert"),
+                programm if signal else "")
             return
         seit_spiel = time.monotonic() - getattr(self, "_spiel_ende", float("-inf"))
         if getattr(self, "_llms_unloaded", False) and seit_spiel < SPIELPAUSE_S:
@@ -291,11 +294,16 @@ class ModelleMixin:
                     on_hinweis=self.bus.hinweis.emit,
                     alle=(self.config.llm_cleanup, self.config.llm_cleanup_fast,
                           self.config.llm_command))
+            if getattr(self, "_llms_unloaded", False) or not getattr(self, "_ki_war_da", False):
+                melde_ki(self, "laedt")
             for endpoint in endpoints:
-                if ollama_preload(endpoint) == "geladen" \
-                        and endpoint is self.config.llm_cleanup:
-                    self._waerme_auf(endpoint)
+                stand = ollama_preload(endpoint)
+                if endpoint is self.config.llm_cleanup:
+                    self._ki_war_da = bool(stand)
+                    if stand == "geladen":
+                        self._waerme_auf(endpoint)
             self._llms_unloaded = False  # wieder warm → naechstes Entladen erlaubt
+            melde_ki(self, "bereit" if self._ki_war_da else "fehlt")
             self._pruefe_ki_auf_grafikkarte(endpoints[0] if endpoints else None)
         except Exception:
             log.debug("Keep-Warm fehlgeschlagen.", exc_info=True)
@@ -374,7 +382,7 @@ class ModelleMixin:
             log.debug("Hinweis auf die fehlende lokale KI nicht zustellbar.",
                       exc_info=True)
 
-    def _unload_llms_async(self, reason: str) -> None:
+    def _unload_llms_async(self, reason: str, anzeige: str = "", prozess: str = "") -> None:
         """Alle lokalen Ollama-Modelle SOFORT entladen (RAM/VRAM frei) — idempotent:
         nach einem Entladen passiert bis zum naechsten Aufwaermen nichts mehr (kein
         Request-Spam alle 4 min gegen ein ohnehin leeres Ollama)."""
@@ -391,6 +399,7 @@ class ModelleMixin:
             log.info("Entladen (%s) aufgeschoben — ein Diktat laeuft.", reason)
             return
         self._llms_unloaded = True
+        merke_freigabe(self, anzeige or reason, prozess)
         from ...llm.client import ollama_unload
 
         def work():
@@ -398,6 +407,7 @@ class ModelleMixin:
                 log.info("LLM-Modelle entladen (%s) — RAM/VRAM wird freigegeben.", reason)
                 for endpoint in self._llm_endpoints():
                     ollama_unload(endpoint)
+                melde_ki(self, "frei", anzeige or reason)
             except Exception:
                 log.debug("LLM-Entladen fehlgeschlagen.", exc_info=True)
 

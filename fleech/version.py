@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-APP_VERSION = "6.6.8"  # 6.6.8: Modell und Tonaufnahme im Verlauf
+APP_VERSION = "7.0.0"  # 7.0.0: neue Oberflaeche
 
 
 def _read_build() -> str:

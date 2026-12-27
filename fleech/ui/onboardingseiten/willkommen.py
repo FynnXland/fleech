@@ -42,7 +42,7 @@ def build(dialog) -> QWidget:
     dialog._sprache_box = box
     lay.addWidget(box)
     lay.addWidget(notiz(tr("„Automatisch“ erkennt die Sprache bei jedem Diktat "
-                           "selbst. Einzelne Apps können über Profile eine eigene "
+                           "selbst. Einzelne Apps können über Formate eine eigene "
                            "Sprache bekommen.")))
     lay.addStretch(1)
     return page

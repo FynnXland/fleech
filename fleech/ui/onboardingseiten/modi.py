@@ -37,7 +37,7 @@ def build(dialog) -> QWidget:
     lay.addSpacing(6)
     lay.addWidget(notiz(tr(
         "Befehle und KI-Prompting brauchen eine KI — „Ohne KI“ ruhen sie. Für "
-        "einzelne Apps lässt sich das Verhalten über Profile anpassen (Tab „Profile“)."
+        "einzelne Apps lässt sich das Verhalten über Formate anpassen (Seite „Formate“)."
     )))
     lay.addStretch(1)
     return page

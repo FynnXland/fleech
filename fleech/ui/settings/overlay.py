@@ -7,7 +7,7 @@ Verhalten im Detail unter „Mehr Optionen".
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QDoubleSpinBox, QHBoxLayout, QPushButton, QWidget
+from PySide6.QtWidgets import QDoubleSpinBox, QPushButton, QWidget
 
 from ...i18n import tr
 from ...usersettings import (
@@ -15,6 +15,9 @@ from ...usersettings import (
     apply_overlay_compactness,
     overlay_compactness,
 )
+
+from ..umbruch import Umbruch
+
 
 def zeilen(panel, form, mehr) -> None:
     s = panel.settings
@@ -94,10 +97,6 @@ def zeilen(panel, form, mehr) -> None:
     panel._check(mehr, tr("Folgt dem Maus-Bildschirm"), s.overlay.follow_mouse_screen,
                  "overlay", lambda v: setattr(s.overlay, "follow_mouse_screen", v),
                  tr("Die Pille erscheint auf dem Monitor des Mauszeigers."))
-    panel._check(mehr, tr("Live-Transkription (experimentell)"), s.overlay.live_preview,
-                 "overlay", lambda v: setattr(s.overlay, "live_preview", v),
-                 tr("Grobe Echtzeit-Vorschau beim Sprechen (zusätzliches Modell, "
-                    "~0,5 GB VRAM)."))
     panel._check(mehr, tr("Erkannten Text über der Pille zeigen"), s.overlay.show_transcript,
                  "overlay", lambda v: setattr(s.overlay, "show_transcript", v),
                  tr("Zeigt den fertigen Text kurz über der Pille."))
@@ -106,9 +105,7 @@ def zeilen(panel, form, mehr) -> None:
     from ..overlay_qt import OVERLAY_PRESETS
 
     preset_row = QWidget()
-    prow = QHBoxLayout(preset_row)
-    prow.setContentsMargins(0, 0, 0, 0)
-    prow.setSpacing(6)
+    prow = Umbruch(preset_row, 6, 6)
     for key, label in OVERLAY_PRESETS:
         b = QPushButton(tr(label))
         b.setCursor(Qt.PointingHandCursor)
@@ -117,14 +114,11 @@ def zeilen(panel, form, mehr) -> None:
                                                             lambda _k: None)(k)
         )
         prow.addWidget(b)
-    prow.addStretch(1)
     label_w, _ = panel._row_label(tr("Position"), tr("Pille am Bildschirmrand ausrichten."))
     form.addRow(label_w, preset_row)
 
     edit_row = QWidget()
-    erow = QHBoxLayout(edit_row)
-    erow.setContentsMargins(0, 0, 0, 0)
-    erow.setSpacing(6)
+    erow = Umbruch(edit_row, 6, 6)
     panel._overlay_edit_btn = QPushButton(tr("Pille bearbeiten"))
     panel._overlay_edit_btn.setCursor(Qt.PointingHandCursor)
     panel._overlay_edit_btn.clicked.connect(panel._on_overlay_edit_clicked)
@@ -135,7 +129,6 @@ def zeilen(panel, form, mehr) -> None:
     )
     erow.addWidget(panel._overlay_edit_btn)
     erow.addWidget(reset_btn)
-    erow.addStretch(1)
     label_w, _ = panel._row_label(
         tr("Bearbeiten"),
         tr("Pille dauerhaft anzeigen und mit der Maus an die Wunschposition ziehen."),

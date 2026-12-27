@@ -197,7 +197,22 @@ def qapp():
     """
     from PySide6.QtWidgets import QApplication
 
-    yield QApplication.instance() or QApplication([])
+    app = QApplication.instance()
+    if app is None:
+        app = QApplication([])
+        # Mit der mitgelieferten Schrift misst auch `offscreen` echte Textbreiten (sonst
+        # fast doppelt so breit): 259 gegen 260 px auf der echten Plattform. Erst damit
+        # sagen die Tests zu Fenstergroessen etwas ueber das, was man sieht.
+        from PySide6.QtGui import QFont
+
+        from fleech.ui.grundstil import lade_schriften
+        from fleech.ui.theme import FONT_UI, FS_TEXT
+
+        lade_schriften()
+        schrift = QFont(FONT_UI)
+        schrift.setPointSizeF(FS_TEXT)
+        app.setFont(schrift)
+    yield app
 
 
 class TresorAblageImSpeicher:

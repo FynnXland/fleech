@@ -277,6 +277,7 @@ def test_jedes_profil_in_der_liste_traegt_einen_punkt(qapp, tmp_path, monkeypatc
     monkeypatch.setattr(us, "SETTINGS_PATH", tmp_path / "settings.json")
     from fleech.history import HistoryStore
     from fleech.ui.pages.profiles import ProfilesPage
+    from fleech.ui.spaltenliste import ZEILE
     from fleech.usersettings import UserSettings
 
     settings = UserSettings()
@@ -285,8 +286,7 @@ def test_jedes_profil_in_der_liste_traegt_einen_punkt(qapp, tmp_path, monkeypatc
     liste = seite._profiles_list
     assert liste.count() >= 4
     for i in range(liste.count()):
-        icon = liste.item(i).icon()
-        assert not icon.isNull(), f"Zeile {i} ({liste.item(i).text()}) hat keinen Punkt"
+        assert liste.item(i).data(ZEILE)["punkt"], f"Zeile {i} ({liste.item(i).text()}) hat keinen Punkt"
 
 
 def test_farbwahl_landet_im_profil(qapp, tmp_path, monkeypatch):

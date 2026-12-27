@@ -88,7 +88,6 @@ def test_main_window_navigation_and_refresh(qapp, tmp_path, monkeypatch):
     assert window.insights._words_value.text() != "0"   # Daten kamen an
     window.show_page("home")
     assert window._stack.currentIndex() == 0
-    assert "Willkommen zurück" in window.home._welcome.text()
     # Verlauf enthaelt Eintraege (mehr Widgets als nur der Stretch)
     assert window.home._timeline.count() > 2
     window.show_page("profiles")
@@ -166,7 +165,7 @@ def test_insights_usage_bars_stay_proportional_with_tiny_shares(qapp, tmp_path, 
     window.show_page("insights")
 
     fractions = []
-    for row in window.insights._usage_rows:
+    for row in window.insights._zeilen["apps"]:
         bar = row.findChild(UsageBar)
         bar.setFixedWidth(200)
         frac = _accent_fraction(bar.grab(), bar.height() // 2, ACCENT_DIM)
@@ -204,47 +203,9 @@ def test_home_entry_rows_are_clickable_and_open_full_text(qapp, tmp_path, monkey
     rows = window.home.findChildren(HistoryEntryRow)
     assert len(rows) == 1
 
-    opened = []
-    # Nicht-modal: _open_entry ruft .show() (nicht .exec()) — Referenz landet in
-    # window.home._detail_dialog.
-    monkeypatch.setattr("fleech.ui.main_window.TranscriptDetailDialog.show",
-                        lambda self: opened.append(self))
     rows[0].clicked.emit()
-    assert len(opened) == 1
-    dlg = window.home._detail_dialog
-    # Der Dialog haelt den VOLLEN (nicht abgeschnittenen) Text.
-    assert dlg._text == long_text
-    assert "…" not in dlg._edit.toPlainText()
-
-def test_transcript_detail_dialog_copies_to_clipboard(qapp, zwischenablage):
-    from fleech.ui.main_window import TranscriptDetailDialog
-
-    entry = {"id": 1, "ts": 1_700_000_000.0, "cleaned": "Der Report ist fertig.",
-             "app": "Code.exe", "words": 4}
-    dlg = TranscriptDetailDialog(entry)
-    assert "Der Report ist fertig." in dlg._edit.toPlainText()
-    dlg._copy()
-    assert zwischenablage == ["Der Report ist fertig."]
-    assert "Kopiert" in dlg._copy_btn.text()
-    dlg.close()
-
-def test_transcript_detail_dialog_closes_on_deactivate(qapp):
-    from PySide6.QtCore import QEvent
-
-    from fleech.ui.main_window import TranscriptDetailDialog
-
-    entry = {"id": 1, "ts": 1_700_000_000.0, "cleaned": "Text.", "app": "", "words": 1}
-    dlg = TranscriptDetailDialog(entry)
-    closed = []
-    dlg.close = lambda: closed.append(1)  # Spy: deterministisch, unabhaengig vom Offscreen-Fokus
-
-    # Guard: Deactivate OHNE vorherige Aktivierung wird ignoriert (kein Sofort-Schliessen).
-    dlg.event(QEvent(QEvent.WindowDeactivate))
-    assert closed == []
-    # Nach Aktivierung schliesst ein Klick daneben (WindowDeactivate) das Fenster.
-    dlg.event(QEvent(QEvent.WindowActivate))
-    dlg.event(QEvent(QEvent.WindowDeactivate))
-    assert closed == [1]
+    # Der Detailbereich haelt den VOLLEN (nicht abgeschnittenen) Text.
+    assert long_text in window.home._detail._eingefuegt.text()
 
 def test_history_delete_and_recent_has_id(tmp_path):
     import time
@@ -262,48 +223,6 @@ def test_history_delete_and_recent_has_id(tmp_path):
     store.delete(999999)  # nicht vorhanden → kein Fehler
     assert len(store.recent()) == 2
 
-def test_word_detail_dialog_shows_words_beyond_top_five(qapp, tmp_path):
-    import time
-
-    from PySide6.QtWidgets import QLabel
-
-    from fleech.history import DictationRecord, HistoryStore
-    from fleech.ui.main_window import WordDetailDialog
-
-    store = HistoryStore(tmp_path / "h.db")
-    words = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta"]
-    for i, w in enumerate(words):
-        text = " ".join([w] * (len(words) - i))  # absteigende Haeufigkeit
-        store.add(DictationRecord(ts=time.time() - i, raw=text, cleaned=text,
-                                  audio_seconds=2.0))
-
-    dlg = WordDetailDialog(store)
-    labels = [lbl.text() for lbl in dlg.findChildren(QLabel)]
-    # "zeta"/"eta" haetten auf den Top 5 der Karte keinen Platz mehr — im Dialog schon.
-    assert "zeta" in labels
-    assert "eta" in labels
-    dlg.close()
-
-def test_word_detail_dialog_empty_store_shows_hint(qapp, tmp_path):
-    from PySide6.QtWidgets import QLabel
-
-    from fleech.history import HistoryStore
-    from fleech.ui.main_window import WordDetailDialog
-
-    dlg = WordDetailDialog(HistoryStore(tmp_path / "h.db"))
-    labels = [lbl.text() for lbl in dlg.findChildren(QLabel)]
-    assert "Noch keine Daten." in labels
-    dlg.close()
-
-def test_insights_word_card_open_detail_is_wired(qapp, tmp_path, monkeypatch):
-    window, _p, _st, _s, _c = make_main_window(tmp_path, monkeypatch)
-    from fleech.ui import main_window as mw
-
-    opened = []
-    monkeypatch.setattr(mw.WordDetailDialog, "exec", lambda self: opened.append(True))
-    window.insights._open_word_detail()
-    assert opened == [True]
-
 def test_interface_toggles_hide_cards(qapp, tmp_path, monkeypatch):
     window, _p, _st, settings, _c = make_main_window(tmp_path, monkeypatch, with_data=True)
     ui = settings.interface
@@ -313,19 +232,15 @@ def test_interface_toggles_hide_cards(qapp, tmp_path, monkeypatch):
 
     ui.insights_show_streak = False
     ui.insights_show_app_usage = False
-    ui.insights_show_top_words = False
     ui.insights_show_patterns = False
     ui.home_show_stats = False
-    ui.home_show_welcome = False
     window.apply_interface()
     assert window.insights._streak_frame.isHidden()
     assert window.insights._usage_frame.isHidden()
-    assert window.insights._words_freq_frame.isHidden()
     assert window.insights._pattern_frame.isHidden()
     assert window.home._stats_frame.isHidden()
-    assert window.home._welcome.isHidden()
-    # Metrik-Karten blieben unangetastet
-    assert not window.insights._wpm_frame.isHidden()
+    # Die Wartezeit blieb unangetastet
+    assert not window.insights._processing_frame.isHidden()
 
     ui.insights_show_streak = True
     window.apply_interface()
@@ -402,13 +317,13 @@ def test_karten_ausblenden_und_zurueckholen(qapp, tmp_path, monkeypatch):
                if "_show_" in f.name)
     assert settings.interface.profiles_advanced is False
     assert "interface" in changed
-    assert "2 Karte(n)" in panel._cards_hint.text()
+    assert "2 Bereich(e)" in panel._cards_hint.text()
 
 def test_karte_ausblenden_schreibt_die_einstellung(qapp, tmp_path, monkeypatch):
     """Das Kontextmenue setzt das Feld, versteckt die Karte und meldet es."""
     _w, panel, _st, settings, changed = make_main_window(tmp_path, monkeypatch)
-    frame = _w.insights._wpm_frame
-    assert frame.property("hide_attr") == "insights_show_wpm"
+    frame = _w.insights._usage_frame
+    assert frame.property("hide_attr") == "insights_show_app_usage"
 
     # Menue-Ausfuehrung ist nicht testbar (blockierendes exec) — die Wirkung schon.
     setattr(settings.interface, frame.property("hide_attr"), False)
@@ -416,19 +331,17 @@ def test_karte_ausblenden_schreibt_die_einstellung(qapp, tmp_path, monkeypatch):
     frame.hide()
     panel._on_changed("interface")
 
-    assert settings.interface.insights_show_wpm is False
+    assert settings.interface.insights_show_app_usage is False
     assert frame.isHidden()
     assert "interface" in changed
 
-def test_streak_calendar_and_gauge_render(qapp, tmp_path, monkeypatch):
+def test_streak_calendar_render(qapp, tmp_path, monkeypatch):
     import datetime as dt
 
     window, _p, _st, _s, _c = make_main_window(tmp_path, monkeypatch, with_data=True)
     window.insights.refresh()
     window.insights._calendar.set_data({dt.date.today().isoformat(): 5})
     assert not window.insights._calendar.grab().isNull()
-    window.insights._gauge.set_wpm(97)
-    assert not window.insights._gauge.grab().isNull()
 
 def test_woerter_karte_zeigt_einen_buchvergleich():
     """Die Zeile unter „Wörter diktiert" trug bis v3.7.3 den Lokal-Anteil. Seit es

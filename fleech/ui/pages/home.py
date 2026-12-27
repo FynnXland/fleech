@@ -1,4 +1,7 @@
-"""Startseite: Begruessung, Verlauf der Diktate, Kurz-Statistik.
+"""Verlauf: links die Diktate, rechts das gewaehlte im Detail, oben der heutige Tag.
+
+Seit 7.0 die Startseite. Ist das Fenster zu schmal fuer zwei Spalten, tritt der
+Detailbereich an die Stelle der Liste.
 
 Die Seite kennt den Verlauf und die Einstellungen — sonst nichts. Was sie an
 Aktionen anbietet (Eintrag loeschen, neu bereinigen), meldet sie per Signal nach
@@ -8,156 +11,146 @@ oben, statt selbst zu handeln.
 from __future__ import annotations
 
 import datetime as _dt
-import getpass
 import logging
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget,
-)
+from PySide6.QtGui import QKeySequence
+from PySide6.QtWidgets import QFrame, QLabel, QScrollArea, QVBoxLayout, QWidget
 
 from ...history import HistoryStore, treffer_als_markdown
 from ...i18n import tr
 from ...usersettings import UserSettings
-from ..dialogs import TranscriptDetailDialog
 from ..tonwiedergabe import TonWiedergabe
 from .anzeigetext import datum
+from .tageszeile import Tageszeile
 from .verlaufbestand import bestand_zeile
+from .verlaufdetail import VerlaufDetail
 from .verlauffilter import VerlaufFilter
-from .verlaufzeile import HistoryEntryRow, tabstopp_setzen, zeilen_in
+from .verlaufzeile import HistoryEntryRow, fokussiere, tabstopp_setzen, zeilen_in
 from ..theme import (
-    ACCENT, FS_KLEIN, FS_LESE, FS_ZAHL, MUTED, NAV_ACTIVE_BG, PAGE_MARGINS, PAGE_SPACING,
-    RADIUS_KLEIN, RADIUS_MITTEL, SIDEBAR, TEXT, TRACK, page_title_qss,
+    BORDER_HAIRLINE, FS_KLEIN, FS_LESE, MUTED, PAGE_MARGINS, PAGE_SPACING,
 )
-from ..widgets import RueckgaengigLeiste, _card, enable_card_hiding
+from ..widgets import RueckgaengigLeiste, enable_card_hiding, menue_qss
+from ..zweispalter import Zweispalter
 
 log = logging.getLogger(__name__)
 
 
-class HomePage(QWidget):
+class HomePage(Zweispalter):
     def __init__(self, settings: UserSettings, store: HistoryStore, on_change=None,
                  on_reprocess=None):
-        super().__init__()
+        super().__init__(VerlaufDetail())
         self.settings = settings
         self.store = store
-        self._on_change = on_change  # nach Einzel-Loeschung: Insights mitziehen
+        self._on_change = on_change  # nach Einzel-Loeschung: Statistik mitziehen
         # Nachbearbeitung: callable(rohtext, format, profilname). Die Seite kennt
         # die Pipeline nicht — sie reicht nur weiter, was der Nutzer gewaehlt hat.
         self._on_reprocess = on_reprocess
         self._treffer: list[dict] = []   # was gerade in der Timeline steht (Ausgabe)
+        self._gewaehlt = 0               # Nummer des Diktats im Detailbereich
+        self._folgt = True               # Auswahl springt auf das neueste Diktat
         self.wiedergabe = TonWiedergabe(store.ton.lies, self)
         self.wiedergabe.geaendert.connect(self._wiedergabe_geaendert)
         self.wiedergabe.fehlgeschlagen.connect(self._wiedergabe_fehler)
 
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(*PAGE_MARGINS)
-        outer.setSpacing(PAGE_SPACING)
-        self._welcome = QLabel("")
-        self._welcome.setStyleSheet(page_title_qss())
-        outer.addWidget(self._welcome)
-        outer.addSpacing(8)
+        self._baue_liste(self._inhalt)
+        self._detail.kopieren.connect(self._kopiere_nummer)
+        self._detail.neu_bereinigen.connect(self._neu_menue_zeigen)
+        self._detail.loeschen.connect(self._delete_entry)
+        self._detail.ki_gewuenscht.connect(self._open_ki)
+        self._detail.ton_gewuenscht.connect(self.wiedergabe.umschalten)
+        self.wiedergabe.geaendert.connect(self._detail.zeige_wiedergabe)
+        self._kuerzel(QKeySequence.Undo, self._loeschen_zurueck)
+        self._kuerzel(QKeySequence.Find, self.filter.suche.setFocus)
+        self._ordne()
 
-        body = QHBoxLayout()
-        body.setSpacing(12)
-        outer.addLayout(body, 1)
-
-        # Verlauf (links) — mit Filterleiste darueber (V-12): suchen, Anwendung,
-        # Zeitraum, Treffer ausgeben.
-        links = QVBoxLayout()
-        links.setSpacing(8)
-        self.filter = VerlaufFilter()
+    def _baue_liste(self, halter: QWidget) -> None:
+        links = QVBoxLayout(halter)
+        links.setContentsMargins(*PAGE_MARGINS)
+        links.setSpacing(PAGE_SPACING)
+        self.filter = VerlaufFilter(tr("Verlauf"))
         self.filter.geaendert.connect(self.refresh)
         self.filter.export_gewuenscht.connect(self._export_treffer)
         links.addWidget(self.filter)
+        self._stats_frame = Tageszeile()
+        links.addWidget(self._stats_frame)
+        linie = QFrame()
+        linie.setFixedHeight(1)
+        linie.setStyleSheet(f"background: {BORDER_HAIRLINE}; border: none;")
+        links.addWidget(linie)
         # Einzelne Eintraege loeschen sofort, aber umkehrbar (Premium-UX RF-4):
         # Bis 6.6.3 war ein Eintrag mit einem Klick aufs × endgueltig weg. Alles
         # seit dem Oeffnen der Leiste Geloeschte kommt mit einem Klick zurueck.
         self._geloescht: list[dict] = []
         self._rueckgaengig = RueckgaengigLeiste(self._loeschen_zurueck)
         links.addWidget(self._rueckgaengig)
-        from PySide6.QtGui import QKeySequence, QShortcut
-
-        kuerzel = QShortcut(QKeySequence.Undo, self)
-        kuerzel.setContext(Qt.WidgetWithChildrenShortcut)
-        kuerzel.activated.connect(self._loeschen_zurueck)
         self._scroll = QScrollArea()
         self._scroll.setWidgetResizable(True)
         self._scroll.setFrameShape(QFrame.NoFrame)
+        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self._scroll.setStyleSheet(
             "QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }"
         )
         self._timeline_holder = QWidget()
         self._timeline = QVBoxLayout(self._timeline_holder)
-        self._timeline.setContentsMargins(0, 8, 8, 8)
+        self._timeline.setContentsMargins(0, 0, 6, 8)
+        self._timeline.setSpacing(1)
         self._timeline.addStretch(1)
         self._scroll.setWidget(self._timeline_holder)
         links.addWidget(self._scroll, 1)
         # Wie gross der Verlauf gerade ist (Datei, Diktate, KI-Aufrufe).
         self._bestand = QLabel("")
         self._bestand.setWordWrap(True)
-        self._bestand.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt; padding-left: 8px;")
+        self._bestand.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
         links.addWidget(self._bestand)
-        body.addLayout(links, 1)
 
-        # Kurz-Stats (rechts) — Design-System: grosse Kennzahl + kleines Label,
-        # der erste Wert (Woerter gesamt) traegt den Akzent.
-        self._stats_frame, stats_box = _card(tr("Auf einen Blick"))
-        self._stats_frame.setFixedWidth(190)
-        stats_box.setSpacing(12)
+    def _hat_detail(self) -> bool:
+        return bool(self._gewaehlt)
 
-        def _stat(color: str, caption: str) -> QLabel:
-            value = QLabel("")
-            value.setStyleSheet(
-                f"color: {color}; font-size: {FS_ZAHL}pt; font-weight: 600; border: none;"
-            )
-            label = QLabel(caption)
-            label.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt; border: none;")
-            holder = QVBoxLayout()
-            holder.setSpacing(3)
-            holder.addWidget(value)
-            holder.addWidget(label)
-            stats_box.addLayout(holder)
-            return value
+    def _fokus_zur_liste(self) -> None:
+        zeile = self._zeile(self._gewaehlt)
+        if zeile is not None:
+            fokussiere(zeile)
 
-        self._stat_words = _stat(ACCENT, tr("Wörter gesamt"))
-        self._stat_wpm = _stat(TEXT, tr("Wörter pro Minute"))
-        self._stat_streak = _stat(TEXT, tr("Tage-Serie"))
-        stats_box.addStretch(1)
-        side = QVBoxLayout()
-        side.addWidget(self._stats_frame)
-        side.addStretch(1)
-        body.addLayout(side)
+    # -- Auswahl ----------------------------------------------------------------------
+
+    def _zeile(self, nummer: int) -> HistoryEntryRow | None:
+        return next((z for z in zeilen_in(self._timeline_holder) if z.entry_id == nummer), None)
+
+    def _eintrag(self, nummer: int) -> dict | None:
+        return next((e for e in self._treffer if e["id"] == nummer), None)
+
+    def _waehle(self, nummer: int, oeffnen: bool = False) -> None:
+        """Diktat `nummer` in den Detailbereich. `oeffnen`: angeklickt bzw. Enter — bei
+        einer Spalte tritt das Detail dann an die Stelle der Liste."""
+        eintrag = self._eintrag(nummer)
+        if eintrag is None:
+            return
+        for z in zeilen_in(self._timeline_holder):
+            if z.gewaehlt != (z.entry_id == nummer):
+                z.setze_gewaehlt(z.entry_id == nummer)
+        self._gewaehlt = nummer
+        self._folgt = nummer == self._treffer[0]["id"]
+        self._detail.zeige(eintrag, self.store.raw_text(nummer), self.store.ki_aufrufe(nummer))
+        self._detail.zeige_wiedergabe(self.wiedergabe.nummer)
+        if oeffnen:
+            self._detail_offen = True
+        self._ordne()
 
     def apply_interface(self, ui) -> None:
         """Bausteine gemaess InterfaceSettings ein-/ausblenden."""
-        self._welcome.setVisible(ui.home_show_welcome)
         self._stats_frame.setVisible(ui.home_show_stats)
 
     def enable_hiding(self, settings, on_changed) -> None:
-        enable_card_hiding(self._stats_frame, tr("Statistik"), "home_show_stats",
+        enable_card_hiding(self._stats_frame, tr("Heute auf einen Blick"), "home_show_stats",
                            settings, on_changed)
 
-    def _display_name(self) -> str:
-        name = self.settings.general.display_name.strip()
-        if not name:
-            try:
-                name = getpass.getuser().capitalize()
-            except Exception:
-                name = ""
-        return name
-
     def refresh(self) -> None:
-        name = self._display_name()
-        self._welcome.setText(tr("Willkommen zurück, {name}", name=name) if name
-                              else tr("Willkommen zurück"))
-
-        stats = self.store.stats()
-        self._stat_words.setText(f"{stats.total_words:n}")
-        self._stat_wpm.setText(f"{round(stats.wpm)}")
-        self._stat_streak.setText(f"{stats.streak}")
+        heute = _dt.datetime.combine(_dt.date.today(), _dt.time()).timestamp()
+        self._stats_frame.zeige(self.store.kennzahlen(heute), self.settings.interface.tipptempo)
         self._bestand.setText(bestand_zeile(self.store.bestand(),
                                             self.settings.general.verlauf_tage))
-
+        hatte_fokus = any(z.hasFocus() for z in zeilen_in(self._timeline_holder))
         # Timeline neu aufbauen (gruppiert nach Tag)
         while self._timeline.count() > 1:
             item = self._timeline.takeAt(0)
@@ -176,9 +169,24 @@ class HomePage(QWidget):
                    "größerer Zeitraum.") if self.filter.aktiv()
                 else tr("Noch keine Diktate — halte die Diktiertaste und sprich los.")
             )
+            empty.setWordWrap(True)
             empty.setStyleSheet(f"color: {MUTED}; font-size: {FS_LESE}pt;")
             self._timeline.insertWidget(0, empty)
+            self._gewaehlt, self._detail_offen = 0, False
+            self._detail.leere()
+            self._ordne()
             return
+        self._baue_zeilen(entries)
+        # Neue Diktate ziehen die Auswahl mit, solange niemand ein aelteres gewaehlt hat.
+        ziel = self._gewaehlt if not self._folgt and self._eintrag(self._gewaehlt) else \
+            entries[0]["id"]
+        self._waehle(ziel)
+        zeile = self._zeile(ziel)
+        tabstopp_setzen(zeile)           # Tab fuehrt einmal in die Liste hinein
+        if hatte_fokus:
+            zeile.setFocus(Qt.OtherFocusReason)
+
+    def _baue_zeilen(self, entries: list) -> None:
         today = _dt.date.today()
         group = None
         insert_at = 0
@@ -192,15 +200,12 @@ class HomePage(QWidget):
                 header = QLabel(title)
                 header.setStyleSheet(
                     f"color: {MUTED}; font-size: {FS_KLEIN}pt; font-weight: 600;"
-                    f" letter-spacing: 1px; margin-top: 10px; padding-left: 8px;"
+                    f" letter-spacing: 0.6px; padding: {10 if insert_at else 0}px 0 4px 12px;"
                 )
                 self._timeline.insertWidget(insert_at, header)
                 insert_at += 1
             self._timeline.insertWidget(insert_at, self._entry_row(entry))
             insert_at += 1
-        erste = zeilen_in(self._timeline_holder)
-        if erste:
-            tabstopp_setzen(erste[0])    # Tab fuehrt einmal in die Liste hinein
 
     # -- Suche und Ausgabe (V-12) ------------------------------------------------------
 
@@ -260,7 +265,10 @@ class HomePage(QWidget):
 
     def _entry_row(self, entry: dict) -> QFrame:
         row = HistoryEntryRow(entry, self._delete_entry)
-        row.clicked.connect(lambda: self._open_entry(entry))
+        _id = entry["id"]
+        row.clicked.connect(lambda: self._waehle(_id, oeffnen=True))
+        row.fokussiert.connect(self._waehle)
+        row.kopieren.connect(self._kopiere_nummer)
         row.ton_gewuenscht.connect(self.wiedergabe.umschalten)
         row.zeige_wiedergabe(self.wiedergabe.nummer)
         # `entry` ist ein reines Dict ohne Qt-Bezug — hier entsteht kein
@@ -283,6 +291,35 @@ class HomePage(QWidget):
         """Rechtsklick auf einen Verlaufseintrag → Menue bauen und oeffnen."""
         self._baue_eintrag_menue(entry).exec(pos)
 
+    def _menue(self):
+        from PySide6.QtWidgets import QMenu
+
+        menu = QMenu(self)
+        menu.setStyleSheet(menue_qss())
+        return menu
+
+    def _neu_menue(self, entry: dict, menu, untermenue: str = ""):
+        """Die Ausgabeformate zum Neu-Bereinigen in `menu`, auf Wunsch als Untermenue.
+
+        Angeboten werden die Formate, nicht die Profilnamen: Zwei Profile mit
+        demselben Format ergaeben denselben Text — eine Auswahl ohne Unterschied."""
+        from ...profiles import PROFILE_FORMATS
+
+        ziel = menu.addMenu(untermenue) if untermenue else menu
+        ziel.setStyleSheet(menu.styleSheet())
+        for wert, name in PROFILE_FORMATS:
+            # Der Name geht auch an den Fortschritts-Dialog — dort wird er gezeigt.
+            name = tr(name)
+            aktion = ziel.addAction(name)
+            aktion.triggered.connect(
+                lambda _c=False, w=wert, n=name: self._reprocess(entry, w, n))
+        return menu
+
+    def _neu_menue_zeigen(self, nummer: int, pos) -> None:
+        eintrag = self._eintrag(nummer)
+        if eintrag is not None:
+            self._neu_menue(eintrag, self._menue()).exec(pos)
+
     def _baue_eintrag_menue(self, entry: dict):
         """Das Kontextmenue eines Verlaufseintrags — gebaut, aber nicht geoeffnet.
 
@@ -295,31 +332,7 @@ class HomePage(QWidget):
         diktieren wird das gespeicherte ROHTRANSKRIPT noch einmal durch die
         Pipeline geschickt — inklusive aller Guards.
         """
-        from PySide6.QtWidgets import QMenu
-
-        from ...profiles import PROFILE_FORMATS
-
-        menu = QMenu(self)
-        menu.setStyleSheet(
-            f"QMenu {{ background: {SIDEBAR}; color: {TEXT};"
-            f"  border: 1px solid {TRACK}; border-radius: {RADIUS_MITTEL}px; padding: 4px; }}"
-            f"QMenu::item {{ padding: 6px 22px 6px 12px; border-radius: {RADIUS_KLEIN}px; }}"
-            f"QMenu::item:selected {{ background: {NAV_ACTIVE_BG}; color: {ACCENT}; }}"
-            f"QMenu::separator {{ height: 1px; background: {TRACK}; margin: 4px 8px; }}")
-
-        neu_menu = menu.addMenu(tr("Neu bereinigen als …"))
-        neu_menu.setStyleSheet(menu.styleSheet())
-        # Angeboten werden die Ausgabeformate, nicht die Profilnamen: Zwei Profile
-        # mit demselben Format ergaeben denselben Text — das waere eine Auswahl
-        # ohne Unterschied.
-        # (Die Ausnahme fuer „Formeln" ist entfallen — das Format steht seit
-        #  Befund E-14 gar nicht mehr in PROFILE_FORMATS.)
-        for wert, name in PROFILE_FORMATS:
-            # Der Name geht auch an den Fortschritts-Dialog — dort wird er gezeigt.
-            name = tr(name)
-            aktion = neu_menu.addAction(name)
-            aktion.triggered.connect(
-                lambda _c=False, w=wert, n=name: self._reprocess(entry, w, n))
+        menu = self._neu_menue(entry, self._menue(), tr("Neu bereinigen als …"))
 
         if entry.get("ton"):
             _id = entry["id"]
@@ -336,6 +349,11 @@ class HomePage(QWidget):
         loeschen = menu.addAction(tr("Eintrag löschen"))
         loeschen.triggered.connect(lambda: self._delete_entry(entry["id"]))
         return menu
+
+    def _kopiere_nummer(self, nummer: int) -> None:
+        eintrag = self._eintrag(nummer)
+        if eintrag is not None:
+            self._kopiere(eintrag["cleaned"])
 
     def _kopiere(self, text: str) -> None:
         if not text:
@@ -406,28 +424,11 @@ class HomePage(QWidget):
         else:
             dialog.zeige_fehler(grund or tr("Es kam kein Text zurück."))
 
-    def _open_entry(self, entry: dict) -> None:
-        # Nicht-modal (.show statt .exec) — schliesst bei Klick daneben. Referenz
-        # halten, sonst raeumt der GC den Dialog sofort wieder ab.
-        aufrufe = self.store.ki_aufrufe(entry["id"])
-        self._detail_dialog = TranscriptDetailDialog(
-            entry, self, raw=self.store.raw_text(entry["id"]), ki_anzahl=len(aufrufe)
-        )
-        self._detail_dialog.ki_gewuenscht.connect(
-            lambda a=aufrufe: self._open_ki(a))
-        self._detail_dialog.ton_gewuenscht.connect(self.wiedergabe.umschalten)
-        self.wiedergabe.geaendert.connect(self._detail_dialog.zeige_wiedergabe)
-        self._detail_dialog.zeige_wiedergabe(self.wiedergabe.nummer)
-        self._detail_dialog.show()
-        self._detail_dialog.raise_()
-        self._detail_dialog.activateWindow()
-
-    def _open_ki(self, aufrufe: list[dict]) -> None:
-        """Den KI-Austausch eines Eintrags zeigen. Der Transkript-Dialog schliesst
-        sich beim Fensterwechsel selbst — deshalb gehoert der neue der Seite."""
+    def _open_ki(self, nummer: int) -> None:
+        """Den KI-Austausch eines Eintrags zeigen."""
         from ..kiaustauschdialog import KiAustauschDialog
 
-        self._ki_dialog = KiAustauschDialog(aufrufe, self)
+        self._ki_dialog = KiAustauschDialog(self.store.ki_aufrufe(nummer), self)
         self._ki_dialog.show()
         self._ki_dialog.raise_()
         self._ki_dialog.activateWindow()
@@ -435,6 +436,15 @@ class HomePage(QWidget):
     def _delete_entry(self, entry_id: int) -> None:
         if self.wiedergabe.nummer == entry_id:
             self.wiedergabe.halte_an()
+        nummern = [e["id"] for e in self._treffer]
+        if entry_id == self._gewaehlt and entry_id in nummern:
+            # Der Nachbar rueckt nach — nicht der Sprung zurueck an den Anfang.
+            stelle = nummern.index(entry_id)
+            rest = nummern[:stelle] + nummern[stelle + 1:]
+            if rest:
+                self._gewaehlt = rest[min(stelle, len(rest) - 1)]
+                self._folgt = self._gewaehlt == rest[0]
+            self._detail_offen = False
         sicherung = self.store.entnehme(entry_id)
         if sicherung is not None:
             self._geloescht.append(sicherung)

@@ -46,6 +46,7 @@ from .desktopapp.vorerkennung import (
 # Der Name des IPC-Kanals gehoert zum Server (desktopapp/lebenszyklus.py). Hier
 # re-exportiert, weil `packaging/stop_fleech.py` ihn von `fleech.ui.desktop` holt —
 # und weil `_wake_running_instance()` unten die Gegenstelle ist.
+from .desktopapp.status import spiel_grund, zeige_geraete
 from .desktopapp.lebenszyklus import IPC_NAME  # noqa: F401
 from . import tonwiedergabe
 from .windowsfocus import MAX_TITLE_LEN, FocusProbe
@@ -115,6 +116,7 @@ class DesktopApp(
                 "reset": self._reset_overlay,
                 "apply_preset": self._apply_overlay_preset,
             },
+            leistung_hooks={"freigaben": lambda: list(getattr(self, "_ki_freigaben", ()))},
         )
         self.window = MainWindow(
             self.settings, self.store, panel, self._on_window_closed_to_tray,
@@ -241,6 +243,10 @@ class DesktopApp(
         nachschlagen will, ohne den Aufbau der halben App zu lesen.
         """
         self.bus.history_changed.connect(self.window.refresh_data)
+        status = self.window.leiste.status
+        self.bus.state_changed.connect(status.setze_zustand)
+        self.bus.ki_status.connect(status.setze_ki)
+        zeige_geraete(self)
         self.bus.state_changed.connect(self.tray.set_state)
         self.bus.state_changed.connect(self.overlay.set_app_state)
         self._baue_wachhund()   # meldet ungewoehnlich lange Verarbeitung (wachhund.py)
@@ -793,6 +799,8 @@ class DesktopApp(
             self.config.stt.device = "auto" if self.settings.advanced.prefer_gpu else "cpu"
             self.pipeline.stt = create_stt(self.config.stt)
             threading.Thread(target=self._warm_up_stt, daemon=True).start()
+        if section in ("hotkeys", "microphone", "ki"):
+            zeige_geraete(self)
         # Overlay-Tooltip (Bedienmodus/Fokus/Mathe/Eingriff) aktuell halten.
         self._update_mode_line()
 
@@ -871,7 +879,8 @@ class DesktopApp(
                     # Wer und woran: Bis 6.2.2 stand hier nur „Spiel gestartet" —
                     # welches Fenster es ausloeste, liess sich nicht mehr klaeren.
                     self._unload_llms_async(
-                        f"Spiel gestartet: {ctx.foreground_process or '?'}, {signal}")
+                        f"Spiel gestartet: {ctx.foreground_process or '?'}, {signal}",
+                        spiel_grund(ctx.foreground_process), ctx.foreground_process or "")
                 else:
                     log.info("Spiel nicht mehr im Vordergrund — das Modell laedt "
                              "das naechste Diktat.")

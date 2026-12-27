@@ -18,7 +18,7 @@ from .mehr import angleichen, bereich
 def build(panel) -> None:
     s = panel.settings
     seite, form = panel._page()
-    form.addRow("", hint(
+    form.addRow(hint(
         tr("Eigene Begriffe für die Spracherkennung — und Textbausteine, die ein "
            "gesprochenes Kürzel durch festen Text ersetzen.")
     ))
@@ -55,7 +55,7 @@ def build(panel) -> None:
                      "Feld — ohne KI, Zeichen für Zeichen. „\\n“ im Text = neue Zeile. "
                      "Nimm am besten zwei Wörter, die du sonst nie sagst (etwa "
                      "„Baustein Signatur“), damit nichts aus Versehen auslöst. Gilt im "
-                     "normalen Diktat, nicht in E-Mail-, Stichpunkt- und Prompt-Profilen."),
+                     "normalen Diktat, nicht in E-Mail-, Stichpunkt- und Prompt-Formaten."),
         height=90,
     )
     # Ignorier-Liste: abgelehnte Rueckfragen + weggeklickte Insights-Vorschlaege.
@@ -66,7 +66,7 @@ def build(panel) -> None:
         lambda lines: setattr(s.output, "dictionary_ignores", lines),
         placeholder="kimano => kimono",
         hint_text=tr("Paare, die nie mehr vorgeschlagen werden — aus abgelehnten "
-                     "Rückfragen und „Ignorieren“ in den Insights. Zeile löschen "
+                     "Rückfragen und „Ignorieren“ in der Statistik. Zeile löschen "
                      "holt den Vorschlag zurück."),
         height=90,
     )

@@ -260,7 +260,7 @@ class ProfilMixin:
             return True
         log.info("Profilwechsel abgelehnt — Profile sind global ausgeschaltet.")
         try:
-            self.overlay.show_profile(tr("Profile sind ausgeschaltet"))
+            self.overlay.show_profile(tr("Formate sind ausgeschaltet"))
         except Exception:
             log.debug("Profil-Anzeige fehlgeschlagen.", exc_info=True)
         return False

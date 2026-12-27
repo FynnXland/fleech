@@ -15,7 +15,7 @@ import datetime as _dt
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import (
-    QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QPixmap,
+    QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap,
 )
 from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
@@ -23,9 +23,9 @@ from PySide6.QtWidgets import (
 
 from ..i18n import dezimal, tr
 from .theme import (
-    ACCENT, ACCENT_DIM, BORDER_CARD, BORDER_CONTROL, CARD, FS_KLEIN, FS_LESE, FS_TEXT, FS_TITEL,
-    FS_ZAHL, MUTED, NAV_ACTIVE_BG, RADIUS_GROSS, RADIUS_KLEIN, RADIUS_MITTEL, TEXT, TRACK,
-    _STREAK_SHADES, style_button,
+    ACCENT, ACCENT_DIM, BORDER_CARD, BORDER_CONTROL, CARD, DEAKTIVIERT, FS_KLEIN,
+    FS_TEXT, MUTED, NAV_ACTIVE_BG, ON_ACCENT, RADIUS_GROSS, RADIUS_KLEIN,
+    RADIUS_MITTEL, ROW_HOVER, SCHWEBEND, TEXT, TRACK, _STREAK_SHADES, rund, style_button,
 )
 
 
@@ -214,51 +214,6 @@ class UsageBar(QWidget):
             p.fillRect(QRectF(0, 0, fill_w, h), QColor(ACCENT_DIM))
 
 
-class WpmGauge(QWidget):
-    """Halbkreis-Anzeige fuer das Sprechtempo (Skala bis 150 WPM) — Design-System:
-    Akzent-Bogen (Stroke 9) auf TRACK, grosse Kennzahl mittig im Bogen, Label darunter."""
-
-    STROKE = 9
-
-    def __init__(self):
-        super().__init__()
-        self.wpm = 0.0
-        self.setFixedSize(110, 78)
-
-    def set_wpm(self, wpm: float) -> None:
-        self.wpm = wpm
-        self.update()
-
-    def paintEvent(self, event) -> None:
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        s = self.STROKE
-        d = self.width() - s  # Bogen-Durchmesser (RoundCap braucht s/2 Rand)
-        rect = QRectF(s / 2, s / 2, d, d)
-        p.setPen(QPen(QColor(TRACK), s, Qt.SolidLine, Qt.RoundCap))
-        p.drawArc(rect, 180 * 16, -180 * 16)
-        share = max(0.0, min(1.0, self.wpm / 150.0))
-        if share > 0:
-            p.setPen(QPen(QColor(ACCENT), s, Qt.SolidLine, Qt.RoundCap))
-            p.drawArc(rect, 180 * 16, int(-180 * 16 * share))
-        # Kennzahl unten mittig im Bogen, Label darunter (wie die KPI-Karten).
-        value_font = self.font()
-        value_font.setPointSizeF(FS_TITEL)
-        value_font.setWeight(QFont.DemiBold)
-        p.setFont(value_font)
-        p.setPen(QColor(TEXT))
-        base = self.width() / 2 + s / 2  # Unterkante des Halbkreises
-        p.drawText(QRectF(0, base - 30, self.width(), 24),
-                   Qt.AlignHCenter | Qt.AlignBottom, str(round(self.wpm)))
-        label_font = self.font()
-        label_font.setPointSizeF(FS_KLEIN)
-        label_font.setWeight(QFont.Medium)
-        p.setFont(label_font)
-        p.setPen(QColor(MUTED))
-        p.drawText(QRectF(0, base - 4, self.width(), 16),
-                   Qt.AlignHCenter | Qt.AlignTop, tr("Wörter pro Minute"))
-
-
 class StreakCalendar(QWidget):
     """GitHub-artiger Aktivitaets-Kalender der letzten ~14 Wochen."""
 
@@ -280,8 +235,6 @@ class StreakCalendar(QWidget):
         today = _dt.date.today()
         start = today - _dt.timedelta(days=97)
         start -= _dt.timedelta(days=start.weekday())  # auf Montag ausrichten
-        weeks = ((today - start).days // 7) + 1
-        x_offset = max(0, self.width() - weeks * (self.CELL + self.GAP))
         day = start
         while day <= today:
             col = (day - start).days // 7
@@ -290,7 +243,7 @@ class StreakCalendar(QWidget):
             shade = _STREAK_SHADES[min(3, count if count < 2 else (2 if count < 4 else 3))]
             p.setBrush(QColor(shade))
             p.drawRoundedRect(
-                QRectF(x_offset + col * (self.CELL + self.GAP),
+                QRectF(col * (self.CELL + self.GAP),
                        row * (self.CELL + self.GAP), self.CELL, self.CELL), 3, 3,
             )
             day += _dt.timedelta(days=1)
@@ -351,18 +304,6 @@ def _link_button(text: str) -> QPushButton:
     return btn
 
 
-def _metric(title: str, value: str = "0") -> tuple[QFrame, QVBoxLayout, QLabel]:
-    """KPI-Karte im Design-System-Stil: gedaempfter Titel im Karten-Header,
-    grosse Kennzahl (28px/21pt) darunter; Detailzeilen haengt der Aufrufer an."""
-    frame, box = _card(title)
-    value_label = QLabel(value)
-    value_label.setStyleSheet(
-        f"color: {TEXT}; font-size: {FS_ZAHL}pt; font-weight: 600; border: none;"
-    )
-    box.addWidget(value_label)
-    return frame, box, value_label
-
-
 def enable_card_hiding(frame: QFrame, title: str, attr: str, settings, on_changed) -> None:
     """Rechtsklick auf eine Karte → „Ausblenden".
 
@@ -392,53 +333,6 @@ def enable_card_hiding(frame: QFrame, title: str, attr: str, settings, on_change
     frame.customContextMenuRequested.connect(_menu)
 
 
-def _ranked_row(name_text: str, share: float, value_text: str) -> QWidget:
-    """Eine Zeile einer Balken-Rangliste (App-Nutzung, Häufigste Wörter): Name,
-    Balken (UsageBar, share 0..1) und ein rechtsbuendiger Wert."""
-    row = QWidget()
-    h = QHBoxLayout(row)
-    h.setContentsMargins(0, 2, 0, 2)
-    h.setSpacing(10)
-    name = QLabel(name_text)
-    name.setStyleSheet(f"color: {TEXT}; font-size: {FS_LESE}pt; border: none;")
-    name.setFixedWidth(96)
-    bar = UsageBar()
-    bar.set_share(share)
-    value = QLabel(value_text)
-    value.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt; font-weight: 500; border: none;")
-    value.setFixedWidth(40)
-    # AlignRight ALLEIN verwirft die vertikale Zentrierung des Labels — der Wert
-    # saesse sonst hoeher als Balken und Name.
-    value.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-    h.addWidget(name)
-    h.addWidget(bar, 1)
-    h.addWidget(value)
-    return row
-
-
-def _rebuild_ranked_list(box: QVBoxLayout, rows: list[QWidget], entries,
-                         empty_text: str) -> list[QWidget]:
-    """Ersetzt die Zeilen einer Rangliste durch `entries` ([(name, share, value), ...])."""
-    for row in rows:
-        # erst aus Layout nehmen und verstecken, sonst wird die alte Zeile bis zum
-        # naechsten Event-Loop-Durchlauf weitergemalt (Ghost-Widgets/Duplikate).
-        box.removeWidget(row)
-        row.hide()
-        row.deleteLater()
-    new_rows = []
-    if not entries:
-        empty = QLabel(empty_text)
-        empty.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
-        box.addWidget(empty)
-        new_rows.append(empty)
-        return new_rows
-    for name_text, share, value_text in entries:
-        row = _ranked_row(name_text, share, value_text)
-        box.addWidget(row)
-        new_rows.append(row)
-    return new_rows
-
-
 def _suchfeld(platzhalter: str):
     """Schmales Suchfeld ueber einer Liste — Apps- und Profilseite teilen es sich,
     damit Suchen an beiden Stellen gleich aussieht und sich gleich anfuehlt.
@@ -457,6 +351,63 @@ def _suchfeld(platzhalter: str):
         f"  padding: 5px 9px; font-size: {FS_TEXT}pt; }}"
         f"QLineEdit:focus {{ border-color: {ACCENT}; }}")
     return feld
+
+
+def combo_qss() -> str:
+    """Auswahlliste im dunklen Stil: geschlossenes Feld UND aufgeklappte Liste, damit
+    das Dropdown nicht im hellen Systemstil aufpoppt."""
+    from .chevron import apply_chevrons
+
+    return apply_chevrons(
+        f"QComboBox {{ background: {CARD}; color: {TEXT}; border: 1px solid {BORDER_CONTROL};"
+        f"  border-radius: {RADIUS_MITTEL}px; padding: 5px 10px; font-size: {FS_TEXT}pt; }}"
+        f"QComboBox:hover {{ background: {ROW_HOVER}; }}"
+        f"QComboBox:disabled {{ color: {DEAKTIVIERT}; }}"
+        f"QComboBox::drop-down {{ border: none; width: 22px; }}"
+        f"QComboBox::down-arrow {{ width: 11px; height: 11px; margin-right: 6px;"
+        f"  image: url(__CHEV_DOWN__); }}"
+        f"QComboBox QAbstractItemView {{ background: {SCHWEBEND}; color: {TEXT};"
+        f"  border: 1px solid {TRACK}; outline: none; padding: 4px;"
+        f"  selection-background-color: {NAV_ACTIVE_BG}; selection-color: {TEXT}; }}"
+        f"QComboBox QAbstractItemView::item {{ min-height: 24px; padding: 4px 8px;"
+        f"  border-radius: {RADIUS_KLEIN}px; }}")
+
+
+def checkbox_qss() -> str:
+    """Kaestchen im eigenen Stil: Rahmen 3:1, gefuellt im Akzent mit dunklem Haken
+    (generiertes Icon, QSS kann keinen Haken zeichnen)."""
+    from .chevron import apply_chevrons
+
+    return apply_chevrons(
+        f"QCheckBox {{ color: {TEXT}; font-size: {FS_TEXT}pt; spacing: 8px; }}"
+        f"QCheckBox::indicator {{ width: 15px; height: 15px; border-radius: {RADIUS_KLEIN}px;"
+        f"  border: 1.5px solid {BORDER_CONTROL}; background: transparent; }}"
+        f"QCheckBox::indicator:hover {{ border-color: {TEXT}; }}"
+        f"QCheckBox::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT};"
+        f"  image: url(__CHEV_CHECK__); }}"
+        f"QCheckBox:disabled {{ color: {MUTED}; }}")
+
+
+def radio_qss() -> str:
+    """Radioknopf: Rahmen 3:1, gewaehlt ein Akzentring — in Fusions Standard war der
+    ungewaehlte Kreis auf dunklem Grund kaum zu sehen."""
+    return (f"QRadioButton {{ color: {TEXT}; font-size: {FS_TEXT}pt; spacing: 8px; }}"
+            f"QRadioButton::indicator {{ border-radius: {rund(16)}px; }}"
+            f"QRadioButton::indicator:unchecked {{ width: 14px; height: 14px;"
+            f"  border: 1px solid {BORDER_CONTROL}; background: transparent; }}"
+            f"QRadioButton::indicator:unchecked:hover {{ border-color: {TEXT}; }}"
+            f"QRadioButton::indicator:checked {{ width: 8px; height: 8px;"
+            f"  border: 4px solid {ACCENT}; background: {ON_ACCENT}; }}"
+            f"QRadioButton:disabled {{ color: {MUTED}; }}")
+
+
+def menue_qss() -> str:
+    """Kontext- und Auswahlmenues, auf der obersten Flaechenstufe."""
+    return (f"QMenu {{ background: {SCHWEBEND}; color: {TEXT};"
+            f"  border: 1px solid {TRACK}; border-radius: {RADIUS_MITTEL}px; padding: 4px; }}"
+            f"QMenu::item {{ padding: 6px 22px 6px 12px; border-radius: {RADIUS_KLEIN}px; }}"
+            f"QMenu::item:selected {{ background: {NAV_ACTIVE_BG}; }}"
+            f"QMenu::separator {{ height: 1px; background: {TRACK}; margin: 4px 8px; }}")
 
 
 def _passt(text: str, suche: str) -> bool:

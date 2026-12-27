@@ -71,13 +71,13 @@ def _profil_und_herkunft(settings, app: str, titel: str) -> tuple[dict | None, s
         return None, ""
     if regel:
         return treffer, tr("Regel: {regel}", regel=regel)
-    return treffer, tr("Standardprofil")
+    return treffer, tr("nichts zugeordnet")
 
 
 def beschreibe_jetzt(settings, app: str, titel: str, fleech_selbst: bool = False) -> str:
     """Ein Satz: Ziel-App, aufgeloestes Profil samt Grund, und was es bewirkt."""
     if not getattr(settings.profiles, "enabled", True):
-        return tr("Profile sind ausgeschaltet — für jedes Diktat gilt, was unter "
+        return tr("Formate sind ausgeschaltet — für jedes Diktat gilt, was unter "
                   "Einstellungen → KI & Text steht.")
 
     if fleech_selbst:
@@ -93,8 +93,8 @@ def beschreibe_jetzt(settings, app: str, titel: str, fleech_selbst: bool = False
 
     profil, herkunft = _profil_und_herkunft(settings, app, titel)
     if profil is None:
-        return kopf + " " + (tr("→ kein Profil ({grund})", grund=herkunft) if herkunft
-                             else tr("→ kein Profil"))
+        return kopf + " " + (tr("→ kein Format ({grund})", grund=herkunft) if herkunft
+                             else tr("→ kein Format"))
 
     teile = [tr("Ausgabe: {format}", format=tr(
         _FORMATE.get(profile_mode(profil), _FORMATE.get("", "Diktat (Standard)"))))]
@@ -115,6 +115,6 @@ def beschreibe_jetzt(settings, app: str, titel: str, fleech_selbst: bool = False
         # Das Ueberraschendste, was ein Profil tun kann — es drueckt Enter.
         teile.append(tr("schickt direkt ab"))
 
-    name = profilname(str(profil.get("name", "") or "")) or tr("Profil")
-    return (tr("{kopf} → Profil {name} ({grund})", kopf=kopf, name=name, grund=herkunft)
+    name = profilname(str(profil.get("name", "") or "")) or tr("Format")
+    return (tr("{kopf} → {name} ({grund})", kopf=kopf, name=name, grund=herkunft)
             + "  ·  " + "  ·  ".join(teile))

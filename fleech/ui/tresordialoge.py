@@ -26,14 +26,14 @@ from PySide6.QtWidgets import (
 
 from ..i18n import tr
 from .theme import (
-    AMBER, BG, BORDER_HAIRLINE, CARD, FS_KLEIN, FS_LESE, FS_TEXT, FS_TITEL, MUTED,
+    AMBER, BG, BORDER_HAIRLINE, CARD, FONT_MONO, FS_KLEIN, FS_LESE, FS_TEXT, FS_TITEL, MUTED,
     RADIUS_MITTEL, TEXT, style_button,
 )
 
 log = logging.getLogger(__name__)
 
 _CODE_QSS = (f"background: {CARD}; color: {TEXT}; border: 1px solid {BORDER_HAIRLINE};"
-             f" border-radius: {RADIUS_MITTEL}px; padding: 12px; font-family: Consolas, monospace;"
+             f" border-radius: {RADIUS_MITTEL}px; padding: 12px; font-family: '{FONT_MONO}';"
              f" font-size: {FS_TITEL}pt; letter-spacing: 1px;")
 
 

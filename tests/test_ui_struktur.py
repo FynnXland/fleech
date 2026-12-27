@@ -29,7 +29,7 @@ def _zeilen(pfad: pathlib.Path) -> int:
 
 
 def test_die_teile_existieren():
-    for name in ("theme.py", "widgets.py", "dialogs.py"):
+    for name in ("theme.py", "widgets.py", "dialogs.py", "seitenleiste.py", "statusfeld.py"):
         assert (UI / name).exists(), f"{name} fehlt"
     for name in ("home.py", "insights.py", "apps.py", "profiles.py"):
         assert (UI / "pages" / name).exists(), f"pages/{name} fehlt"
@@ -174,10 +174,9 @@ def test_keine_importzyklen_in_der_oberflaeche():
     # Seiten und Fenster
     "MainWindow", "HomePage", "InsightsPage", "AppsPage", "ProfilesPage",
     # Dialoge — desktop.py und Tests holen sie hier ab
-    "DictionarySuggestionDialog", "PromptDialog", "TranscriptDetailDialog",
-    "WordDetailDialog",
+    "DictionarySuggestionDialog", "PromptDialog",
     # Widgets und Helfer, die Tests direkt importieren
-    "HistoryEntryRow", "UsageBar", "WpmGauge", "StreakCalendar", "HelpBadge",
+    "HistoryEntryRow", "UsageBar", "StreakCalendar", "HelpBadge",
     "_dauer", "_diktierzeit_text", "_passt",
     # Farben und Buttons
     "ACCENT", "ACCENT_DIM", "CARD", "TEXT", "MUTED", "style_button", "button_qss",
@@ -302,7 +301,7 @@ def test_alle_hauptseiten_haben_dieselben_raender(qapp):
         "apps": AppsPage(s, store),
     }
     for name, seite in seiten.items():
-        lay = seite.layout()
+        lay = getattr(seite, "_inhalt", seite).layout()   # Verlauf: Liste neben Detail
         m = lay.contentsMargins()
         assert (m.left(), m.top(), m.right(), m.bottom()) == PAGE_MARGINS, \
             f"{name} hat eigene Ränder"

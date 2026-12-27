@@ -138,7 +138,7 @@ def test_standardprofil_bleibt_unloeschbar(qapp, tmp_path, monkeypatch):
 
 def test_globaler_profilschalter_traegt_text(qapp, tmp_path, monkeypatch):
     window, *_ = make_main_window(tmp_path, monkeypatch)
-    assert window.profiles._global_cb.text() == "Profile verwenden"
+    assert window.profiles._global_cb.text() == "Formate verwenden"
 
 
 # -- KI: Ollama-Fehler und gesperrte Knoepfe ---------------------------------------
@@ -488,7 +488,7 @@ def test_verlauf_ist_ein_tab_stopp_und_per_tastatur_bedienbar(qapp, tmp_path, mo
     assert all(isinstance(z, HistoryEntryRow) for z in zeilen_in(home._timeline_holder))
 
 
-def test_fokus_zeigt_das_loeschkreuz_wie_hover(qapp, tmp_path, monkeypatch):
+def test_fokus_waehlt_die_zeile_und_macht_sie_zum_tabstopp(qapp, tmp_path, monkeypatch):
     from PySide6.QtCore import QEvent, Qt
     from PySide6.QtGui import QFocusEvent
 
@@ -497,15 +497,14 @@ def test_fokus_zeigt_das_loeschkreuz_wie_hover(qapp, tmp_path, monkeypatch):
     window, *_ = make_main_window(tmp_path, monkeypatch, with_data=True)
     window.show_page("home")
     zeile = zeilen_in(window.home._timeline_holder)[2]
-    assert zeile._del_btn.isHidden()
     zeile.focusInEvent(QFocusEvent(QEvent.FocusIn, Qt.TabFocusReason))
-    assert not zeile._del_btn.isHidden()
+    assert zeile.gewaehlt and window.home._detail.nummer == zeile.entry_id
     # Wer fokussiert wird, wird der Tab-Stopp (Tab fuehrt dorthin zurueck).
     assert zeile.focusPolicy() == Qt.StrongFocus
     assert [z.focusPolicy() == Qt.StrongFocus
             for z in zeilen_in(window.home._timeline_holder)].count(True) == 1
-    zeile.focusOutEvent(QFocusEvent(QEvent.FocusOut, Qt.TabFocusReason))
-    assert zeile._del_btn.isHidden()
+    zeile._zeige_loeschen(True)          # Hover: das × tritt an die Stelle der Wartezeit
+    assert zeile._warten.isHidden() and not zeile._del_btn.isHidden()
 
 
 def test_pfeiltasten_wandern_und_scrollen_mit(qapp, tmp_path, monkeypatch):

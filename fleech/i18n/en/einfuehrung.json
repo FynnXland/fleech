@@ -18,7 +18,6 @@
   "Fleech schreibt, was du sprichst — in das Feld, in dem dein Cursor steht. Die Spracherkennung läuft immer auf diesem Rechner; welche KI den Text danach aufräumt, wählst du gleich selbst.": "Fleech types what you say — into whatever field your cursor is in. Speech recognition always runs on this computer; you’ll choose in a moment which AI tidies up the text afterwards.",
   "Diese Einführung klärt Sprache, KI, Mikrofon und Taste und lädt nebenbei, was Fleech braucht. Alles davon findest du später auch in den Einstellungen wieder.": "This introduction sets up language, AI, microphone and key, and downloads what Fleech needs along the way. You can find all of it in Settings later, too.",
   "In welcher Sprache diktierst du?": "Which language do you dictate in?",
-  "„Automatisch“ erkennt die Sprache bei jedem Diktat selbst. Einzelne Apps können über Profile eine eigene Sprache bekommen.": "“Automatic” detects the language for each dictation. Individual apps can get their own language through profiles.",
   "Wer räumt deinen Text auf?": "Who tidies up your text?",
   "Eine KI entfernt Füllwörter und Versprecher und setzt die Zeichen — deine Worte bleiben deine Worte.": "An AI removes filler words and slips of the tongue and adds punctuation — your words stay your words.",
   "Lokal auf diesem Rechner (empfohlen)": "Locally on this computer (recommended)",
@@ -49,7 +48,6 @@
   "Werden automatisch im Fließtext erkannt und als LaTeX geschrieben — abschaltbar unter Einstellungen → KI & Text.": "are recognized automatically in running text and written as LaTeX — you can turn this off under Settings → AI & Text.",
   "KI-Prompting": "AI prompting",
   "Strg+Alt+P: dein Diktat wird zu einem strukturierten Prompt für eine KI ausformuliert.": "Ctrl+Alt+P: your dictation is turned into a structured prompt for an AI.",
-  "Befehle und KI-Prompting brauchen eine KI — „Ohne KI“ ruhen sie. Für einzelne Apps lässt sich das Verhalten über Profile anpassen (Tab „Profile“).": "Commands and AI prompting need an AI — with “No AI” they’re paused. You can adjust the behavior for individual apps through profiles (the “Profiles” tab).",
   "Was Fleech sich merkt": "What Fleech remembers",
   "Fleech kann jedes Diktat aufheben — den gesprochenen Rohtext und den fertigen Text. Daraus entstehen die Startseite, die Auswertungen und die Wörterbuch-Vorschläge.": "Fleech can keep every dictation — the spoken raw text and the finished text. That’s what the Home page, the insights and the dictionary suggestions are built from.",
   "Gespeichert wird nur auf diesem Rechner, verschlüsselt und an deine Anmeldung gebunden. Nichts davon wird gesendet — aber es steht danach dort, standardmäßig 90 Tage lang.": "It’s stored only on this computer, encrypted and tied to your sign-in. None of it is sent anywhere — but it stays there, for 90 days by default.",
@@ -67,10 +65,8 @@
   "✓ Angekommen. Genauso landet Text in jedem anderen Programm, in dem dein Cursor steht.": "✓ Arrived. Text lands the same way in any other program where your cursor is.",
   "Rohtext einsetzen": "Insert raw text",
   "Pause": "Pause",
-  "Profil wechseln": "Switch profile",
   "Taste und Bedienung": "Key and controls",
   "Mit welcher Taste willst du diktieren? Klick auf „Aufnehmen“ und drück die Taste oder Kombination — auch eine Maus-Daumentaste geht.": "Which key do you want to dictate with? Click “Record” and press the key or combination — a mouse thumb button works too.",
-  "Während der Aufnahme erscheint eine kleine Pille am Bildschirmrand: x bricht ab, der Haken fügt ein. Weitere Tasten (Pause, Rohtext, Profile) findest du unter Einstellungen → Allgemein → Mehr Optionen.": "While recording, a small pill appears at the edge of the screen: x cancels, the check mark inserts. You’ll find more keys (pause, raw text, profiles) under Settings → General → More options.",
   "Aufgenommen wird über {taste} — auf drei Arten:": "You record with {taste} — in three ways:",
   "Halten:  {taste} gedrückt halten = aufnehmen, loslassen = fertig": "Hold:  hold {taste} = record, release = done",
   "Umschalten:  {taste} einmal drücken = Start, nochmal = fertig": "Toggle:  press {taste} once = start, again = done",
@@ -112,5 +108,9 @@
   "Der Code enthält einen Tippfehler.": "The code contains a typo.",
   "Der Code ist gültig, passt aber nicht zu diesen Daten.": "The code is valid but doesn’t match this data.",
   "Neu beginnen": "Start over",
-  "Fleech startet mit frischen Einstellungen und leerem Verlauf.\n\nDie verschlüsselten Daten werden nicht gelöscht, sondern in einen Ordner „gesperrt-…“ im Fleech-Datenordner verschoben. Taucht der Code später auf, lassen sie sich zurückholen.": "Fleech starts with fresh settings and an empty history.\n\nThe encrypted data isn’t deleted — it’s moved to a folder “gesperrt-…” in the Fleech data folder. If the code turns up later, you can bring it back."
+  "Fleech startet mit frischen Einstellungen und leerem Verlauf.\n\nDie verschlüsselten Daten werden nicht gelöscht, sondern in einen Ordner „gesperrt-…“ im Fleech-Datenordner verschoben. Taucht der Code später auf, lassen sie sich zurückholen.": "Fleech starts with fresh settings and an empty history.\n\nThe encrypted data isn’t deleted — it’s moved to a folder “gesperrt-…” in the Fleech data folder. If the code turns up later, you can bring it back.",
+  "Befehle und KI-Prompting brauchen eine KI — „Ohne KI“ ruhen sie. Für einzelne Apps lässt sich das Verhalten über Formate anpassen (Seite „Formate“).": "Commands and AI prompting need an AI — they are off “Without AI”. You can adjust the behavior for individual apps with formats (“Formats” page).",
+  "Format wechseln": "Switch format",
+  "„Automatisch“ erkennt die Sprache bei jedem Diktat selbst. Einzelne Apps können über Formate eine eigene Sprache bekommen.": "“Automatic” detects the language of each dictation. Individual apps can get their own language through formats.",
+  "Während der Aufnahme erscheint eine kleine Pille am Bildschirmrand: x bricht ab, der Haken fügt ein. Weitere Tasten (Pause, Rohtext, Formate) findest du unter Einstellungen → Diktieren → Mehr Optionen.": "While recording, a small pill appears at the edge of the screen: x cancels, the check mark inserts. More keys (pause, raw text, formats) are under Settings → Dictation → More options."
 }

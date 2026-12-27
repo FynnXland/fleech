@@ -93,49 +93,10 @@ def test_stats_empty_store(store):
     s = store.stats()
     assert s.total_words == 0 and s.wpm == 0.0 and s.streak == 0
     assert s.app_usage == [] and s.daily_counts == {}
-    assert s.top_words == []
     assert s.productive_daypart == "" and s.productive_weekday == ""
 
 
 # -- Haeufigste Woerter ("Lieblingswort") --------------------------------------------
-
-
-def test_top_words_filters_stopwords_and_counts(store):
-    store.add(rec(cleaned="Der Server war heute Nacht offline."))
-    store.add(rec(cleaned="Der Server ist jetzt wieder online."))
-    words = dict((w, c) for w, c, _share in store.stats().top_words)
-    assert words["server"] == 2
-    assert "der" not in words  # Stopwort ausgeblendet
-    assert "war" not in words
-    assert "ist" not in words
-
-
-def test_top_words_ranked_and_share_relative_to_top(store):
-    store.add(rec(cleaned="Server Server Server"))
-    store.add(rec(cleaned="Server Client Client"))
-    top = store.stats().top_words
-    assert top[0] == ("server", 4, pytest.approx(1.0))
-    assert top[1] == ("client", 2, pytest.approx(0.5))
-
-
-def test_top_words_case_insensitive_and_min_length(store):
-    store.add(rec(cleaned="Ok Ok ok, das ist ein A B Test Test."))
-    words = dict((w, c) for w, c, _share in store.stats().top_words)
-    assert words["ok"] == 3        # Gross-/Kleinschreibung zusammengefasst
-    assert words["test"] == 2
-    assert "a" not in words        # zu kurz (1 Zeichen)
-    assert "b" not in words
-
-
-def test_top_words_public_method_supports_higher_limit(store):
-    # Zehn EIGENSTAENDIGE Woerter (kein Ziffern-Suffix — _WORD_RE matcht nur
-    # Buchstaben, "wort1"/"wort2" wuerden beide auf "wort" zusammenfallen).
-    woerter = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta",
-              "theta", "iota", "kappa"]
-    for w in woerter:
-        store.add(rec(cleaned=f"{w} {w}"))
-    assert len(store.stats().top_words) == 8   # Karte: Standard-Limit
-    assert len(store.top_words(limit=20)) == 10  # Detail-Dialog: hoeheres Limit
 
 
 # -- Deine Muster (produktivste Tageszeit/Wochentag) ---------------------------------
@@ -533,18 +494,3 @@ def test_stats_korrekturen_nur_mode_cleanup(tmp_path):
     assert s.total_dictations == 2
 
 
-def test_top_words_folgt_dem_zeitraum(tmp_path):
-    import time
-
-    store = HistoryStore(tmp_path / "h.db")
-    jetzt = time.time()
-    store.add(DictationRecord(ts=jetzt - 40 * 86400, raw="a",
-                              cleaned="Sonnenblume Sonnenblume Sonnenblume",
-                              audio_seconds=5.0))
-    store.add(DictationRecord(ts=jetzt - 600, raw="b",
-                              cleaned="Kaffeemaschine Kaffeemaschine Kaffeemaschine",
-                              audio_seconds=5.0))
-
-    woerter_heute = [w for w, _c, _s in store.top_words(since=jetzt - 86400)]
-    assert "kaffeemaschine" in [w.lower() for w in woerter_heute]
-    assert "sonnenblume" not in [w.lower() for w in woerter_heute]

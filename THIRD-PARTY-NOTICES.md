@@ -30,6 +30,16 @@ The LGPL-licensed libraries are shipped as separate, unmodified shared libraries
 Python packages. You may replace them with your own builds of the same version; their
 complete source code is available at the links above.
 
+## Fonts
+
+| Files | Used for | License | Source |
+|---|---|---|---|
+| `assets/fonts/Inter-*.ttf` | Interface text | OFL-1.1 (`assets/fonts/Inter-OFL.txt`) | https://github.com/rsms/inter |
+| `assets/fonts/GeistMono-*.ttf` | Keys and numbers | OFL-1.1 (`assets/fonts/GeistMono-OFL.txt`) | https://github.com/vercel/geist-font |
+
+The files are static instances of the variable fonts from https://github.com/google/fonts,
+reduced to Latin, Greek and common symbols.
+
 ## Sounds
 
 | Files | Used for | License | Source |

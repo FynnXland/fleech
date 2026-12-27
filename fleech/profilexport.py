@@ -90,7 +90,7 @@ def lies(pfad) -> dict:
     except Exception as fehler:
         raise ValueError(tr("Datei nicht lesbar: {fehler}", fehler=fehler)) from fehler
     if not isinstance(daten, dict) or not isinstance(daten.get("items"), list):
-        raise ValueError(tr("Das ist keine Fleech-Profildatei."))
+        raise ValueError(tr("Das ist keine Datei mit Fleech-Formaten."))
     return daten
 
 

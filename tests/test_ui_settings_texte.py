@@ -186,16 +186,3 @@ def test_es_gibt_keinen_schalter_fuer_adaptive_geschwindigkeit_mehr(qapp):
     assert "kleines, schnelleres Modell" not in quelle
     assert "kurzen Weg" not in quelle
     assert not hasattr(AdvancedSettings(), "adaptive_cleanup")
-
-
-# -- A-14/E-16: Warmhaltung-Zahlen auf dem heutigen Stand ---------------------------
-
-def test_warmhaltung_zahlen_sind_aktuell(qapp):
-    import inspect
-
-    from fleech.ui.settings import advanced
-
-    quelle = inspect.getsource(advanced)
-    assert "~8 GB" not in quelle
-    assert "3,3 GB" in quelle   # gemma3:4b-text, gemessen (CPU-Modus)
-    assert "~8 s" not in quelle

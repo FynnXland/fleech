@@ -12,10 +12,14 @@ es an der QApplication haengt. Seiten- und Widget-Stylesheets kommen obendrauf.
 
 from __future__ import annotations
 
+import logging
+
 from .theme import (
-    ACCENT, ACCENT_DIM, BG, BORDER_CONTROL, CARD, DEAKTIVIERT, FS_TEXT, MUTED,
+    ACCENT, ACCENT_DIM, BG, BORDER_CONTROL, CARD, DEAKTIVIERT, FONT_UI, FS_TEXT, MUTED,
     NAV_ACTIVE_BG, RADIUS_KLEIN, RADIUS_MITTEL, SIDEBAR, TEXT, TOOLTIP_BG, TRACK,
 )
+
+log = logging.getLogger(__name__)
 
 # Deaktivierter Text (DEAKTIVIERT) bleibt unter 4,5:1 — WCAG nimmt deaktivierte
 # Elemente ausdruecklich aus, und sie sollen sich ja von bedienbaren abheben.
@@ -71,15 +75,31 @@ QToolTip {{
 """
 
 
+def lade_schriften() -> None:
+    """Die mitgelieferten Schriften anmelden. Fehlt der Ordner, nimmt Qt die
+    Systemschrift — ein Schoenheitsfehler, kein Grund, nicht zu starten."""
+    from PySide6.QtGui import QFontDatabase
+
+    from ..resources import asset
+
+    for datei in sorted(asset("fonts").glob("*.ttf")):
+        if QFontDatabase.addApplicationFont(str(datei)) < 0:
+            log.warning("Schrift %s nicht ladbar.", datei.name)
+
+
 def wende_an(app) -> None:
     """Durchgehender Dark Mode (Fusion + Brand-Palette) und Tastatur-Fokusring."""
     from PySide6.QtGui import QColor, QFont, QPalette
 
     from .chevron import apply_chevrons
     from .fokusring import installiere
+    from .widgets import checkbox_qss, combo_qss, radio_qss
 
     app.setStyle("Fusion")
-    app.setFont(QFont("Segoe UI", FS_TEXT))
+    lade_schriften()
+    schrift = QFont(FONT_UI)
+    schrift.setPointSizeF(FS_TEXT)
+    app.setFont(schrift)
     pal = QPalette()
     pal.setColor(QPalette.Window, QColor(BG))
     pal.setColor(QPalette.WindowText, QColor(TEXT))
@@ -97,5 +117,7 @@ def wende_an(app) -> None:
     for role in (QPalette.WindowText, QPalette.Text, QPalette.ButtonText):
         pal.setColor(QPalette.Disabled, role, QColor(_DISABLED))
     app.setPalette(pal)
-    app.setStyleSheet(apply_chevrons(_GLOBAL_QSS))
+    # Auswahl, Haken und Radioknopf gelten in JEDEM Fenster gleich — bis 6.6.8 trug sie
+    # nur, wer sie selbst setzte, und die Einfuehrung zeigte Fusions Standard.
+    app.setStyleSheet(apply_chevrons(_GLOBAL_QSS) + combo_qss() + checkbox_qss() + radio_qss())
     installiere(app)
