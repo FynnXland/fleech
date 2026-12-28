@@ -180,7 +180,7 @@ def test_blaettern_nimmt_verlauf_und_band_mit(fenster):
     neueste = fenster._diktat
     assert kopf.aelter.isEnabled() and not kopf.neuer.isEnabled()
     kopf.aelter.click()
-    assert fenster._diktat != neueste and fenster.home._gewaehlt == fenster._diktat
+    assert fenster._diktat != neueste and fenster.home.gewaehlt == fenster._diktat
     assert "Eintrag 1" in fenster.band.stationen["text"]._bild.text
     kopf.aelter.click()
     assert not kopf.aelter.isEnabled()
@@ -324,3 +324,64 @@ def test_nur_ablage_gilt_genau_einen_lauf():
     DesktopApp._process(app, b"x")
     assert gesehen == [(True, {"nur_ablage": True}), (False, {})]
     assert injector.nur_ablage is False
+
+
+# -- Verlauf im Fenster ------------------------------------------------------------------
+
+
+def test_leere_suche_laesst_das_band_stehen(fenster):
+    vorher = fenster.band.stationen["text"]._bild
+    fenster.home.leiste.suche.setText("gibtesnicht")
+    fenster.home._gefiltert()
+    assert fenster.home.liste.eintraege() == []
+    assert fenster.band.stationen["text"]._bild is vorher
+
+
+def test_geloeschtes_diktat_verschwindet_aus_dem_band(fenster):
+    erstes = fenster._diktat
+    fenster.home.loesche(erstes)
+    assert fenster._diktat not in (0, erstes)
+    assert "Eintrag 1" in fenster.band.stationen["text"]._bild.text
+    fenster.home.nimm_zurueck()
+    assert fenster._diktat == erstes and not fenster.kopf.neuer.isEnabled()
+
+
+def test_wort_merken_wirkt_im_woerterbuch_und_geht_ganz_zurueck(fenster):
+    regeln = fenster.settings.output.dictionary
+    vorher = list(regeln)
+    nummer = fenster._diktat
+    fenster.home._verbessere(nummer, 0, "Eintrag", "Notiz", True)
+    assert "Eintrag => Notiz" in regeln
+    assert "Eintrag => Notiz" in fenster.settings_panel._dictionary_editor.toPlainText()
+    assert fenster.band.stationen["text"]._bild.text.startswith("Notiz 0")
+    fenster.home.nimm_zurueck()
+    assert list(regeln) == vorher
+    assert "Notiz" not in fenster.settings_panel._dictionary_editor.toPlainText()
+    assert fenster.band.stationen["text"]._bild.text.startswith("Eintrag 0")
+
+
+def test_vorhandene_regel_bleibt_beim_rueckgaengig(fenster):
+    fenster.settings.output.dictionary.append("Eintrag => Notiz")
+    assert fenster._add_dictionary_rule("Eintrag", "Notiz") is None
+
+
+def test_aufbewahren_oeffnet_den_datenschutz(fenster):
+    fenster.home._oeffne_aufbewahren()
+    zeile = fenster.settings_panel._nav.currentRow()
+    assert fenster.settings_panel.PAGES[zeile] == "Datenschutz"
+
+
+def test_langes_diktat_steht_in_der_kleinen_schrift(fenster):
+    import time
+
+    from fleech.history import DictationRecord
+    from fleech.ui.theme import FS_WORT, FS_WORT_GROSS
+
+    fenster.resize(1120, 780)
+    fenster.grab()
+    offen = fenster.home.liste.eintrag(fenster._diktat)
+    assert offen._textgroesse()[0] == FS_WORT_GROSS
+    fenster._store.add(DictationRecord(ts=time.time() + 9, raw="wort " * 90,
+                                       cleaned="Wort " * 90, audio_seconds=40, app="a.exe"))
+    fenster.home.refresh()
+    assert fenster.home.liste.eintrag(fenster._diktat)._textgroesse()[0] == FS_WORT

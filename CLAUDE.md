@@ -133,6 +133,10 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   `desktopapp/status.py`), `masse` (drei Höhenstufen), `diktatbild` (ohne Qt: was das Band zeigt),
   `wortspur` (zeichnet Balken und Striche). Einstellungen als Sätze: `satz`, `wort`, `haken`,
   `ausserdem` — Sätze ohne parent bauen und in Lesefolge ins Layout legen, sonst stimmt Tab nicht.
+  Station Text (7.3.0, ersetzt `pages/home.py`): `station_text` (Seite, Auswahl, Rückgängig) mit
+  `diktatliste` (Rollen, Nachladen), `eintrag` (ein Diktat, zu und offen), `worttext` (anklickbare
+  Wörter), `besser` („Wort verbessern“), `einzelheiten` („Mehr“), `eintragstaten`, `verlaufsleiste`,
+  `leerstand`, `knopf`. Das Band folgt `StationText.diktat_gewaehlt`.
   `fleech/wortvergleich.py` sagt, welche Wörter gestrichen oder geändert sind.
   `desktopapp/verworfen.py`: verworfene Aufnahme bis zum nächsten Diktat im Arbeitsspeicher.
 - **Oberfläche 7.0:** `zweispalter.py` (Liste +

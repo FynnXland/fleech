@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-APP_VERSION = "7.2.0"  # neue Oberfläche: Band mit Stimme, Wörter, Format, Text
+APP_VERSION = "7.3.0"  # neuer Verlauf, Wort verbessern
 
 
 def _read_build() -> str:

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import logging
 import sys
+from functools import partial
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence, QShortcut
@@ -41,7 +42,6 @@ from .dialogs import (  # noqa: F401
     DictionarySuggestionDialog, PromptDialog,
 )
 from .pages.apps import _STALE_APP_DAYS, AppsPage  # noqa: F401
-from .pages.home import HistoryEntryRow, HomePage  # noqa: F401
 from .pages.insights import (  # noqa: F401
     _DAYPART_LABELS, _RANGE_DAYS, INSIGHT_RANGES, InsightsPage, _processing_summary,
 )
@@ -55,6 +55,7 @@ from .weg.diktatbild import bild
 from .weg.fusszeile import Fusszeile
 from .weg.kopfzeile import Kopfzeile, wann
 from .weg.masse import stufe
+from .weg.station_text import StationText
 from ..protokolltext import inhalt
 
 
@@ -62,7 +63,6 @@ log = logging.getLogger(__name__)
 
 
 MINDESTGROESSE = (720, 520)
-DIKTATE_IM_BAND = 200         # so weit blaettern die Pfeile in der Kopfzeile zurueck
 
 
 class MainWindow(QMainWindow):
@@ -150,17 +150,18 @@ class MainWindow(QMainWindow):
             kuerzel.activated.connect(self.band.stationen[schluessel].click)
         self._store = store
         self.ton_fn = None             # callable(nummer) → Aufnahme, sonst das Tonarchiv
-        self._diktate: list[dict] = []
+        self._gezeigt: dict | None = None
         self._diktat = 0               # Nummer des Diktats im Band
-        self._diktat_folgt = True      # das Band zeigt immer das neueste
         self._bildstand = None
         layout.addWidget(self.kopf)
         layout.addWidget(self.band)
 
         # -- Seiten ----------------------------------------------------------------
         self._stack = QStackedWidget()
-        self.home = HomePage(settings, store, on_change=self._on_history_edited,
-                             on_reprocess=on_reprocess)
+        self.home = StationText(settings, store, on_change=self._on_history_edited,
+                                on_reprocess=on_reprocess,
+                                on_regel=self._add_dictionary_rule,
+                                on_aufbewahren=self._oeffne_datenschutz)
         self.home.diktat_gewaehlt.connect(self._zeige_diktat)
         self.insights = InsightsPage(store, on_add_rule=self._add_dictionary_rule,
                                      settings=settings,
@@ -210,27 +211,44 @@ class MainWindow(QMainWindow):
 
         return oeffne(getattr(self.settings.advanced, "kontext_lernen", True))
 
-    def _add_dictionary_rule(self, wrong: str, right: str) -> None:
-        """Vorschlag aus den Insights als Woerterbuch-Regel uebernehmen.
+    def _oeffne_datenschutz(self) -> None:
+        self.show_page("settings")
+        self.settings_panel._nav.setCurrentRow(6)
+
+    def _add_dictionary_rule(self, wrong: str, right: str):
+        """Vorschlag aus der Statistik oder „Wort verbessern“ als Woerterbuch-Regel.
+
+        Gibt zurueck, womit genau diese Regel wieder verschwindet (fuer „Rueckgaengig“),
+        oder None, wenn es sie schon gab.
 
         Ein Klick statt „Einstellungen oeffnen, Woerterbuch finden, Zeile tippen" —
         genau die Handlung, auf die die Beobachtung hinauslaeuft."""
         line = f"{wrong} => {right}"
         rules = self.settings.output.dictionary
         if any(str(existing).strip().lower() == line.lower() for existing in rules):
-            return
+            return None
         rules.append(line)
         self.settings.save()
         log.info("Woerterbuch-Regel aus Insights uebernommen: %s", inhalt(line))
         self._kontext_vergessen(wrong)
-        # Settings-Seite und laufende Pipeline nachziehen (dieselbe Nahtstelle, die
-        # auch der Editor nutzt) — sonst greift die Regel erst nach einem Neustart.
+        self._woerterbuch_geaendert()
+        return partial(self._entferne_regel, line)
+
+    def _entferne_regel(self, zeile: str) -> None:
+        regeln = self.settings.output.dictionary
+        if zeile in regeln:
+            regeln.remove(zeile)
+            self.settings.save()
+            log.info("Woerterbuch-Regel zurueckgenommen: %s", inhalt(zeile))
+            self._woerterbuch_geaendert()
+
+    def _woerterbuch_geaendert(self) -> None:
+        """Settings-Seite und laufende Pipeline nachziehen (dieselbe Nahtstelle, die auch
+        der Editor nutzt) — sonst greift die Aenderung erst nach einem Neustart."""
         notify = getattr(self.settings_panel, "_on_changed", None)
         if callable(notify):
             notify("dictionary")
-        reload_editor = getattr(self.settings_panel, "reload_dictionary", None)
-        if callable(reload_editor):
-            reload_editor()
+        self._reload_dictionary_editor()
 
     def _kontext_vergessen(self, falsch: str) -> None:
         """Die falsche Schreibweise auch aus dem Gedaechtnis nehmen (V-14/H-B3).
@@ -277,7 +295,6 @@ class MainWindow(QMainWindow):
             self.settings_panel.commit()
         self._stack.setCurrentIndex(index)
         self._markiere_seite()
-        self._lade_diktate()
         if key == "home":
             self.home.refresh()
         elif key == "insights":
@@ -299,32 +316,20 @@ class MainWindow(QMainWindow):
 
     # -- Das Diktat im Band ---------------------------------------------------------
 
-    def _lade_diktate(self) -> None:
-        """Liste fuer die Pfeile nachziehen; das Band folgt dem neuesten Diktat, bis
-        jemand ein aelteres waehlt."""
-        self._diktate = self._store.recent(DIKTATE_IM_BAND)
-        gewaehlt = next((e for e in self._diktate if e["id"] == self._diktat), None)
-        if self._diktat_folgt or gewaehlt is None:
-            gewaehlt = self._diktate[0] if self._diktate else None
-        self._zeige_diktat(gewaehlt)
-
     def _blaettere(self, schritt: int) -> None:
-        nummern = [e["id"] for e in self._diktate]
-        if self._diktat not in nummern:
-            return
-        ziel = nummern.index(self._diktat) + schritt
-        if 0 <= ziel < len(nummern):
-            self._zeige_diktat(self._diktate[ziel])
-            self.home.waehle(nummern[ziel])
+        self.home.schritt(schritt)
+
+    def _stelle_pfeile(self) -> None:
+        eintrag = self._gezeigt
+        self.kopf.setze_diktat(wann(eintrag["ts"]) if eintrag else "",
+                               bool(self.home.nachbar(1)), bool(self.home.nachbar(-1)))
 
     def _zeige_diktat(self, eintrag: dict | None) -> None:
-        nummern = [e["id"] for e in self._diktate]
-        nummer = eintrag["id"] if eintrag else 0
-        self._diktat = nummer
-        self._diktat_folgt = not nummern or nummer == nummern[0]
-        stelle = nummern.index(nummer) if nummer in nummern else -1
-        self.kopf.setze_diktat(wann(eintrag["ts"]) if eintrag else "",
-                               0 <= stelle < len(nummern) - 1, stelle > 0)
+        if eintrag is None and self.home.leiste.aktiv():
+            return                     # nur die Suche ist leer, nicht der Verlauf
+        self._gezeigt = eintrag
+        nummer = self._diktat = eintrag["id"] if eintrag else 0
+        self._stelle_pfeile()
         stand = (nummer, eintrag["cleaned"], eintrag.get("ton")) if eintrag else None
         if stand == self._bildstand:
             return                     # sonst laese jede Aktualisierung die Aufnahme neu
@@ -373,16 +378,17 @@ class MainWindow(QMainWindow):
     def _on_history_edited(self) -> None:
         """Nach dem Loeschen eines einzelnen Verlaufseintrags: Insights nachziehen."""
         self.insights.refresh()
+        self._stelle_pfeile()
 
     def refresh_data(self) -> None:
         """Nach jedem aufgezeichneten Diktat: sichtbare Seite aktualisieren."""
         if not self.isVisible():
             return
-        self._lade_diktate()
+        # Immer: Nach der Liste richtet sich das Band, und das steht ueber jeder Seite.
+        self.home.refresh()
+        self._stelle_pfeile()
         current = self._stack.currentIndex()
-        if current == 0:
-            self.home.refresh()
-        elif current == 1:
+        if current == 1:
             self.insights.refresh()
         elif current == 2:
             self.profiles.refresh()
@@ -391,6 +397,8 @@ class MainWindow(QMainWindow):
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
+        self.home.refresh()            # Diktate aus der Zeit im Tray
+        self._stelle_pfeile()
         # Titelleiste/Rahmen in App-Farben (Win 11, Best-Effort) — nahtloser Uebergang
         # statt Standard-Windows-Chrome. hide_caption: kein Icon/„Fleech x.y.z" in der
         # Leiste (der Fenstertitel bleibt fuer Taskleiste/Alt-Tab erhalten).

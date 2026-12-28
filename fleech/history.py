@@ -397,6 +397,26 @@ class HistoryStore:
             return False
         return True
 
+    def setze_text(self, entry_id: int, text: str) -> str | None:
+        """Den eingefuegten Text eines Diktats aendern („Wort verbessern"). Der Rohtext
+        bleibt original, die davon abhaengigen Zahlen ziehen mit.
+
+        Gibt den bisherigen Text zurueck; mit ihm aufgerufen, ist die Aenderung wieder
+        weg. None, wenn es das Diktat nicht gibt oder das Schreiben scheiterte."""
+        try:
+            with self._connect() as con:
+                zeile = con.execute("SELECT raw, cleaned FROM dictations WHERE id = ?",
+                                    (entry_id,)).fetchone()
+                if zeile is None:
+                    return None
+                con.execute(
+                    "UPDATE dictations SET cleaned = ?, words = ?, corrected = ? WHERE id = ?",
+                    (text, len(text.split()), corrected_word_count(zeile[0], text), entry_id))
+        except Exception:
+            log.exception("Historie: Text zu Eintrag %s nicht aenderbar.", entry_id)
+            return None
+        return zeile[1]
+
     # -- Lesen ----------------------------------------------------------------------
 
     def recent(self, limit: int = 50) -> list[dict]:

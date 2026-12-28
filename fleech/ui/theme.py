@@ -119,12 +119,13 @@ MODUS_FARBEN = {"math": "#AA78F0", "prompt": "#E8A13C",
 
 # -- Schrift ------------------------------------------------------------------------
 #
-# Fuenf Stufen nach Rolle (Oberflaeche 7.0; bis 6.6.8 sechs, bis 6.6.4 vierzehn):
+# Sechs Stufen nach Rolle (Oberflaeche 7.0; bis 6.6.8 sechs, bis 6.6.4 vierzehn):
 #
 #   FS_KLEIN       12 px  Hinweise, Abschnittsmarken, Chips, Nebenspalten
 #   FS_TEXT        13 px  Grundschrift: Formulare, Listen, Knoepfe, Lesetext (= FS_LESE)
 #   FS_UNTERTITEL  15 px  Ueberschrift innerhalb einer Seite
 #   FS_WORT        16 px  deine Worte und die Einstellungssaetze (fleech/ui/weg)
+#   FS_WORT_GROSS  22 px  das geoeffnete Diktat (fleech/ui/weg)
 #   FS_TITEL       20 px  Seitentitel und Kennzahlen (= FS_ZAHL)
 #
 # Dazu FS_MARKE fuer den Schriftzug „Fleech" neben dem Logo — Teil der Marke,
@@ -135,11 +136,13 @@ FS_TEXT = 9.75
 FS_LESE = FS_TEXT
 FS_UNTERTITEL = 11.25
 FS_WORT = 12
+FS_WORT_GROSS = 16.5
 FS_TITEL = 15
 FS_ZAHL = FS_TITEL
 FS_MARKE = 11.25
 FS_START = 40          # Schriftzug im Startfenster, ebenfalls Teil der Marke
-SCHRIFTSTUFEN = (FS_KLEIN, FS_TEXT, FS_UNTERTITEL, FS_WORT, FS_TITEL)
+SCHRIFTSTUFEN = (FS_KLEIN, FS_TEXT, FS_UNTERTITEL, FS_WORT, FS_TITEL,
+                 FS_WORT_GROSS)
 
 # Beide Schriften liegen in `assets/fonts` und werden in `grundstil.py` geladen — damit
 # sieht Fleech unter Windows und Linux gleich aus. Zahlen und Tasten stehen in der

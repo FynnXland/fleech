@@ -175,11 +175,11 @@ def test_keine_importzyklen_in_der_oberflaeche():
 
 @pytest.mark.parametrize("name", [
     # Seiten und Fenster
-    "MainWindow", "HomePage", "InsightsPage", "AppsPage", "ProfilesPage",
+    "MainWindow", "InsightsPage", "AppsPage", "ProfilesPage",
     # Dialoge — desktop.py und Tests holen sie hier ab
     "DictionarySuggestionDialog", "PromptDialog",
     # Widgets und Helfer, die Tests direkt importieren
-    "HistoryEntryRow", "UsageBar", "StreakCalendar", "HelpBadge",
+    "UsageBar", "StreakCalendar", "HelpBadge",
     "_dauer", "_diktierzeit_text", "_passt",
     # Farben und Buttons
     "ACCENT", "ACCENT_DIM", "CARD", "TEXT", "MUTED", "style_button", "button_qss",

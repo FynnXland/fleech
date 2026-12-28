@@ -25,7 +25,7 @@ from ..theme import (
     AUF_MARKER, BORDER_CONTROL, DEAKTIVIERT, FS_KLEIN, FS_TEXT, MARKER, MUTED,
     RADIUS_KLEIN, RADIUS_MITTEL, SCHWEBEND, TEXT,
 )
-from .satz import satzschrift
+from .satz import SATZ_PT, satzschrift
 
 HOEHE = 26
 _LUFT = 3            # links und rechts vom Text
@@ -37,11 +37,13 @@ class Wort(QAbstractButton):
     """Grundform: zeichnet den Wert als Wort und meldet dem Satz neue Breiten."""
 
     winkel = True
+    # Als Klassenwert: Eine später gesetzte Schrift nimmt Qt beim Umhängen zurück.
+    pt = SATZ_PT
 
     def __init__(self, name: str, parent=None):
         super().__init__(parent)
         self.name = name
-        self.setFont(satzschrift(self.font(), fett=True))
+        self.setFont(satzschrift(self.font(), fett=True, pt=self.pt))
         self.setCursor(Qt.PointingHandCursor)
         self.setFocusPolicy(Qt.StrongFocus)
         self.setAttribute(Qt.WA_Hover, True)

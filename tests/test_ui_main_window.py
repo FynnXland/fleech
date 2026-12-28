@@ -88,8 +88,7 @@ def test_main_window_navigation_and_refresh(qapp, tmp_path, monkeypatch):
     assert window.insights._words_value.text() != "0"   # Daten kamen an
     window.show_page("home")
     assert window._stack.currentIndex() == 0
-    # Verlauf enthaelt Eintraege (mehr Widgets als nur der Stretch)
-    assert window.home._timeline.count() > 2
+    assert len(window.home.liste.eintraege()) == 3
     window.show_page("profiles")
     assert window._stack.currentIndex() == 2
     window.show_page("apps")
@@ -183,29 +182,12 @@ def test_home_delete_single_entry(qapp, tmp_path, monkeypatch):
     assert len(before) == 3
     victim_id = before[0]["id"]
 
-    window.home._delete_entry(victim_id)
+    window.home.loesche(victim_id)
     after = store.recent(limit=50)
     assert len(after) == 2
     assert victim_id not in [e["id"] for e in after]
     # Insights zog automatisch mit (kein Crash, Store konsistent)
     assert window.insights._words_value.text() != ""
-
-def test_home_entry_rows_are_clickable_and_open_full_text(qapp, tmp_path, monkeypatch):
-    from fleech.history import DictationRecord
-    from fleech.ui.main_window import HistoryEntryRow
-
-    window, _p, store, _s, _c = make_main_window(tmp_path, monkeypatch)
-    long_text = "Dies ist ein sehr langer Diktattext, " + "wort " * 80 + "Schluss."
-    store.add(DictationRecord(ts=1_700_000_000.0, raw="roh", cleaned=long_text,
-                              audio_seconds=20.0, app="Code.exe"))
-    window.show_page("home")
-
-    rows = window.home.findChildren(HistoryEntryRow)
-    assert len(rows) == 1
-
-    rows[0].clicked.emit()
-    # Der Detailbereich haelt den VOLLEN (nicht abgeschnittenen) Text.
-    assert long_text in window.home._detail._eingefuegt.text()
 
 def test_history_delete_and_recent_has_id(tmp_path):
     import time
@@ -228,17 +210,14 @@ def test_interface_toggles_hide_cards(qapp, tmp_path, monkeypatch):
     ui = settings.interface
     # Default: alles sichtbar (nicht explizit versteckt)
     assert not window.insights._streak_frame.isHidden()
-    assert not window.home._stats_frame.isHidden()
 
     ui.insights_show_streak = False
     ui.insights_show_app_usage = False
     ui.insights_show_patterns = False
-    ui.home_show_stats = False
     window.apply_interface()
     assert window.insights._streak_frame.isHidden()
     assert window.insights._usage_frame.isHidden()
     assert window.insights._pattern_frame.isHidden()
-    assert window.home._stats_frame.isHidden()
     # Die Wartezeit blieb unangetastet
     assert not window.insights._processing_frame.isHidden()
 

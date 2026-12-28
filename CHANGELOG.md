@@ -11,6 +11,23 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 7.3.0 — 2026-12-28
+
+*Noch nicht veröffentlicht. Dritter Schritt zur neuen Oberfläche.*
+
+**Neuer Verlauf.** Das neueste Diktat steht oben, groß und ganz zu lesen, die älteren darunter.
+Ein Klick öffnet jedes an Ort und Stelle. Hinter „Mehr“ steht, was du gesprochen hast und was
+Fleech gestrichen hat, dazu Wartezeit, Modelle und das Gespräch mit der KI.
+
+**Wort falsch? Anklicken.** Klick im offenen Diktat auf ein falsches Wort und schreib es richtig.
+„Merken“ ändert es im Verlauf und legt eine Regel im Wörterbuch an, damit es künftig stimmt.
+„Nur an dieser Stelle“ ändert nur dieses eine Wort. Beides lässt sich rückgängig machen, und was
+du wirklich gesagt hast, bleibt immer gespeichert.
+
+**„Als Datei sichern“ nimmt alle Treffer**, nicht mehr nur die angezeigten.
+
+**Die Zahlen von heute** stehen nicht mehr über dem Verlauf, sondern nur noch in der Statistik.
+
 ## 7.2.0 — 2026-12-28
 
 *Noch nicht veröffentlicht. Zweiter Schritt zur neuen Oberfläche.*

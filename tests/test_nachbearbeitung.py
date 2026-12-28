@@ -137,7 +137,7 @@ def test_waehrend_eines_diktats_wird_nicht_nachbearbeitet(qapp):
 
 def test_eintrag_ohne_rohtranskript_wird_uebersprungen(qapp, tmp_path, monkeypatch):
     """Alte Einträge können ohne `raw` in der Datenbank stehen."""
-    from fleech.ui.main_window import HomePage
+    from fleech.ui.pages.home import HomePage
     from fleech.history import HistoryStore
     from fleech.usersettings import UserSettings
 
@@ -160,7 +160,7 @@ def test_kontextmenue_bietet_die_ausgabeformate(qapp, tmp_path):
     from PySide6.QtWidgets import QMenu
 
     from fleech.history import HistoryStore
-    from fleech.ui.main_window import HomePage
+    from fleech.ui.pages.home import HomePage
     from fleech.usersettings import UserSettings
 
     store = HistoryStore(tmp_path / "h.db")
@@ -184,7 +184,7 @@ def test_kontextmenue_bietet_die_ausgabeformate(qapp, tmp_path):
 
 def test_kopieren_legt_text_in_die_zwischenablage(qapp, tmp_path, zwischenablage):
     from fleech.history import HistoryStore
-    from fleech.ui.main_window import HomePage
+    from fleech.ui.pages.home import HomePage
     from fleech.usersettings import UserSettings
 
     seite = HomePage(UserSettings(), HistoryStore(tmp_path / "h.db"))
@@ -247,7 +247,7 @@ def test_startseite_oeffnet_das_fenster_VOR_dem_auftrag(qapp, tmp_path):
     """Reihenfolge: erst das Fenster, dann die Arbeit. Andersherum koennte eine
     sehr schnelle Antwort da sein, bevor es jemanden gibt, der sie anzeigt."""
     from fleech.history import HistoryStore
-    from fleech.ui.main_window import HomePage
+    from fleech.ui.pages.home import HomePage
     from fleech.usersettings import UserSettings
 
     reihenfolge = []
