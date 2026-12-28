@@ -119,6 +119,7 @@ formulieren vorerst nur auf Deutsch.
 
 - **Acht Formate zum Start.** Standard, Geschäftlich, Privat, Coding, Mathe, E-Mail, KI-Prompt
   und Stichpunkte. Ändere sie, lösch die, die du nicht brauchst, oder leg eigene an.
+  Nimmst du unter *Format* einen Haken weg, gilt überall Standard; die anderen bleiben gespeichert.
 - **Wort verbessern.** Im Verlauf ein falsches Wort anklicken und das richtige eintippen.
   Fleech korrigiert den Text dort und mit *Merken* auch künftige Diktate.
 - **Persönliches Wörterbuch.** Namen und Fachbegriffe so, wie du sie schreibst, und ein Hinweis für Whisper.

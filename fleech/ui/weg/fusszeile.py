@@ -4,8 +4,8 @@ Oben steht, was war, unten, was kommt. Der Zustand steht immer als Wort da. Läd
 gerade oder ruht sie, steht es daneben: Eine entladene KI war der häufigste Grund für
 „mal dauert es länger, mal kürzer“ (Nutzer, 2026-12-22).
 
-Welches Format gilt und warum, rechnet `naechstes()` ohne Qt aus, in derselben
-Reihenfolge wie beim Diktat (`jetztzeile._profil_und_herkunft`).
+Welches Format gilt und warum, sagt `profiles.geltendes`, wie beim Diktat selbst;
+`naechstes()` macht ohne Qt den Satz daraus.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QWidget
 
 from ...i18n import N_, tr
-from ...profiles import anzeigename, profil_fuer_app
+from ...profiles import anzeigename, geltendes
 from .jetztzeile import ist_fleech_selbst
 from ..state import AppState
 from ..theme import (
@@ -40,23 +40,22 @@ _TAKT_MS = 1000
 
 
 class Naechstes(NamedTuple):
-    format: str          # angezeigter Name, leer = Formate sind aus
+    format: str          # angezeigter Name
     satz: str            # mit {format} als Platzhalter
+    fest: bool = False   # Formate sind aus: Es gibt nichts zu wählen
 
 
 def naechstes(settings, app: str = "", titel: str = "", zuletzt: bool = False) -> Naechstes:
     """`zuletzt`: Fleech selbst ist vorn, `app` war es davor."""
-    if not getattr(settings.profiles, "enabled", True):
-        return Naechstes("", tr("Formate sind ausgeschaltet."))
     platz = "{format}"
-    gewaehlt = str(getattr(settings.profiles, "active", "") or "")
-    if gewaehlt:
-        return Naechstes(anzeigename(gewaehlt),
+    treffer, regel, herkunft = geltendes(settings.profiles, app, titel)
+    if herkunft in ("hand", "verwaist"):
+        return Naechstes(anzeigename(settings.profiles.active),
                          tr("Das nächste Diktat wird {format}, von Hand gewählt.", format=platz))
-    treffer, regel = profil_fuer_app(settings.profiles.items, app, titel)
     name = anzeigename(str((treffer or {}).get("name", "") or "Standard"))
     if not regel or not app:
-        return Naechstes(name, tr("Das nächste Diktat wird {format}.", format=platz))
+        return Naechstes(name, tr("Das nächste Diktat wird {format}.", format=platz),
+                         fest=herkunft == "aus")
     satz = (tr("Das nächste Diktat wird {format}, weil {app} zuletzt vorn war.",
                format=platz, app=app_name(app)) if zuletzt else
             tr("Das nächste Diktat wird {format}, weil {app} vorn ist.",
@@ -193,8 +192,10 @@ class Fusszeile(QWidget):
         else:
             n = naechstes(self._settings, *self._fremd, zuletzt=getattr(self, "_selbst", False))
             satz = n.satz
-            if n.format and self._stufe is not HOCH:
+            if self._stufe is not HOCH:
                 satz = tr("Als Nächstes {format}", format="{format}")
+            if n.fest:                       # nur Text, kein Wort zum Anklicken
+                n, satz = n._replace(format=""), satz.replace("{format}", n.format)
             davor, platz, danach = satz.partition("{format}")
             lage = " ".join(t for t in (tr(_ZUSTAND.get(self._zustand, _ZUSTAND[AppState.IDLE])),
                                         ki_satz(*self._ki)) if t)

@@ -726,7 +726,7 @@ class HistoryStore:
 
     def format_nutzung(self, seit: float) -> dict:
         """{Name des Formats: Anzahl Diktate} seit `seit`. "" = Diktate ohne Angabe
-        (vor 5.10.4 oder bei ausgeschalteten Formaten)."""
+        (vor 5.10.4, oder bis 7.8 bei ausgeschalteten Formaten)."""
         try:
             with self._connect() as con:
                 return dict(con.execute("SELECT profile, COUNT(*) FROM dictations "

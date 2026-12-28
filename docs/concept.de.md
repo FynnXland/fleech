@@ -949,7 +949,12 @@ Vorbelegt wird — in dieser Reihenfolge — mit dem dort häufig von Hand gewä
 (mindestens 8 Diktate und mindestens 70 %), sonst mit dem dort tatsächlich gelaufenen
 Ausgabeformat, sonst mit dem Standardformat. Zugewiesen wird **nie automatisch**.
 
-Formate lassen sich global abschalten; dann gilt überall die Grundeinstellung.
+**Formate abschalten.** Ganz oben an der Station *Format* steht ein Haken: „Je nach App ein eigenes
+Format verwenden.“ Ohne ihn bekommt jedes Diktat das Standardformat mit allem, was dort eingestellt
+ist. Alle anderen Formate, ihre Apps und die Wahl von Hand ruhen; sie bleiben gespeichert und gelten
+wieder, sobald der Haken sitzt. Bis 7.8 galten ohne Haken nur die allgemeinen Einstellungen, auch das
+Standardformat zählte dann nicht. Die Taste für den KI-Prompt wirkt weiter, denn sie gilt nur für ein
+einzelnes Diktat.
 
 ---
 
@@ -1456,6 +1461,7 @@ wird; einmal je Gerätewechsel.
 
 | Einstellung | Bedeutung | Standard |
 |---|---|---|
+| Je nach App ein eigenes Format | aus = jedes Diktat bekommt das Standardformat, alle anderen ruhen und bleiben gespeichert | an |
 | Formate | anlegen, ändern, zuordnen, löschen ([Kapitel 7](#7-formate)) | acht mitgelieferte |
 | Wer den Text formt | **die KI auf diesem Rechner** (Ollama) · OpenAI · Anthropic (Claude) · Google Gemini · Mistral · Groq · OpenRouter · eigener Server (OpenAI-kompatibel) · **niemand** (nur Spracherkennung) | die KI auf diesem Rechner |
 | Eingriffsgrad | wie stark die KI eingreift: *gar nicht* / *behutsam* / *stark* ([4.1](#41-bereinigung-standard)) | behutsam |
@@ -1468,7 +1474,6 @@ wird; einmal je Gerätewechsel.
 | Taste zum Wechseln | kurz drücken = nächstes Format, halten = Auswahlliste am Mauszeiger; gedacht für eine Maus-Zusatztaste | unbelegt |
 | Taste für den KI-Prompt | **nur während einer Aufnahme**: dieses eine Diktat wird zum Prompt | Strg+Alt+P |
 | Schnellwechsel je App | welche Formate in einer App zur Wahl stehen | alle freigegebenen |
-| Formate verwenden | aus = für jedes Diktat gilt, was unter „KI“ und bei *Wörter* steht | an |
 | Sichern und einlesen | Formate, ihre Apps und den Schnellwechsel als Datei | — |
 
 Unter der Wahl der KI steht **ein Satz, wohin der Text geht**: lokal „Alles bleibt auf diesem

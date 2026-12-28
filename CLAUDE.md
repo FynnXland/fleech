@@ -82,7 +82,9 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   an-/abmeldet (MME-Nummern rutschen sonst, 6.6.2). Neuer Eingabestrom = `merke()`; solange
   einer offen ist, wird nicht neu eingelesen (Pa_Terminate ließe ihn dangling).
 - `fleech/formula.py`, `document.py` — Formeln (gesprochene Mathematik → LaTeX), Diktat-Puffer.
-- `fleech/profiles.py` — App-Profile: Regeln (Prozess + Titel), Farben, Schnellwechsel.
+- `fleech/profiles.py` — App-Profile: Regeln (Prozess + Titel), Farben, Schnellwechsel. Welches Profil
+  gilt, entscheidet nur `geltendes()` (Verarbeitung, Pille, Fußzeile, Station); `enabled=False` =
+  überall das Standardprofil, alles andere ruht.
 - `fleech/usersettings.py` — `%APPDATA%\Fleech\settings.json` (Dataclasses, additive Migration).
   Importiert `profiles`, **nie umgekehrt**. `save()` (Schreiben seit 6.6.3 in
   `fleech/einstellungsdatei.py`, gibt `bool` zurück) läuft unter einem Modul-Lock mit

@@ -70,7 +70,7 @@ def test_naechstes_format_nennt_den_grund():
     assert ohne.format == "Standard" and "weil" not in ohne.satz
     assert "von Hand" in naechstes(_einstellungen(active="E-Mail"), "notepad.exe").satz
     aus = naechstes(_einstellungen(enabled=False), "thunderbird.exe")
-    assert aus.format == "" and "ausgeschaltet" in aus.satz
+    assert aus.format == "Standard" and aus.fest and aus.satz == ohne.satz and not ohne.fest
 
 
 def test_geladene_ki_ist_keine_nachricht():

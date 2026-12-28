@@ -115,6 +115,7 @@ optionally by window title. The three rewriting formats are German only for now.
 
 - **Eight formats to start with.** Standard, Business, Personal, Coding, Math, Email,
   AI prompt and Bullet points. Change them, delete the ones you don't need, or add your own.
+  Untick one box under *Format* and every dictation uses Standard; the others stay saved.
 - **Fix a word.** Click a wrong word in the history and type the right one. Fleech corrects
   the text there and, if you choose *Remember*, in future dictations too.
 - **Personal dictionary.** Names and jargon spelled your way, and a hint for Whisper.

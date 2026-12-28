@@ -129,13 +129,13 @@ class Formatinnen(QWidget):
             ("", tr("wie sonst"), tr("So, wie es unter „Wörter“ steht.")),
             ("on", tr("immer")), ("off", tr("nie"), tr("Das Rufwort ist dann ein Wort wie jedes "
                                                        "andere."))])
+        self.farbsatz = Satz(tr("Seine Farbe, auch als Ring an der Pille: {farbe}"),
+                             {"farbe": self.farbe})
         teile = [Satz(tr("Das Format heißt {name}."), {"name": self.name}), self.vergeben,
-                 Satz(tr("Seine Farbe, auch als Ring an der Pille: {farbe}"),
-                      {"farbe": self.farbe}),
-                 self.ausnahme, self.absenden, self.mail,
+                 self.farbsatz, self.ausnahme, self.absenden, self.mail,
                  Satz(tr("Auf das Rufwort für Befehle hört Fleech hier {befehle}."),
                       {"befehle": self.befehle})]
-        inhalt = tr("Name, Farbe, Ausnahme nach Fenstertitel, Enter, Rufwort")
+        self._inhalt = tr("Name, Farbe, Ausnahme nach Fenstertitel, Enter, Rufwort")
         if not self._standard:
             self.platz = Auswahl(tr("Platz in der Liste"), [], None)
             self.platz.gewaehlt.connect(self._platz_gewaehlt)
@@ -144,8 +144,8 @@ class Formatinnen(QWidget):
             teile.insert(3, Satz(tr("In der Liste und im Schnellwechsel steht es {platz}."),
                                  {"platz": self.platz}))
             teile.append(Satz("{weg}", {"weg": self.weg}))
-            inhalt = tr("Name, Farbe, Platz, Ausnahme nach Fenstertitel, Enter, Rufwort, löschen")
-        self.mehr = Ausserdem(inhalt, teile)
+            self._inhalt = tr("Name, Farbe, Platz, Ausnahme nach Fenstertitel, Enter, Rufwort, löschen")
+        self.mehr = Ausserdem(self._inhalt, teile)
         return self.mehr
 
     # -- Zeigen --------------------------------------------------------------------------------
@@ -174,7 +174,13 @@ class Formatinnen(QWidget):
         self.absenden.setze_an(bool(p.get("auto_send", False)))
         self.mail.setHidden(form != "email")
         self.befehle.setze(profile_command_mode(p))
-        self.fraglich.setze(self._quelle.fraglich(p))
+        # Solange Formate aus sind, zählen Apps und Fenstertitel nicht, und die Pille hat
+        # keinen Ring.
+        aus = self._quelle.aus
+        for teil in (self.zuordnung, self.farbsatz, self.ausnahme):
+            teil.setHidden(aus)
+        self.mehr.zeile.setze_inhalt(tr("Name, Enter, Rufwort") if aus else self._inhalt)
+        self.fraglich.setze("" if aus else self._quelle.fraglich(p))
         self._zeige_zuordnung()
         if not self._standard:
             self._zeige_platz()

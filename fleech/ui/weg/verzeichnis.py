@@ -163,6 +163,9 @@ EINSTELLUNGEN: dict[str, Einstellung] = {
         N_("Gesprochene Formeln schreibt Fleech {formeln}."),
         {"formeln": "math.enabled"}, N_("Formel-Erkennung"), N_("Mathe"), N_("LaTeX")),
     # -- Format: Formate und Apps
+    "formate_an": _format(
+        N_("Je nach App ein eigenes Format verwenden."),
+        {HAKEN: "profiles.enabled"}, N_("Formate verwenden"), N_("Formate ausschalten")),
     "formate": _format(
         N_("Ein Format bestimmt, was aus deinem Diktat wird und in welchen Apps das gilt. "
            "Klick eins an, um es zu ändern."), {},
@@ -203,10 +206,6 @@ EINSTELLUNGEN: dict[str, Einstellung] = {
     "ki_prompt": _format(
         N_("Während du sprichst, macht {taste} aus nur diesem Diktat einen KI-Prompt."),
         {"taste": "recording.prompt_toggle_hotkey"}, N_("KI-Prompting")),
-    "formate_an": _format(
-        N_("Formate verwenden. Ohne Haken gilt für jedes Diktat, was unter „KI“ und bei "
-           "„Wörter“ steht."),
-        {HAKEN: "profiles.enabled"}, N_("Formate verwenden")),
     "formate_sichern": _format(
         N_("Formate, ihre Apps und den Schnellwechsel in eine Datei schreiben: {sichern}"), {},
         N_("Formate exportieren …")),

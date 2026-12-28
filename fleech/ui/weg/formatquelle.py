@@ -38,6 +38,7 @@ class Kopfzeile(NamedTuple):
     wo: str
     was: str
     farbe: str
+    ruht: bool = False       # Formate sind aus, dieses gilt deshalb nirgends
 
 
 class Formatquelle:
@@ -53,6 +54,11 @@ class Formatquelle:
     @property
     def items(self) -> list:
         return self.settings.profiles.items
+
+    @property
+    def aus(self) -> bool:
+        """Formate sind ausgeschaltet: Überall gilt Standard, alles andere ruht."""
+        return not self.settings.profiles.enabled
 
     def lies(self) -> None:
         """Verlauf und offene Fenster neu ansehen."""
@@ -75,6 +81,21 @@ class Formatquelle:
         return pflege.geordnete(self.items) + [
             p for p in self.items if isinstance(p, dict) and p.get("default")]
 
+    def geltende(self) -> list[dict]:
+        """Was die Liste zeigt: alle, oder nur Standard, solange Formate aus sind."""
+        return [p for p in self.formate() if p.get("default") or not self.aus]
+
+    def ruhe_satz(self) -> str:
+        """Was gilt, solange Formate aus sind, und dass nichts verloren ist."""
+        name = next((pflege.name_von(p) for p in self.geltende()), "")
+        n = len(self.formate()) - len(self.geltende())
+        satz = (tr("Jedes Diktat bekommt „{name}“.", name=name) if name else
+                tr("Für jedes Diktat gilt, was unter „KI“ und bei „Wörter“ steht."))
+        if n:
+            satz += " " + (tr("Dein anderes Format ruht und bleibt gespeichert.") if n == 1 else
+                           tr("Deine {n} anderen Formate ruhen und bleiben gespeichert.", n=n))
+        return satz
+
     def ausnahmen(self, profil: dict) -> list[tuple[str, zuordnung.Ausnahme]]:
         """(App, Ausnahme): was hierher führt, und was von hier wegführt."""
         eigene = {a.lower() for a in pflege.feste_apps(profil)[0]}
@@ -88,13 +109,16 @@ class Formatquelle:
     def kopf(self, profil: dict) -> Kopfzeile:
         apps, titel = pflege.feste_apps(profil)
         if profil.get("default"):
-            wo = tr("überall sonst")
+            wo = tr("überall") if self.aus else tr("überall sonst")
         elif apps:
             wo = tr("in {apps}", apps=aufzaehlung([app_name(a) for a in apps]))
         else:
             wo = tr("bei bestimmten Fenstertiteln") if titel else tr("nur von Hand")
         was = pflege.beschreibung(profil)
         teile = [was[:1].upper() + was[1:]]
+        if self.aus:                                 # Apps und Fenstertitel zählen gerade nicht
+            return Kopfzeile(pflege.name_von(profil), wo, teile[0], profile_color(profil),
+                             not profil.get("default"))
         teile += [tr("Titel mit „{titel}“ wird {format}", titel=kurz(r.titel, 24),
                      format=anzeigename(r.format))
                   for _app, r in self.ausnahmen(profil) if r.format != profil.get("name")][:1]
@@ -135,6 +159,8 @@ class Formatquelle:
         return raus
 
     def vorschlaege(self) -> list:
+        if self.aus:
+            return []
         return vorschlaege(*self.store.app_nutzung(), self.items,
                            zuordnung.abgelehnte(self.settings.profiles))
 

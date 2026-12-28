@@ -206,7 +206,8 @@ def test_jede_einstellung_ist_zu_finden_und_der_sprung_landet_dort(fenster, spra
         eigene = [t for t in _treffer(s) if t.art == "einstellung"]
         ziele = [t.ziel for t in eigene]
         erwartet = schluessel
-        while erwartet in UMWEGE and fenster.format._saetze[erwartet].isHidden():
+        while erwartet in UMWEGE and erwartet in fenster.format._saetze and (
+                fenster.format._saetze[erwartet].isHidden()):
             erwartet = UMWEGE[erwartet][0]
         assert erwartet in ziele, f"„{name}“ findet {schluessel} nicht, nur {ziele}"
         s._oeffne(eigene[ziele.index(erwartet)])
@@ -295,6 +296,10 @@ def test_umwege_und_weitere_kennen_nur_echte_einstellungen(fenster):
         fenster.settings.ki.anbieter = a.id
         fenster.format.lies_neu()
         versteckt |= {k for k, s in _saetze(fenster).items() if s.isHidden()}
+    fenster.settings.profiles.enabled = False
+    fenster.format.refresh()
+    versteckt |= {k for k, s in _saetze(fenster).items() if s.isHidden()}
+    assert "format_wechseln" in versteckt
     assert versteckt <= set(UMWEGE), versteckt - set(UMWEGE)
 
 
@@ -692,3 +697,36 @@ def test_abbau_ohne_zyklen_und_alle_filter_ab(fenster):
     s = _suche(fenster, "ton")
     s.schliesse()
     assert s._verzeichnis is None and s.liste.modell.rowCount() == 0
+
+
+# -- Formate ausgeschaltet ---------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("text", ["Brief", "Schnellwechsel", "Format wechseln"])
+def test_die_suche_sagt_dass_formate_aus_sind(fenster, text):
+    """Statt zu etwas zu springen, das gerade nicht dasteht, führt sie zum Schalter."""
+    p = fenster.settings.profiles
+    p.items[:] = [{"name": "Standard", "default": True, "apps": []},
+                  {"name": "Brief", "apps": ["Word.exe"]}, {"name": "Liste", "apps": []}]
+    p.enabled = False
+    s = _suche(fenster, text)
+    t = _treffer(s)[0]
+    assert t.ziel == "formate_an" and "schalte" in t.titel, t
+    s._oeffne(t)
+    assert fenster.focusWidget() is fenster.format._saetze["formate_an"].kasten()
+    p.enabled = True
+    assert _treffer(_suche(fenster, text))[0].ziel != "formate_an"
+
+
+def test_ruhende_formate_ueberschwemmen_die_suche_nicht(fenster):
+    fenster.settings.profiles.enabled = False
+    titel = [t.titel for t in _treffer(_suche(fenster, "profil"))]
+    assert titel and not any("ruht" in t for t in titel)
+
+
+def test_format_das_inzwischen_ruht_fuehrt_zum_schalter(fenster):
+    profil = next(p for p in fenster.settings.profiles.items if not p.get("default"))
+    fenster.settings.profiles.enabled = False
+    fenster.show_page("format")
+    fenster.format.zeige_format(profil)
+    assert fenster.focusWidget() is fenster.format._saetze["formate_an"].kasten()

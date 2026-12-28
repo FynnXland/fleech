@@ -24,7 +24,7 @@ from .jetztleiste import Jetztleiste
 from .ki_saetze import KiSaetze
 from .marke import Marke
 from .satz import Satz
-from .satzseite import Gruppe, Satzseite, Warnzeile
+from .satzseite import Gruppe, Satzseite, notiz
 from .tabfolge import ordne
 
 
@@ -51,12 +51,10 @@ class StationFormat(KiSaetze, Satzseite):
         return [self._formate(), self._wer_formt(), self.tasten]
 
     def _formate(self) -> Gruppe:
+        self.ruhe = notiz()
         self.jetzt = Jetztleiste(self.settings)
         self.jetzt.gesehen.connect(self.quelle.merke_fenster)
         self.jetzt.aktualisiert.connect(self._zeige_titel)
-        self.aus = Warnzeile()
-        self.einschalten = Satz("{an}", {"an": self._knopf(tr("Formate einschalten"),
-                                                           self._schalte_ein)})
         self.fragen = QWidget()
         self._fragen = QVBoxLayout(self.fragen)
         self._fragen.setContentsMargins(0, 0, 0, 8)
@@ -70,8 +68,8 @@ class StationFormat(KiSaetze, Satzseite):
         self.formate.geklappt.connect(self._halte_lage)
         self.formate.gelandet.connect(self._rolle_zu)
         self.formate.umgebaut.connect(self._ordne_tab)
-        return Gruppe(tr("Formate"), [self.jetzt, self.aus, self.einschalten, self.fragen,
-                                      self.formate])
+        return Gruppe(tr("Formate"), [self._haken("formate_an", "profiles"), self.ruhe,
+                                      self.jetzt, self.fragen, self.formate])
 
     def _tasten(self) -> Gruppe:
         f = self.felder
@@ -84,17 +82,16 @@ class StationFormat(KiSaetze, Satzseite):
         self._abgelehnt = QVBoxLayout(self.abgelehnt)
         self._abgelehnt.setContentsMargins(0, 0, 0, 0)
         self._abgelehnt_gezeigt: list | None = None
+        self.sichern = Ausserdem("", [
+            self.appwechsel,
+            self._satz("formate_sichern", sichern=self._knopf(tr("Formate sichern …"),
+                                                              self._sichere)),
+            self._satz("formate_einlesen", einlesen=self._knopf(tr("Formate einlesen …"),
+                                                                self._lies_ein)),
+            self.abgelehnt])
         return Gruppe(tr("Wechseln und sichern"), [
             self._satz("format_wechseln", taste=self.wechsel),
-            self._satz("ki_prompt", taste=self.prompt),
-            Ausserdem(tr("Schnellwechsel je App, Formate abschalten, sichern, einlesen"), [
-                self.appwechsel,
-                self._haken("formate_an", "profiles"),
-                self._satz("formate_sichern", sichern=self._knopf(tr("Formate sichern …"),
-                                                                  self._sichere)),
-                self._satz("formate_einlesen", einlesen=self._knopf(tr("Formate einlesen …"),
-                                                                    self._lies_ein)),
-                self.abgelehnt])])
+            self._satz("ki_prompt", taste=self.prompt), self.sichern])
 
     # -- Anzeigen ------------------------------------------------------------------------------
 
@@ -114,12 +111,15 @@ class StationFormat(KiSaetze, Satzseite):
         super().refresh()
 
     def _zeige_formate(self) -> None:
-        an = self.settings.profiles.enabled
-        self.aus.setze("" if an else tr(
-            "Formate sind ausgeschaltet. Für jedes Diktat gilt, was unter „KI“ und bei "
-            "„Wörter“ steht."))
-        self.einschalten.setHidden(an)
-        self.jetzt.setHidden(not an)
+        aus = self.quelle.aus
+        self.ruhe.setText(self.quelle.ruhe_satz() if aus else "")
+        self.ruhe.setHidden(not aus)
+        for teil in (self.jetzt, self._saetze["format_wechseln"], self.appwechsel):
+            teil.setHidden(aus)
+        self.tasten.setze_titel(tr("KI-Prompt und sichern") if aus else
+                                tr("Wechseln und sichern"))
+        self.sichern.zeile.setze_inhalt(tr("Formate sichern, einlesen") if aus else tr(
+            "Schnellwechsel je App, Formate sichern, einlesen"))
         self.formate.refresh()
         self.appwechsel.refresh()
         self._zeige_fragen()
@@ -152,7 +152,8 @@ class StationFormat(KiSaetze, Satzseite):
         self.fragen.setHidden(not offen)
 
     def _zeige_abgelehnte(self) -> None:
-        apps = [str(a) for a in zuordnung.abgelehnte(self.settings.profiles)]
+        apps = [] if self.quelle.aus else [
+            str(a) for a in zuordnung.abgelehnte(self.settings.profiles)]
         if apps == self._abgelehnt_gezeigt:
             return
         self._abgelehnt_gezeigt = apps
@@ -177,6 +178,13 @@ class StationFormat(KiSaetze, Satzseite):
         self._zeige_ki()                 # welche KI-Sätze dastehen, hängt am Anbieter
         super().lies_neu()
 
+    def suchsaetze(self) -> dict[str, tuple[str, bool]]:
+        saetze, an = super().suchsaetze(), not self.quelle.aus
+        saetze["format_wechseln"] = (saetze["format_wechseln"][0], an)
+        if not an:
+            saetze["schnellwechsel"] = ("", False)       # steht als eigener Baustein da
+        return saetze
+
     def formatkoepfe(self) -> list:
         return [(p, self.quelle.kopf(p)) for p in self.quelle.formate()]
 
@@ -186,7 +194,10 @@ class StationFormat(KiSaetze, Satzseite):
 
     def zeige_format(self, profil: dict) -> None:
         """Aufgeklappt, Fokus auf der Kopfzeile. Gibt es das Format nicht mehr, bleibt es bei
-        der Liste."""
+        der Liste. Ruht es, führt der Weg zu dem Haken, der es weckt."""
+        if self.quelle.kopf(profil).ruht:
+            self.springe("formate_an")
+            return
         zeile = self.formate.klappe_auf(profil)
         teil = zeile or self.formate
         (zeile.kopf if zeile else self).setFocus(Qt.TabFocusReason)
@@ -245,11 +256,6 @@ class StationFormat(KiSaetze, Satzseite):
     def _melde_wahl(self) -> None:
         if self.settings.profiles.enabled:           # sonst sagt die Pille nur „ausgeschaltet“
             self.profil_aktiv_gewaehlt.emit(self.settings.profiles.active)
-
-    def _schalte_ein(self) -> None:
-        self.settings.profiles.enabled = True
-        self._speichere("profiles")
-        self.refresh()
 
     def _ordne_zu(self) -> None:
         app, name = self.sender().property("antwort")

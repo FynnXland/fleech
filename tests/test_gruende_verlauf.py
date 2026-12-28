@@ -218,8 +218,8 @@ def test_das_wirksame_profil_traegt_seinen_namen(qapp):
     fake._record_app = "sonstwas.exe"                  # faellt auf das Standardprofil
     assert DesktopApp._app_profile_overrides(fake).name == "Standard"
 
-    profiles.enabled = False
-    assert DesktopApp._app_profile_overrides(fake).name == ""
+    fake._record_app, profiles.enabled = "Code.exe", False      # aus: ueberall Standard
+    assert DesktopApp._app_profile_overrides(fake).name == "Standard"
 
 
 def test_regeltreffer_steht_im_protokoll(qapp, caplog):

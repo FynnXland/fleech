@@ -217,10 +217,11 @@ def test_umbenennen_behaelt_die_wahl_von_hand(fenster):
 
 def test_umbenennen_bei_ausgeschalteten_formaten_meldet_nichts_an_die_pille(fenster):
     p = fenster.settings.profiles
-    p.active, p.enabled = "Brief", False
+    p.active, p.enabled = "Standard", False
+    fenster.format.refresh()
     gemeldet = []
     fenster.format.profil_aktiv_gewaehlt.connect(gemeldet.append)
-    _tippe(_oeffne(fenster, "Brief").name, "Schreiben")
+    _tippe(_oeffne(fenster, "Standard").name, "Schreiben")
     assert p.active == "Schreiben" and gemeldet == []
 
 
@@ -416,15 +417,6 @@ def test_schnellwechsel_je_app(fenster):
             haken.click()
     assert "code.exe" not in fenster.settings.profiles.app_quick      # wieder die ganze Auswahl
     assert all(h.isChecked() for h in wechsel.haken.values())
-
-
-def test_formate_ausschalten_sagt_was_dann_gilt(fenster):
-    from PySide6.QtWidgets import QCheckBox
-
-    fenster.format._saetze["formate_an"].findChild(QCheckBox).click()
-    assert not fenster.settings.profiles.enabled and not fenster.format.aus.isHidden()
-    _knopf(fenster.format, "Formate einschalten").click()
-    assert fenster.settings.profiles.enabled and fenster.format.aus.isHidden()
 
 
 def test_sichern_und_einlesen_vergibt_keine_app_doppelt(fenster, tmp_path, monkeypatch):

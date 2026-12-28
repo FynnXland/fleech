@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from .i18n import N_, tr
 
@@ -315,6 +316,34 @@ def profil_fuer_app(items: list, app: str, title: str = "") -> tuple[dict | None
     return default_item, ""
 
 
+class Geltendes(NamedTuple):
+    profil: dict | None      # None = keines: Es gelten die allgemeinen Einstellungen
+    regel: str               # der apps-Eintrag, ueber den es kam, sonst ""
+    herkunft: str            # "aus" | "hand" | "verwaist" | "regel" | "standard"
+
+
+def geltendes(prof, app: str = "", title: str = "") -> Geltendes:
+    """Welches Profil fuer ein Diktat in dieser App gilt, und warum. `prof` = settings.profiles.
+
+    Die EINE Stelle, die das entscheidet: Verarbeitung, Ring der Pille, Fusszeile und
+    „Wenn du jetzt diktierst" fragen alle hier, sonst zeigt eine etwas anderes, als wirkt.
+
+    Ausgeschaltet gilt fuer jedes Diktat das Standardprofil samt allem, was dort steht.
+    Zuordnung, Titel-Ausnahmen und Handwahl ruhen und bleiben gespeichert. „verwaist": Das
+    von Hand gewaehlte Profil gibt es nicht mehr. Ohne Standardprofil ist `profil` None."""
+    if not getattr(prof, "enabled", True):
+        return Geltendes(profil_fuer_app(prof.items, "")[0], "", "aus")
+    # Von Hand gewaehlt sticht die App-Zuordnung: Ob dieses Diktat eine Mail wird, weiss nur
+    # der Sprecher, keine Regel ueber Prozessnamen kann das wissen.
+    gewaehlt = str(getattr(prof, "active", "") or "")
+    if gewaehlt:
+        treffer = next((i for i in prof.items or []
+                        if isinstance(i, dict) and i.get("name") == gewaehlt), None)
+        return Geltendes(treffer, "", "hand" if treffer is not None else "verwaist")
+    treffer, regel = profil_fuer_app(prof.items, app, title)
+    return Geltendes(treffer, regel, "regel" if regel else "standard")
+
+
 def profile_zielsprachen() -> list[tuple[str, str]]:
     """Auswahl „Übersetzen in" — erst „nicht übersetzen", dann die Sprachen."""
     from .uebersetzung import ZIELSPRACHEN
@@ -424,7 +453,8 @@ class ProfilesSettings:
     """App-Profile (eigener Tab im Hauptfenster): pro Ziel-App automatisch einen
     anderen Eingriffsgrad fahren — z. B. minimal im Code-Editor, strong in Word."""
 
-    enabled: bool = True                 # globaler Schalter
+    # Aus = fuer jedes Diktat gilt das Standardprofil, alles andere ruht (`geltendes`).
+    enabled: bool = True
     items: list = field(default_factory=_default_profiles)
     # Von Hand gewaehltes Profil (Pillen-Punkt oder Profil-Hotkey). "" = automatisch
     # nach App. Persistent, weil es eine bewusste Entscheidung ist: Wer im

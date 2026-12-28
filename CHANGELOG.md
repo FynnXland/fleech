@@ -17,6 +17,11 @@ GitHub-Release-Notizen (`packaging/release.py`).
 Platz. Deine Einstellungen, Diktate, Formate und Wörter bleiben, wie sie sind. Suchst du etwas von
 früher, findet es Strg+K auch unter dem alten Namen.
 
+**Formate abschalten.** Oben unter „Format“ steht jetzt ein Haken: „Je nach App ein eigenes Format
+verwenden“. Ohne ihn bekommt jedes Diktat „Standard“, mit allem, was dort eingestellt ist. Deine
+anderen Formate ruhen und bleiben samt ihren Apps gespeichert. Hattest du Formate schon
+ausgeschaltet, galt bisher auch „Standard“ nicht, das ist jetzt anders.
+
 **Die Statistik sagt es in einem Satz.** Oben steht, wie schnell dein Text meist da ist und wie
 viele Diktate glatt ankamen. Darunter siehst du, wo die Zeit bleibt: Erkennen, KI oder Einfügen.
 Das Einfügen misst Fleech erst seit 7.8.0, für ältere Diktate fehlt der Wert.

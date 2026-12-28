@@ -11,7 +11,7 @@ from pathlib import Path
 
 from ...i18n import tr
 from ...profiles import anzeigename as profilname
-from ...profiles import parse_app_rule, profil_fuer_app
+from ...profiles import geltendes, parse_app_rule
 
 # Fenstertitel werden lang (ganze Dateipfade, ganze Chat-Eingaben). Fuer die Zeile
 # reicht der Anfang — sie soll eine Zeile bleiben und nicht die halbe Seite fuellen.
@@ -37,29 +37,21 @@ def _kurz(titel: str) -> str:
     return titel[:_MAX_TITEL - 1].rstrip() + "…"
 
 
-def _geltendes(settings, app: str, titel: str) -> tuple[dict | None, str, bool]:
-    """(Format, Regel, von Hand gewählt) in der Reihenfolge von `_app_profile_overrides`."""
-    items = [i for i in (settings.profiles.items or []) if isinstance(i, dict)]
-    gewaehlt = str(getattr(settings.profiles, "active", "") or "")
-    if gewaehlt:
-        return next((i for i in items if str(i.get("name", "")) == gewaehlt), None), "", True
-    return *profil_fuer_app(items, app, titel), False
-
-
 def jetzt_satz(settings, app: str, titel: str, app_name: str) -> str:
-    """Was gälte und warum. Was das Format tut, steht beim Format selbst."""
-    if not getattr(settings.profiles, "enabled", True):
+    """Was gälte und warum. Was das Format tut, steht beim Format selbst. Leer, solange
+    Formate ausgeschaltet sind: Dann gilt überall dasselbe, und die Seite sagt es schon."""
+    profil, regel, herkunft = geltendes(settings.profiles, app, titel)
+    if herkunft == "aus":
         return ""
     if not app:
         return tr("Wechsle einmal zu einer anderen App und zurück, dann steht hier, welches "
                   "Format dort gilt und warum.")
     ziel = f"{app_name} ({tr('„{titel}“', titel=_kurz(titel))})" if titel else app_name
-    profil, regel, gewaehlt = _geltendes(settings, app, titel)
     if profil is None:
         return tr("Wenn du jetzt in {app} diktierst, gilt kein Format: Das von Hand gewählte "
-                  "gibt es nicht mehr.", app=ziel) if gewaehlt else ""
+                  "gibt es nicht mehr.", app=ziel) if herkunft == "verwaist" else ""
     werte = {"app": ziel, "format": profilname(str(profil.get("name", "") or "")) or tr("Format")}
-    if gewaehlt:
+    if herkunft == "hand":
         return tr("Wenn du jetzt in {app} diktierst, gilt {format}, weil du es von Hand gewählt "
                   "hast.", **werte)
     if not regel:

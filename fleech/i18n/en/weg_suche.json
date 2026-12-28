@@ -18,5 +18,8 @@
   "Alle Diktate mit „{suche}“ zeigen": "Show all dictations with “{suche}”",
   "Alle Diktate aus {app} zeigen": "Show all dictations from {app}",
   "{n} weitere Einstellungen": "{n} more settings",
-  "Ein Format bestimmt, was aus deinem Diktat wird und in welchen Apps das gilt. Klick eins an, um es zu ändern.": "A format decides what becomes of your dictation and in which apps. Click one to change it."
+  "Ein Format bestimmt, was aus deinem Diktat wird und in welchen Apps das gilt. Klick eins an, um es zu ändern.": "A format decides what becomes of your dictation and in which apps. Click one to change it.",
+  "Zu wechseln gibt es nichts, solange Formate ausgeschaltet sind. Hier schaltest du sie ein.": "There is nothing to switch while formats are off. You can turn them on here.",
+  "Den Schnellwechsel gibt es nur, wenn Formate eingeschaltet sind. Das geht hier.": "Quick switch is only available when formats are on. You can turn them on here.",
+  "„{name}“ ruht, Formate sind ausgeschaltet. Hier schaltest du sie ein.": "“{name}” is paused because formats are off. You can turn them on here."
 }

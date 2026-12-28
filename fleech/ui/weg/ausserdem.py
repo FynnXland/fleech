@@ -45,6 +45,11 @@ class _Zeile(QAbstractButton):
         self.updateGeometry()
         self.update()
 
+    def setze_inhalt(self, inhalt: str) -> None:
+        if inhalt != self._inhalt:
+            self._inhalt = inhalt
+            self.setze_offen(self.offen)
+
     def _teile(self) -> list[str]:
         return [tr("Weniger zeigen")] if self.offen else [tr("Außerdem:"), self._inhalt]
 

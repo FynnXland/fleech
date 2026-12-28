@@ -36,6 +36,7 @@ WEITERE = {
     "woerter": "dictionary vokabular",
     "bausteine": "snippets",
     "befehle": "safeword trigger",
+    "formate_an": "profil profile deaktivieren abschalten aktivieren",
     "formate": "profil profile app-profil",
     "schnellwechsel": "profil profile",
     "wer_formt": "ki ai llm provider modell cloud",
@@ -60,6 +61,10 @@ UMWEGE = {
     "ausweichen": ("wer_formt", N_("Ausweichen gibt es nur für die KI auf diesem Rechner.")),
     "ausweich_schluessel": ("ausweichen", N_("Dieser Schlüssel ist erst nötig, wenn ein "
                                              "Cloud-Anbieter einspringen soll.")),
+    "format_wechseln": ("formate_an", N_("Zu wechseln gibt es nichts, solange Formate "
+                                         "ausgeschaltet sind. Hier schaltest du sie ein.")),
+    "schnellwechsel": ("formate_an", N_("Den Schnellwechsel gibt es nur, wenn Formate "
+                                        "eingeschaltet sind. Das geht hier.")),
 }
 
 
@@ -177,7 +182,14 @@ class Verzeichnis:
     def _format(profil: dict, kopf) -> _Eintrag:
         regeln = [parse_app_rule(a) for a in profil.get("apps") or []]
         apps = " ".join(f"{app_name(app)} {titel}" for app, titel in regeln)
-        return _Eintrag(Treffer("format", f"{kopf.name} {kopf.wo}", tr("Format"), profil),
+        treffer = Treffer("format", f"{kopf.name} {kopf.wo}", tr("Format"), profil)
+        if kopf.ruht:
+            treffer = Treffer("einstellung", tr("„{name}“ ruht, Formate sind ausgeschaltet. Hier "
+                                                "schaltest du sie ein.", name=kopf.name),
+                              tr("Format"), "formate_an")
+            # Nur unter dem eigenen Namen und seinen Apps, sonst stünde siebenmal dasselbe da.
+            return _Eintrag(treffer, [norm(kopf.name)], norm(apps), [])
+        return _Eintrag(treffer,
                         [norm(kopf.name)],
                         norm(f"{tr('Format')} {tr('Formate')} profil {kopf.wo} {kopf.was} {apps}"),
                         [])

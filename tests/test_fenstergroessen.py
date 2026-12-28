@@ -221,7 +221,6 @@ def test_station_format_haelt_auch_voll_und_aufgeklappt(qapp, tmp_path, monkeypa
         {"name": lang, "apps": [f"anwendung-nummer-{i}.exe" for i in range(14)] + [
             "Code.exe :: " + "ein sehr langer Fenstertitel " * 4]},
         {"name": "Kurz", "mode": "email", "apps": ["O" * 60 + ".exe"]}]
-    s.profiles.enabled = False
     s.profiles.vorschlag_ignores = ["L" * 50 + ".exe", "spiel.exe"]
     s.ki.anbieter, s.ki.hinweis_modell, s.ki.modell = "openai", "neu", "modell-" * 12
     fenster.show_page("format")
@@ -243,6 +242,33 @@ def test_station_format_haelt_auch_voll_und_aufgeklappt(qapp, tmp_path, monkeypa
             probleme += [f"{b}x{h}: gestaucht: {w.vorgelesen()[:50]}"
                          for w in seite.findChildren(Satz) if w.isVisibleTo(seite)
                          and w.height() < w.heightForWidth(w.width())]
+    assert not probleme, "\n".join(probleme[:20])
+
+
+def test_station_format_haelt_auch_mit_ausgeschalteten_formaten(qapp, tmp_path, monkeypatch,
+                                                                  sprache):
+    from fleech.ui.weg.ausserdem import Ausserdem
+
+    monkeypatch.setattr("fleech.ui.windowsfocus.list_visible_window_processes", lambda: [])
+    fenster, _dienst, _store, s, _ = make_main_window(tmp_path, monkeypatch)
+    s.profiles.items[0]["name"] = "Ein recht langer Name fürs Standardformat"
+    s.profiles.items[0]["apps"] = ["programm.exe", "programm.exe :: Titel"]
+    s.profiles.enabled = False
+    fenster.show_page("format")
+    seite = fenster.format
+    seite.formate.zeilen[0].kopf.click()
+    for teil in seite.findChildren(Ausserdem):
+        teil.oeffne()
+    probleme = []
+    for b, h in GROESSEN:
+        fenster.resize(b, h)
+        fenster.fuss.aktualisiere()
+        for _ in range(4):
+            fenster.grab()
+            qapp.processEvents()
+        assert fenster.width() == b
+        for teil in (seite, fenster.fuss):
+            probleme += [f"{b}x{h}: {f}" for f in _ueberlaeufe(teil) + _ueberlappungen(teil)]
     assert not probleme, "\n".join(probleme[:20])
 
 

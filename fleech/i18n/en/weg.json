@@ -30,7 +30,6 @@
   "Fehler.": "Error.",
   "{taste} halten": "Hold {taste}",
   "{taste} drücken": "Press {taste}",
-  "Formate sind ausgeschaltet.": "Formats are turned off.",
   "Das nächste Diktat wird {format}, von Hand gewählt.": "The next dictation becomes {format}, chosen by you.",
   "Das nächste Diktat wird {format}.": "The next dictation becomes {format}.",
   "Das nächste Diktat wird {format}, weil {app} zuletzt vorn war.": "The next dictation becomes {format} because {app} was last in front.",

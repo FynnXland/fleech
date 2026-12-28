@@ -61,23 +61,17 @@ class ProfilMixin:
     def _app_profile_overrides(self):
         """App-Profil der Ziel-App aufloesen → ProfileOverrides.
 
-        Kein zugewiesenes Profil → Standardprofil ("Alle") als Fallback; Profile
-        global aus → leere Overrides = Verhalten wie in den Einstellungen."""
-        from ...profiles import ProfileOverrides, profil_fuer_app
+        Welches gilt, entscheidet `profiles.geltendes`: ohne Zuordnung oder mit
+        ausgeschalteten Profilen das Standardprofil. Gibt es keines → leere
+        Overrides = Verhalten wie in den Einstellungen."""
+        from ...profiles import ProfileOverrides, geltendes
 
-        prof = self.settings.profiles
-        if not prof.enabled:
-            return ProfileOverrides()
-        # Von Hand gewaehltes Profil (Punkt in der Pille) sticht die App-Zuordnung.
-        # Ob dieses Diktat eine Mail wird, weiss nur der Sprecher — keine Regel
-        # ueber Prozessnamen kann das wissen.
-        gewaehlt = getattr(self.settings.profiles, "active", "")
-        if gewaehlt:
-            for item in prof.items or []:
-                if isinstance(item, dict) and item.get("name") == gewaehlt:
-                    return overrides_from(item)
+        app = getattr(self, "_record_app", "") or ""
+        title = getattr(self, "_record_title", "") or ""
+        chosen, regel, herkunft = geltendes(self.settings.profiles, app, title)
+        if herkunft == "verwaist":
             log.info("Gewaehltes Profil %r gibt es nicht mehr — zurueck auf automatisch.",
-                     gewaehlt)
+                     self.settings.profiles.active)
             # Befund D-7: Hier stand `self._set_profile("")` — und diese Methode
             # laeuft im VERARBEITUNGS-Thread. `_set_profile` schreibt die
             # Einstellungen (ungeschuetztes settings.save() aus dem Worker) und
@@ -86,13 +80,6 @@ class ProfilMixin:
             # Diktat laeuft ohne Profil-Overrides.
             self.bus.profil_zuruecksetzen.emit()
             return ProfileOverrides()
-        app = getattr(self, "_record_app", "") or ""
-        title = getattr(self, "_record_title", "") or ""
-
-        # Die Aufloesung selbst steht in `profiles.profil_fuer_app` — sie wird auch
-        # von `active_profile_name()` (Ring an der Pille) und von der Apps-Seite
-        # gebraucht, und drei Kopien derselben Schleife waeren drei Antworten.
-        chosen, regel = profil_fuer_app(prof.items, app, title)
         if chosen is None:
             return ProfileOverrides()
         if regel:
@@ -180,13 +167,12 @@ class ProfilMixin:
         wie im Editor. Jetzt loest sie fuer die aktuelle Ziel-App auf, genau wie
         die Verarbeitung es spaeter tut.
         """
-        gewaehlt = getattr(self.settings.profiles, "active", "")
-        if gewaehlt:
-            return gewaehlt
-        from ...profiles import profil_fuer_app
+        from ...profiles import geltendes
 
         app, titel = self.ziel_app_und_titel()
-        treffer, _regel = profil_fuer_app(self.settings.profiles.items, app, titel)
+        treffer, _regel, herkunft = geltendes(self.settings.profiles, app, titel)
+        if herkunft == "verwaist":
+            return self.settings.profiles.active
         if treffer is not None:
             return str(treffer.get("name", "") or "Standard")
         return "Standard"
@@ -252,9 +238,8 @@ class ProfilMixin:
         """Sind Profile global eingeschaltet? Wenn nicht, sagt die Kapsel das.
 
         Befund G-B11: Punkt und Auswahlliste wechselten weiter munter das Profil,
-        die Kapsel nannte einen Namen — und gewirkt hat nichts, weil
-        `_app_profile_overrides` bei `enabled=False` sofort leere Overrides
-        liefert. Ein Widerspruch genau an der Stelle, die Vertrauen schaffen soll.
+        die Kapsel nannte einen Namen — und gewirkt hat nichts, weil ausgeschaltet
+        immer das Standardprofil gilt. Ein Widerspruch genau an der Stelle, die Vertrauen schaffen soll.
         """
         if getattr(self.settings.profiles, "enabled", True):
             return True
@@ -299,8 +284,8 @@ class ProfilMixin:
                  if isinstance(i, dict) and str(i.get("name", "")) == aktiv),
                 None,
             )
-            # Profile global aus = kein bunter Ring: Er wuerde etwas anzeigen,
-            # das gerade gar nicht greift.
+            # Profile global aus = kein bunter Ring: Es gilt immer dasselbe, es
+            # gibt nichts zu unterscheiden.
             farbe = (profile_color(treffer)
                      if treffer is not None and self.settings.profiles.enabled else "")
             self.overlay.set_profile_color(farbe)
@@ -335,6 +320,8 @@ class ProfilMixin:
 
     def show_profile_picker(self) -> None:
         """Auswahlliste am Mauszeiger (Hotkey halten)."""
+        if not self._profile_aktiv():
+            return
         from ..profilepicker import ProfilePicker
 
         picker = getattr(self, "_profile_picker", None)

@@ -33,6 +33,7 @@ class Formatliste(QWidget):
         self._quelle = quelle
         self.zeilen: list[Formatzeile] = []
         self._geloescht: tuple[int, dict] | None = None
+        self._war_aus = quelle.aus
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(0)
@@ -41,13 +42,13 @@ class Formatliste(QWidget):
         lay.addLayout(self._liste)
         self.zurueck = RueckgaengigLeiste(self.nimm_zurueck)
         self._liste.addWidget(self.zurueck)
-        fuss = QWidget()
-        reihe = Umbruch(fuss)
+        self.fuss = QWidget()
+        reihe = Umbruch(self.fuss)
         self.neu = Knopf(tr("Format anlegen"), "neu", "rahmen")
         self.neu.clicked.connect(self.lege_an)
         reihe.addWidget(self.neu)
         lay.addSpacing(10)
-        lay.addWidget(fuss)
+        lay.addWidget(self.fuss)
         lay.addSpacing(6)
         self.unbenutzt = notiz()
         lay.addWidget(self.unbenutzt)
@@ -58,12 +59,17 @@ class Formatliste(QWidget):
     # -- Zeigen ------------------------------------------------------------------------------
 
     def refresh(self) -> None:
-        formate = self._quelle.formate()
+        aus = self._quelle.aus
+        if aus != self._war_aus:
+            self._war_aus = aus
+            self._verwirf()              # das gelöschte Format stünde jetzt nicht in der Liste
+        self.fuss.setHidden(aus)
+        formate = self._quelle.geltende()
         if [id(p) for p in formate] != [id(z.profil) for z in self.zeilen]:
             self._baue(formate)
         for zeile in self.zeilen:
             zeile.refresh()
-        text = self._quelle.lange_unbenutzt()
+        text = "" if aus else self._quelle.lange_unbenutzt()
         self.unbenutzt.setText(text)
         self.unbenutzt.setHidden(not text)
 

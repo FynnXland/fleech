@@ -56,6 +56,9 @@ class Gruppe(QWidget):
         reihe.addWidget(spalte, 1)
         reihe.addStretch(0)
 
+    def setze_titel(self, titel: str) -> None:
+        self._titel.setText(titel)
+
     def ordne(self, schmal: bool) -> None:
         self._lay.setDirection(QBoxLayout.TopToBottom if schmal else QBoxLayout.LeftToRight)
         self._lay.setSpacing(2 if schmal else 24)

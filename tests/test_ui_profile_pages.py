@@ -138,9 +138,10 @@ def test_app_profile_resolution_with_default_fallback(qapp):
     assert DesktopApp._app_profile_overrides(fake) == ProfileOverrides(
         style_hints=["neutraler Ton"])
 
-    profiles.enabled = False                  # globaler Schalter aus
+    profiles.enabled = False                  # aus: ueberall das Standardprofil
     fake._record_app = "Code.exe"
-    assert DesktopApp._app_profile_overrides(fake) == ProfileOverrides()
+    assert DesktopApp._app_profile_overrides(fake) == ProfileOverrides(
+        style_hints=["neutraler Ton"])
 
 def test_profile_can_disable_spoken_safeword():
     """Im Meeting/Grossraum ist ein laut gesprochenes Safe-Word unpassend — und bei
@@ -369,8 +370,8 @@ def test_ziel_app_faellt_waehrend_der_aufnahme_auf_die_gemerkte_app(qapp):
 
 def test_profile_global_aus_nimmt_keinen_profilwechsel_an(qapp):
     """Befund G-B11: Punkt und Auswahlliste wechselten weiter munter das Profil und
-    die Kapsel nannte einen Namen — gewirkt hat nichts, weil `_app_profile_overrides`
-    bei `enabled=False` sofort leere Overrides liefert."""
+    die Kapsel nannte einen Namen — gewirkt hat nichts, weil ausgeschaltet immer das
+    Standardprofil gilt."""
     from fleech.ui.desktop import DesktopApp
 
     fake = _fake_app(_ANZEIGE_PROFILE, app="Code.exe")
