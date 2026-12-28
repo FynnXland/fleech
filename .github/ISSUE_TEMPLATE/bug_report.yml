@@ -16,8 +16,8 @@ body:
       label: Fleech version
       description: >-
         Shown in the title bar of the main window and under
-        *Einstellungen → Advanced → Version* (Settings → Advanced).
-      placeholder: "6.1.0"
+        *General* (German: *Allgemein*).
+      placeholder: "7.7.0"
     validations:
       required: true
 
@@ -56,7 +56,7 @@ body:
     id: ai-mode
     attributes:
       label: AI mode
-      description: "*Einstellungen → KI* (Settings → AI)"
+      description: "*Format → AI* (German: *Format → KI*)"
       options:
         - Local (Ollama)
         - Cloud provider with my own API key

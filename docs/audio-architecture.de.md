@@ -1,6 +1,6 @@
 # Audio-Architektur: Aufnahme, Ducking, Geräteschutz
 
-Stand: 6.5.0 · maßgeblich ist der Quellcode (`fleech/audio.py`, `fleech/audiofocus.py`).
+Stand: 7.7.0 · maßgeblich ist der Quellcode (`fleech/audio.py`, `fleech/audiofocus.py`).
 
 ## Kern-Invariante
 
@@ -32,7 +32,7 @@ auf DEM gewählten Mikrofon               Windows: pycaw / WASAPI-Sessions
 
 `DeviceGuard.check()` prüft das gewählte Eingabegerät in dieser Reihenfolge:
 
-1. **Sperrliste des Nutzers** (Einstellungen → Allgemein → Mehr Optionen → „Gesperrte Geräte“): ein
+1. **Sperrliste des Nutzers** (Station *Stimme* → „Außerdem“ beim Mikrofon): ein
    Namensteil je Zeile, Groß-/Kleinschreibung egal, Zeilen mit `#` zählen nicht. Steht
    vorn, damit ein bewusst ausgeschlossenes Gerät nie durchrutscht.
 2. **Monitor-Quellen unter Linux**: PulseAudio/PipeWire meldet strukturell, ob eine
@@ -47,16 +47,16 @@ zusätzlich als Tray-Hinweis. Geprüft wird beim Start und nach jeder solchen Ä
 den Einstellungen. Fehlt das gewählte Mikrofon (abgesteckt, Standby), nimmt Fleech über
 den Systemstandard auf und sagt das einmal je Gerät an der Pille.
 
-## Die drei Modi
+## Die drei Stufen
 
-Einstellungen → Ruhe → „Fokus-Modus“, dazu unter „Mehr Optionen“ der Regler
-„Restlautstärke anderer Apps“ (Vorgabe 25 %).
+Station *Stimme*, „Andere Apps werden *leiser*, auf *25 %*.“ Der zweite Wert ist die
+Restlautstärke (Vorgabe 25 %).
 
 | Anzeige | Wert | Verhalten |
 |---|---|---|
-| Aus (fremde Apps unverändert) | `pure_mic` | Kein Ducking, nur die Mic-only-Garantie. |
-| Leiser stellen **(Vorgabe)** | `soft_duck` | Fremde Apps sinken auf die Restlautstärke, weicher Fade von 250 ms. |
-| Stark absenken | `hard_focus` | Siehe Hinweis unten. |
+| unverändert | `pure_mic` | Kein Ducking, nur die Mic-only-Garantie. |
+| leiser **(Vorgabe)** | `soft_duck` | Fremde Apps sinken auf die Restlautstärke, weicher Fade von 250 ms. |
+| viel leiser | `hard_focus` | Fremde Apps sinken auf ein Drittel der Restlautstärke, gleicher Fade. |
 
 Relatives Ducken heißt: Eine App, die vorher auf 40 % stand, landet bei 25 %
 Restlautstärke auf 10 %. Die Lautstärke-Verhältnisse bleiben erhalten, und nach der
@@ -64,10 +64,8 @@ Aufnahme stellt Fleech die gemerkten Ursprungswerte wieder her. Bricht ein Ducki
 mittendrin ab, behält Fleech die schon gemerkten Ursprungswerte — sonst würde jedes
 weitere Diktat die Lautstärke ein Stück weiter absenken.
 
-**Hinweis zu „Stark absenken“:** Der Regler setzt in der Desktop-App die Restlautstärke
-für beide Modi (`UserSettings.apply_to`). „Stark absenken“ wirkt deshalb derzeit genauso
-wie „Leiser stellen“; der eigene Vorgabewert von 8 % (`hard_duck_level` in
-`fleech/config.py`) kommt nicht zum Tragen.
+Das Drittel rechnet `stark_abgesenkt` in `fleech/usersettings.py` aus. Bis 6.3 wirkten beide
+Stufen gleich.
 
 Die Fade-Dauer (250 ms) und das komplette Stummschalten statt Duckens (`hard_mute`,
 aus) sind feste Vorgaben in `fleech/config.py`. Der Abschnitt `audio_focus:` in
@@ -91,7 +89,7 @@ darf darin nicht als Text auftauchen.
 
 Zwei Einschränkungen: Der Test nutzt `config.yaml` und die eingebauten Vorgaben, nicht
 die Einstellungen der Desktop-App — das Mikrofon ist `audio.device`, geduckt wird mit
-„Leiser stellen“ auf 25 %. Und der Testton selbst wird nicht geduckt, er gehört zu
+„leiser“ auf 25 %. Und der Testton selbst wird nicht geduckt, er gehört zu
 Fleechs eigenem Prozess. Leiser werden nur andere Apps, die schon vor dem Test Ton
 abspielen.
 

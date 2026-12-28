@@ -1,13 +1,13 @@
 # Fleech architecture
 
-Status: 6.5.0. This page is for contributors. It explains how a dictation travels through
+Status: 7.7.0. This page is for contributors. It explains how a dictation travels through
 the code, which thread does what, and where things live. The source code is the final
 authority. For every feature and setting in detail, read [concept.de.md](concept.de.md)
 (German); the deep dives linked below go further on single topics. What happens to a
 dictation, explained for users: [how-it-works.md](how-it-works.md).
 
 Fleech is a tray app built on PySide6. Global hotkeys come from pynput, speech recognition
-runs locally with faster-whisper, the AI cleanup runs on a local Ollama model by default,
+runs locally with faster-whisper (or transcribe.cpp for the optional Nano model), the AI cleanup runs on a local Ollama model by default,
 and the result is pasted into the focused field through the clipboard and a simulated
 Ctrl+V.
 
@@ -17,10 +17,10 @@ Ctrl+V.
 flowchart TD
     REC["Recording<br/>audio.py, microphone only"]
     SEC["Sections at speech pauses<br/>stt/abschnitte.py"]
-    STT["Speech recognition<br/>faster-whisper, stt/"]
+    STT["Speech recognition<br/>Whisper or Nano, stt/"]
     ART["Artefact filters<br/>stt/nachlauf.py, textfilter.py"]
     ROUTE{"Routing<br/>routing.py"}
-    CMD["Safe-word command<br/>commands.py"]
+    CMD["Trigger-word command<br/>commands.py"]
     FMT["Rewrite: e-mail, bullet list, AI prompt<br/>prompts/*.md"]
     FORM["Formula placeholders, opt-in<br/>formula.py"]
     BLK["Blocks of about 150 words<br/>bloecke.py"]
@@ -33,7 +33,7 @@ flowchart TD
     REC -->|key released| STT
     SEC --> STT
     STT --> ART --> ROUTE
-    ROUTE -->|safe word| CMD
+    ROUTE -->|trigger word| CMD
     ROUTE -->|output format| FMT
     ROUTE -->|default| FORM
     FORM --> BLK --> LLM --> GRD --> FIN --> INJ
@@ -54,9 +54,12 @@ imports the settings; `pipeline_factory.py` builds it from `AppConfig` and `User
    on a pause detected by `stillewache.py`). Details:
    [audio-architecture.de.md](audio-architecture.de.md).
 2. **Speech recognition.** `stt/faster_whisper_stt.py` runs `large-v3-turbo`, or a
-   German fine-tune chosen in the settings (`stt/modellwahl.py`). The `initial_prompt`
+   German fine-tune chosen in the settings (`stt/modellwahl.py`). `stt/cohere_stt.py` is the
+   second engine, "Nano" (Cohere Transcribe 2 Nano through transcribe.cpp, Vulkan or CPU). It takes no
+   `initial_prompt`, and it needs quiet noise added and long pauses shortened before every run.
+   `ui/desktopapp/erkennungswahl.py` switches engines without a restart. The `initial_prompt`
    primes dictionary terms, vocabulary learned per app and window (`kontext.py`) and the
-   safe word. While the key is held, `stt/abschnitte.py` cuts the audio at pauses of at
+   trigger word ("safe word" in the code). While the key is held, `stt/abschnitte.py` cuts the audio at pauses of at
    least 400 ms and recognises each 6–28 s section in the background with the same model;
    after release only the rest is left. Any doubt (language changed, GPU overloaded)
    means the whole recording is recognised in one piece. Sections apply only to hotkey
@@ -67,32 +70,33 @@ imports the settings; `pipeline_factory.py` builds it from `AppConfig` and `User
    repeated tails, repetitions inside the text, foreign-script tails, hallucinated and
    gibberish tails. Dropped text is reported in the pill and the history, never
    discarded silently.
-4. **Routing.** `routing.detect_mode()` returns `command` when the safe word (default
+4. **Routing.** `routing.detect_mode()` returns `command` when the trigger word (default
    "Kimono") appears, otherwise `cleanup`. A rewriting format (`email`, `summary`,
-   `prompt`) comes from the active profile, the Ctrl+Alt+P latch, or a spoken suffix at
+   `prompt`) comes from the active format (a "profile" in the code), the Ctrl+Alt+P latch, or a spoken suffix at
    the end ("… als E-Mail"). Formulas are not a mode: since 3.0.0, `formula.py`
    translates spoken maths to LaTeX before the cleanup (opt-in) and hides it behind
    `[[M1]]` placeholders the model must keep. A failed command or format falls back to
-   the cleanup; the safe word and the instruction never end up in the text. Text
+   the cleanup; the trigger word and the instruction never end up in the text. Text
    snippets (`textbausteine.py`, since 6.5.0) split the dictation at their spoken codes
    first: only the text pieces go through cleanup and guards, the snippets are pasted
    exactly as stored. A dictation that is only a code needs no model at all.
 5. **LLM.** `llm/client.py` (`ChatClient`, standard library only, no SDK) talks to the
-   provider chosen on the settings page "KI & Text" (`llm/providers.py`):
+   provider chosen at the *Format* station (`llm/providers.py`, `llm/kiwahl.py`):
 
    | Choice | Endpoint | Key |
    |---|---|---|
    | Local Ollama (default, `gemma3:4b-text`) | `/api/chat` with `options.num_ctx` (8192) | none |
    | OpenAI, Gemini, Mistral, Groq, OpenRouter, custom server | `/chat/completions` | system keychain |
    | Anthropic | `/messages` | system keychain |
-   | "Ohne KI" (no AI) | no call; the transcript goes straight to step 7 | none |
+   | No AI | no call; the transcript goes straight to step 7 | none |
 
    Ollama loads models with a 4,096-token context, and its OpenAI-compatible layer ignores
    `num_ctx`; the format prompts get whole dictations at once. Hence the native API. If
    a reply stops at the limit (`last_truncated`), the raw transcript is pasted instead of
    half a sentence. The transcript travels between delimiter markers
    (`textutils.wrap_transcript`), and `prompts.py` re-adds the marker rule if a custom
-   prompt lost it. Keys (`llm/apikeys.py`) come from the keychain, then the provider's own
+   prompt lost it. A model can have its own
+   prompt (`llm/modellprompt.py`; so far `gemma4:e2b` with `prompts/cleanup-gemma4.md`). Keys (`llm/apikeys.py`) come from the keychain, then the provider's own
    environment variable, then `FLEECH_<PROVIDER>_API_KEY`. Only text is sent; audio never
    leaves the machine.
 6. **Quality guards.** After the model, `Pipeline._clean_text` strips announcement lines,
@@ -105,7 +109,7 @@ imports the settings; `pipeline_factory.py` builds it from `AppConfig` and `User
    records the reason for the history.
 7. **Finishing.** `vorbereinigung.py` removes "äh/ähm/öh" (after the model, not at
    intervention level "minimal"), `dictionary.py` applies replacement rules, and spoken
-   symbols become characters ("Slash" → "/"). If the profile has a target language,
+   symbols become characters ("Slash" → "/"). If the format has a target language,
    `uebersetzung.py` (since 6.5.0) translates the cleaned text with a second LLM call
    (`prompts/translate.md`) and checks numbers, formulas, length and script; a failed
    check keeps the untranslated text and records the reason.
@@ -141,23 +145,28 @@ a signal.
 |---|---|
 | `fleech/pipeline.py`, `pipeline_factory.py` | orchestration; wiring from config and settings |
 | `fleech/audio.py`, `audiofocus.py` | recorder; ducking and loopback guard |
-| `fleech/stt/` | `STTEngine` interface (`base.py`), faster-whisper backend, `abschnitte.py`, `nachlauf.py`, `modellwahl.py` |
-| `fleech/routing.py`, `commands.py`, `formula.py` | mode detection and format suffix; safe-word commands; spoken maths to LaTeX |
+| `fleech/stt/` | `STTEngine` interface (`base.py`), faster-whisper backend, `cohere_stt.py` (Nano), `lokal.py` (offline loading), `abschnitte.py`, `nachlauf.py`, `modellwahl.py` |
+| `fleech/routing.py`, `commands.py`, `formula.py` | mode detection and format suffix; trigger-word commands; spoken maths to LaTeX |
 | `fleech/llm/client.py`, `llm/providers.py`, `llm/apikeys.py` | chat client and Ollama helpers; provider list; API keys in the keychain |
 | `fleech/textfilter.py`, `bloecke.py`, `vorbereinigung.py`, `gruende.py` | quality guards; block-wise cleanup; filler words; fallback reasons |
-| `fleech/dictionary.py`, `kontext.py` | personal dictionary; project memory (`kontext.db`) |
+| `fleech/dictionary.py`, `kontext.py`, `textbausteine.py` | personal dictionary; learned terms (`kontext.db`); text snippets |
 | `fleech/textutils.py`, `prompts.py`, `prompts/*.md` | transcript framing; system prompts and user overrides |
 | `fleech/injection.py`, `clipboard.py`, `document.py` | paste; clipboard backends; what was pasted where |
-| `fleech/profiles.py` | app profiles: rules (process and window title), colours, quick switch |
-| `fleech/usersettings.py`, `settingsheilung.py`, `einstellungssicherung.py` | `settings.json` dataclasses, atomic save, healing from `.bak`, dated backups |
+| `fleech/profiles.py`, `formatpflege.py`, `appzuordnung.py` | formats (called profiles in the code): rules by process and window title, colours; creating, renaming and deleting; assigning apps and the quick switch |
+| `fleech/usersettings.py`, `einstellungsdatei.py`, `settingsheilung.py`, `einstellungssicherung.py` | `settings.json` dataclasses, atomic save, healing from `.bak`, dated backups |
+| `fleech/tresor/`, `tonarchiv.py` | encryption of all personal data, keys, recovery code; optional audio recordings |
+| `fleech/i18n/` | interface language: German in the code, English in `en/*.json` |
+| `fleech/kennzahlen.py`, `wortvergleich.py` | figures for the statistics; which words were removed or changed |
 | `fleech/history.py`, `config.py`, `hotkey.py`, `recording_control.py` | SQLite history; `config.yaml`; hotkeys; hold/toggle/nudge |
 | `fleech/provisioning.py`, `ollama_setup.py` | first-run downloads and Ollama install |
 | `fleech/overlay.py`, `app.py`, `selftest.py`, `pipelinetest.py` | live preview model; terminal mode `--cli`; `--audio-selftest`, `--pipeline-selftest` |
 | `fleech/ui/desktop.py` | `DesktopApp`: construction, recording lifecycle, hotkeys, wiring |
-| `fleech/ui/desktopapp/` | `DesktopApp` mixins: `anstupsen`, `freihand`, `keinton`, `lebenszyklus`, `modelle`, `nachbereitung`, `profil`, `updatepruefung`, `vorerkennung`, `wachhund` |
+| `fleech/ui/desktopapp/` | `DesktopApp` mixins: `anstupsen`, `datenschutz`, `erkennungswahl`, `freihand`, `keinton`, `lebenszyklus`, `modelle`, `modellpruefung`, `nachbereitung`, `profil`, `status`, `updatepruefung`, `verworfen`, `vorerkennung`, `wachhund` |
 | `fleech/ui/overlay_qt.py`, `ui/overlaypille/` | the pill window; `konstanten`, `bausteine` (widgets), `geometrie`, `einblendungen`, `zustand` (mixins) |
-| `fleech/ui/main_window.py`, `ui/pages/` | window frame; pages `home`, `insights`, `apps`, `profiles` plus helpers |
-| `fleech/ui/settings_window.py`, `ui/settings/` | settings panel and widget builders; six pages, each a module with `build(panel)` that shows the essentials and folds the rest under "Mehr Optionen" (`mehr.py`); topic modules (`aufnahme`, `ki`, `ausgabe`, `overlay`, …) add their rows via `zeilen(panel, form, mehr)` |
+| `fleech/ui/main_window.py`, `ui/weg/` | window frame and the interface since 7.2, "Weg" (the path of a dictation): `kopfzeile`, `band`, `fusszeile`; the stations `station_stimme`, `station_woerter`, `station_format`, `station_text` and the page `seite_allgemein`; `satz`, `wort`, `haken`, `ausserdem` build settings as sentences, `bindung` connects a control to its field, `verzeichnis` lists every setting with its search terms; `suchquelle`, `suche`, `suchliste`, `sprung` are the search |
+| `fleech/ui/pages/` | the statistics page (`insights`), the previous format and app pages, helpers without Qt |
+| `fleech/ui/settings_window.py`, `ui/settings/` | the previous settings pages, still reachable at the bottom of *General*; each page is a module with `build(panel)`. The new stations save through the same panel |
+| `fleech/ui/theme.py`, `themenwahl.py`, `grundstil.py` | design tokens with a dark and a light value each; the theme, read once at startup; global style |
 | `fleech/ui/state.py`, `notifications.py`, `windowsfocus.py`, `focusrestore.py` | StateBus; notification policy; focus and fullscreen signals; cursor return |
 
 ## Platform seams
@@ -185,8 +194,8 @@ seams instead of new `sys.platform` branches elsewhere:
 3. Eight `FLEECH_*` environment variables override single fields. `.env` files (user
    folder, then project root) are loaded first and never overwrite existing variables.
 4. In the desktop app, `UserSettings.apply_to()` lays the settings on top: AI provider
-   and model, hotkey, microphone, language, STT device and model, ducking, safe word. For
-   those, the settings window wins.
+   and model, hotkey, microphone, language, STT device and model, ducking, trigger word. For
+   those, the app's settings win.
 
 The `audio_focus:` section of `config.yaml` is currently not read.
 
@@ -197,8 +206,9 @@ The user folder (`%APPDATA%\Fleech` or `~/.config/Fleech`) holds:
 | `settings.json`, `settings.json.bak` | all settings, encrypted with AES-256-GCM; the last good version, written before each save and used to heal a broken or reset file |
 | `sicherungen/` | dated copies on each version change and before a build, the last 12 kept |
 | `history.db`, `kontext.db` | dictation history; learned vocabulary per app and window. Both encrypted with SQLCipher; open them only through `tresor.verbinde()` |
+| `ton/` | audio of the dictations, encrypted, only if the user turned it on; 5 GB at most |
 | `schluessel.dpapi` | the data key, protected by DPAPI (Linux: Secret Service instead); `tresor/` |
-| `fleech.log` (+ `.1`–`.3`) | log, rotated at 20 MB. No dictated text or window titles (word counts instead, `protokolltext.py`) unless the user turns on *Diktattexte ins Protokoll* |
+| `fleech.log` (+ `.1`–`.3`) | log, rotated at 20 MB. No dictated text or window titles (word counts instead, `protokolltext.py`) unless the user turns that on for troubleshooting (*General*) |
 | `prompts/` | the user's own prompt versions, which take precedence over the bundled ones |
 | `updates/` | downloaded installers |
 | `config.yaml`, `.env` | optional overrides |
@@ -222,6 +232,9 @@ Fleech never writes API keys into this folder; it stores them in the system keyc
 - **A part never imports its whole:** `ui/settings/*` never imports `settings_window`,
   `ui/desktopapp/*` never imports `desktop`, `ui/overlaypille/*` never imports
   `overlay_qt`.
+- **Every setting stays reachable:** `tests/test_einstellungen_bedienbar.py` fails if a field in
+  `settings.json` has no control, `tests/test_fenstergroessen.py` if a page overflows at the minimum
+  window size (720 × 520) in German or English.
 - **No name left behind:** after code moves between files, every name used must still be
   bound somewhere in its file.
 
@@ -232,7 +245,9 @@ If a limit breaks, don't raise the number — give the new topic its own module.
 Domain terms are German (`freihand`, `kontext`, `profil`, `nachbereitung`, `abschnitte`,
 `bloecke`); technical infrastructure is English (`pipeline`, `injection`, `history`,
 `StateBus`). Code comments are German. The reason: the app is German-speaking, and its
-domain terms have no natural English equivalent ("Freihand" is not "freehand"). Follow
+domain terms have no natural English equivalent ("Freihand" is not "freehand"). Some names in
+the code are older than the words on screen: *profile* is a format, *insights* the statistics, *overlay*
+the pill, *safe word* the trigger word. The wording rules are in [glossar.de.md](glossar.de.md). Follow
 the convention instead of deciding anew for each file.
 
 How to set up, test and submit changes: [../CONTRIBUTING.md](../CONTRIBUTING.md).

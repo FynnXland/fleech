@@ -1,7 +1,7 @@
 """README-Medien für Fleech: GIFs, Screenshots und Social Preview — reproduzierbar.
 
-Das Skript rendert die ECHTEN Qt-Widgets von Fleech (Pille, Hauptfenster,
-Einstellungen) Bild für Bild in doppelter Auflösung und setzt daraus mit ffmpeg
+Das Skript rendert die ECHTEN Qt-Widgets von Fleech (Pille und
+Hauptfenster) Bild für Bild in doppelter Auflösung und setzt daraus mit ffmpeg
 GIFs zusammen. Die Beispieltexte sind echte Ausgaben von Fleechs Pipeline mit dem
 lokalen Modell (gemma3:4b-text über Ollama); sie liegen in `examples.json` neben
 diesem Skript, damit jeder Neubau nachprüfbar dieselben Texte zeigt. Dort steht auch
@@ -24,8 +24,8 @@ Sicherheit — alles hier landet in einem öffentlichen Repository:
   frischen Temp-Ordner; das Skript bricht ab, wenn Fleechs Datenordner nicht darin
   liegt. Echte Einstellungen, Verläufe oder Logs werden nie gelesen.
 * Prozessliste, Vordergrundfenster und Schlüsselbund sind durch Attrappen ersetzt
-  (die Apps-Seite listet sonst die laufenden Programme dieses Rechners, die
-  KI-Seite zeigt einen gespeicherten API-Schlüssel maskiert an).
+  (die Station Format listet sonst die laufenden Programme dieses Rechners und
+  zeigt einen gespeicherten API-Schlüssel maskiert an).
 * Anzeigename ist „Alex“ — ohne ihn nähme die Startseite den Kontonamen.
 * Kein Fenster erscheint auf dem Bildschirm (WA_DontShowOnScreen), alle Timer
   werden angehalten und von Hand weitergeschaltet.
@@ -88,6 +88,9 @@ for _var in ("LOGNAME", "USER", "LNAME", "USERNAME"):
 # Feste 2x-Skalierung, unabhängig vom Monitor dieses Rechners.
 os.environ["QT_ENABLE_HIGHDPI_SCALING"] = "0"
 os.environ["QT_SCALE_FACTOR"] = str(SKALIERUNG)
+# Sonst entschiede das Windows-Thema dieses Rechners. Die Farben stehen ab dem ersten
+# Import von theme.py fest: hell und dunkel in einem Lauf geht nicht.
+os.environ["FLEECH_THEMA"] = "dunkel"
 sys.path.insert(0, str(ROOT))
 
 
@@ -117,7 +120,7 @@ HERO_ROH = {
           "and we can go through them on Monday.",
 }
 
-# Ein Diktat, vier Profile. Nur Deutsch: Die umformulierenden Formate (prompts/email.md,
+# Ein Diktat, vier Formate. Nur Deutsch: Die umformulierenden Formate (prompts/email.md,
 # summary.md, prompt_engineer.md) antworten auf Deutsch — englisches Diktat käme dort
 # als deutsche Mail heraus (mit --beispiele geprüft, siehe examples.json „profiles._en“).
 PROFIL_ROH = ("Also, ähm, die neue Website soll nächste Woche online gehen, vorher "
@@ -126,7 +129,7 @@ PROFIL_ROH_EN = ("Um, so the new website should go live next week, but before th
                  "still need to check the copy and, uh, compress the images.")
 PROFILE_IM_FILM = ("Standard", "E-Mail", "Stichpunkte", "KI-Prompt")
 
-# Safe-Word-Befehl: erst ein Diktat, dann „Kimono, …“ in einer zweiten Aufnahme.
+# Rufwort-Befehl: erst ein Diktat, dann „Kimono, …“ in einer zweiten Aufnahme.
 BEFEHL_ROH = {
     "de": ("Hey Leute, das wird morgen nix mit dem Meeting, ich bin krank.",
            "Kimono, mach den letzten Satz höflicher."),
@@ -169,10 +172,10 @@ VERGLEICH_ROH = {
     ],
 }
 
-# Erfundener Verlauf für Hauptfenster/Insights: (Tage zurück, Uhrzeit, App, Profil,
+# Erfundener Verlauf für Hauptfenster/Statistik: (Tage zurück, Uhrzeit, App, Profil,
 # Sprache, Rohtext). Zwei Lücken (Tag 5 und 11) für eine glaubhafte Serie.
 # „kubernetis“ ist die eingepflanzte, wiederkehrende Fehlerkennung — daraus macht
-# Insights den Vorschlag „kubernetis → Kubernetes“ als Wörterbuch-Regel.
+# die Statistik den Vorschlag „kubernetis → Kubernetes“ als Wörterbuch-Regel.
 VERLAUF_ROH = [
     (16, "09:05", "notepad.exe", "Standard", "de",
      "Einkaufsliste für morgen: Milch, Eier, Haferflocken und, äh, Kaffee."),
@@ -324,9 +327,9 @@ VERLAUF_ROH = [
      "Idea for the blog: a short post about how dictation changed my writing workflow."),
 ]
 # Ein einziger Rückfall im Verlauf (Ollama war kurz weg): zeigt den amber Punkt und
-# die Zeile „Rückfälle“ in Insights. Der Text ist dann — wie in der App — der Rohtext.
+# die Zeile „Wo es hakte“ in der Statistik. Der Text ist dann — wie in der App — der Rohtext.
 VERLAUF_RUECKFALL = (7, "18:40")
-# App-Zuordnungen, wie man sie auf der Apps-Seite anlegen würde.
+# App-Zuordnungen, wie man sie an der Station Format anlegen würde.
 APP_ZUORDNUNG = {"E-Mail": ["thunderbird.exe"], "Coding": ["code.exe"],
                  "Geschäftlich": ["winword.exe"]}
 
@@ -465,7 +468,7 @@ def erzeuge_beispiele() -> None:
                            "diese Szene nur auf Deutsch."},
     }
 
-    # 3) Safe-Word-Befehl: zwei Aufnahmen im selben Fenster
+    # 3) Rufwort-Befehl: zwei Aufnahmen im selben Fenster
     daten["command"] = {}
     for sprache, (diktat, befehl) in BEFEHL_ROH.items():
         pipe, mit = _pipeline(sprache)
@@ -476,7 +479,7 @@ def erzeuge_beispiele() -> None:
                                      "log": mit.log}
         print(f"command.{sprache}: {mit.log}")
 
-    # 4) Formeln (auto_latex an — in der App ein Opt-in unter Einstellungen → Ausgabe)
+    # 4) Formeln (auto_latex an — in der App ein Opt-in an der Station Wörter)
     daten["math"] = {"de": []}
     for roh in MATHE_ROH:
         pipe, mit = _pipeline("de", auto_latex=True)
@@ -486,7 +489,7 @@ def erzeuge_beispiele() -> None:
                                     "status": info["status"]})
         print(f"math: {mit.log[-1][1]}  {pipe.last_formulas}")
 
-    # 5) Verlauf für Hauptfenster und Insights
+    # 5) Verlauf für Hauptfenster und Statistik
     verlauf = []
     for tag, zeit, app, profil, sprache, roh in VERLAUF_ROH:
         pipe, mit = _pipeline(sprache)
@@ -555,12 +558,14 @@ def _qt():
 
     apikeys.lies = lambda *a, **k: ""
     apikeys.speichere = lambda *a, **k: False
+    apikeys.gespeichert = lambda *a, **k: False
+    apikeys.umgebung = lambda *a, **k: ""
     from fleech.ui import windowsfocus
 
     # Beide werden innerhalb von Funktionen importiert → Modulattribut tauschen reicht.
-    windowsfocus.list_visible_window_processes = lambda: ["thunderbird.exe",
-                                                          "notepad.exe"]
-    windowsfocus.foreground_now = lambda: ("thunderbird.exe", "Posteingang")
+    windowsfocus.list_visible_window_processes = lambda: [
+        "thunderbird.exe", "notepad.exe", "code.exe", "winword.exe"]
+    windowsfocus.foreground_now = lambda: ("thunderbird.exe", "")
 
     from fleech.ui.desktop import _apply_dark_theme
 
@@ -577,6 +582,13 @@ def _settings():
     s.general.onboarding_done = True
     s.overlay.follow_mouse_screen = False
     return s
+
+
+def _oberflaeche(sprache: str) -> None:
+    """Sprache von Pille und Fenster. Vor dem Bauen rufen: Texte entstehen einmal."""
+    from fleech import i18n
+
+    i18n.setze(sprache)
 
 
 def _farbe(hexwert: str, alpha: int = 255):
@@ -1103,11 +1115,14 @@ def szene_hero(bsp: dict) -> None:
     Dieselbe Szene steht am Ende, so schließt sich die Schleife ohne Sprung."""
     from PySide6.QtCore import QRectF
 
+    from fleech.i18n import tr
+
     for sprache in ("en", "de"):
         t = TEXTE[sprache]
         daten = bsp["hero"][sprache]
         roh, text = daten["raw"], daten["text"]
         weg = _weggelassen(roh, text)
+        _oberflaeche(sprache)
         pille = Pille(_settings())
         pille.ov.set_profile_color(_profilfarbe("Standard"))
         b = Buehne(760, 500, pille)
@@ -1162,7 +1177,7 @@ def szene_hero(bsp: dict) -> None:
         pille.ruhe()
         for i in range(40):
             if i == 34 and "Füge ein …" in daten["statuszeilen"]:
-                pille.ov.show_progress("Füge ein …")      # letzte Stufe vor dem Einfügen
+                pille.ov.show_progress(tr("Füge ein …"))  # letzte Stufe vor dem Einfügen
                 pille.ruhe()
             pille.sprich()
             b.taste = (t["loslassen"], False, max(0.0, 1 - max(0, i - 14) / 8))
@@ -1177,7 +1192,7 @@ def szene_hero(bsp: dict) -> None:
 
 
 def szene_profiles(bsp: dict) -> None:
-    """Ein Diktat, vier Profile — Ring-Farbe und Namens-Kapsel der echten Pille."""
+    """Ein Diktat, vier Formate — Ring-Farbe und Namens-Kapsel der echten Pille."""
     from PySide6.QtCore import QRectF
 
     daten = bsp["profiles"]["de"]
@@ -1190,6 +1205,7 @@ def szene_profiles(bsp: dict) -> None:
                       {"art": "chat", "px": 14, "platzhalter": "Nachricht an die KI …"}),
     }
     lesezeit = {"Standard": 30, "E-Mail": 42, "Stichpunkte": 30, "KI-Prompt": 54}
+    _oberflaeche("de")
     pille = Pille(_settings())
     b = Buehne(760, 600, pille, platz_unten=70)
     rechteck = QRectF(40, 22, 680, 360)
@@ -1239,7 +1255,7 @@ def szene_profiles(bsp: dict) -> None:
 
 
 def szene_command(bsp: dict) -> None:
-    """Safe-Word „Kimono“: zweite Aufnahme ersetzt den letzten Satz (Standard-Optik)."""
+    """Rufwort „Kimono“: zweite Aufnahme ersetzt den letzten Satz (Standard-Optik)."""
     from PySide6.QtCore import QRectF
 
     for sprache in ("en", "de"):
@@ -1249,6 +1265,7 @@ def szene_command(bsp: dict) -> None:
         ersetzt = next(e for e in daten["log"] if e[0] == "replace_tail")
         alt = eingefuegt[:len(eingefuegt) - ersetzt[1]]
         neu = ersetzt[2]
+        _oberflaeche(sprache)
         pille = Pille(_settings())
         pille.ov.set_profile_color(_profilfarbe("Standard"))
         b = Buehne(760, 440, pille)
@@ -1264,7 +1281,7 @@ def szene_command(bsp: dict) -> None:
             b.caret_an = i % 2 == 0
             film.bild(b.bild(), 10)
         # 2) Zweite Aufnahme: „Kimono, …“ — ohne Live-Vorschau (Vorgabe) bleibt die
-        #    Pille neutral; das Safe-Word erkennt Fleech nach dem Loslassen.
+        #    Pille neutral; das Rufwort erkennt Fleech nach dem Loslassen.
         pille.zustand("LISTENING")
         b.taste = (t["halten"], True, 1.0)
         for i in range(46):
@@ -1301,6 +1318,7 @@ def szene_math(bsp: dict) -> None:
     from PySide6.QtCore import QRectF
 
     faelle = bsp["math"]["de"]
+    _oberflaeche("de")
     pille = Pille(_settings())
     pille.ov.set_profile_color(_profilfarbe("Standard"))
     b = Buehne(760, 460, pille)
@@ -1355,7 +1373,7 @@ def szene_pille(bsp: dict) -> None:
     """pill-states.en/.de.png: die Pille in sechs Zuständen, beschriftet."""
     from PySide6.QtCore import QPointF, QRectF, Qt
 
-    roh = "Ähm, kurze Notiz: morgen um neun das Angebot an Frau Berger schicken."
+    from fleech.profiles import anzeigename
 
     def aufnahme(pl):
         pass
@@ -1363,12 +1381,12 @@ def szene_pille(bsp: dict) -> None:
     def verarbeitung(pl):
         pl.zustand("PROCESSING")
         pl.sprich(3)
-        pl.ov.show_raw_preview(roh)
+        pl.ov.show_raw_preview(satz["raw"])
         pl.ruhe()
 
     def profil(pl):
         pl.ov.set_profile_color(_profilfarbe("E-Mail"))
-        pl.ov.show_profile("E-Mail")
+        pl.ov.show_profile(anzeigename("E-Mail"))
         pl.ruhe()
 
     def pause(pl):
@@ -1386,22 +1404,20 @@ def szene_pille(bsp: dict) -> None:
 
     def ablage(pl):
         pl.zustand("IDLE")
-        pl.ov.zeige_in_ablage("Morgen um neun das Angebot an Frau Berger schicken.")
+        pl.ov.zeige_in_ablage(satz["fleech"])
         pl.ruhe()
 
     zustaende = [aufnahme, verarbeitung, profil, pause, kein_ton, ablage]
-    # Die Pille selbst spricht Deutsch (die Oberfläche ist deutsch); nur die
-    # Überschriften der Karten gibt es je README in ihrer Sprache.
     beschriftungen = {
         "en": ["Recording",
                "Processing: raw text shows while the AI cleans up",
-               "Profile switched: ring colour and name (E-Mail)",
+               "Format switched: ring colour and name (Email)",
                "Paused",
                "No sound from the microphone",
                "Not inserted: the text waits in the clipboard"],
         "de": ["Aufnahme",
                "Verarbeitung: Rohtext, während die KI aufräumt",
-               "Profil gewechselt: Ringfarbe und Name (E-Mail)",
+               "Format gewechselt: Ringfarbe und Name (E-Mail)",
                "Pause",
                "Kein Ton vom Mikrofon",
                "Nicht eingefügt: Text liegt in der Zwischenablage"],
@@ -1411,6 +1427,8 @@ def szene_pille(bsp: dict) -> None:
     zeilen_n = math.ceil(len(zustaende) / spalten)
     hoehe = rand * 2 + zeilen_n * zh + (zeilen_n - 1) * 20
     for sprache, labels in beschriftungen.items():
+        _oberflaeche(sprache)
+        satz = bsp["vergleich"][sprache][2]          # der mit dem „äh“
         img = _bild(breite, hoehe)
         p = _maler(img)
         for i, (label, aktion) in enumerate(zip(labels, zustaende)):
@@ -1437,6 +1455,38 @@ def szene_pille(bsp: dict) -> None:
 
 # -- Hauptfenster: erfundener Verlauf, Screenshots und Tour ---------------------------
 
+def _verlauf_fuer(bsp: dict, sprache: str, nur_sprache: bool = False) -> list:
+    """Der Verlauf aus examples.json, oben jeweils Diktate in der Sprache des Fensters.
+
+    Alles sind gespeicherte Ausgaben der Pipeline; nur Tag, Uhrzeit und App sind für die
+    letzten beiden Tage neu gesetzt. Zuoberst steht der Satz aus dem Hero-GIF.
+    `nur_sprache` lässt die älteren deutschen weg, damit die Suche im englischen Fenster
+    nichts Deutsches findet; die Statistik braucht sie."""
+    def eintrag(tag, zeit, app, daten, text):
+        return {"tag": tag, "zeit": zeit, "app": app, "profil": "Standard",
+                "sprache": sprache, "raw": daten["raw"], "text": text, "mode": "cleanup",
+                "tier": "simple", "status": "ok", "llm_ms": daten.get("llm_ms") or 430}
+
+    hero = bsp["hero"][sprache]
+    oben = eintrag(0, "16:50", "obsidian.exe", hero, hero["text"])
+    if sprache == "de":
+        # Der Satz von 15:30 handelt von derselben Präsentation wie der oberste.
+        return [e for e in bsp["verlauf"] if (e["tag"], e["zeit"]) != (0, "15:30")] + [oben]
+    reis, funktion, notizen = bsp["vergleich"]["en"][1:]
+    befehl = bsp["command"]["en"]
+    absage = {"raw": befehl["diktat_raw"]}
+    englisch = [e for e in bsp["verlauf"] if e["sprache"] == "en" and e["tag"]]
+    aelter = [e for e in bsp["verlauf"] if e["tag"] > 1 and e["sprache"] != "en"]
+    zeiten = [(1, "09:15"), (1, "11:05"), (1, "14:40"), (1, "16:20"), (1, "19:00")]
+    return ([] if nur_sprache else aelter) + [
+        {**e, "tag": t, "zeit": z} for e, (t, z) in zip(englisch, zeiten)] + [
+        eintrag(0, "08:40", "notepad.exe", absage, befehl["log"][0][1]),
+        eintrag(0, "10:20", "firefox.exe", reis, reis["fleech"]),
+        eintrag(0, "13:05", "notepad.exe", funktion, funktion["fleech"]),
+        eintrag(0, "14:30", "firefox.exe", notizen, notizen["fleech"]),
+        *(e for e in bsp["verlauf"] if e["sprache"] == "en" and not e["tag"]), oben]
+
+
 def _verlauf_fuellen(store, verlauf: list) -> None:
     from fleech import gruende
     from fleech.history import DictationRecord
@@ -1462,51 +1512,116 @@ def _verlauf_fuellen(store, verlauf: list) -> None:
         ))
 
 
-def _hauptfenster(bsp: dict, breite: int = 1180, hoehe: int = 760):
+def _kunstton(sekunden: float):
+    """Rauschen im Sprechrhythmus für die Spur im Band. In der App ist es die Aufnahme des
+    jüngsten Diktats, die bis zum nächsten im Arbeitsspeicher liegt."""
+    import numpy as np
+
+    rnd, rausch = random.Random(7), np.random.default_rng(7)
+    stuecke: list = []
+    while sum(map(len, stuecke)) < sekunden * 16000:
+        # Ein Wort: kommt schnell, klingt aus, jedes anders laut; dahinter manchmal Luft.
+        n = int(rnd.uniform(0.16, 0.42) * 16000)
+        stuecke.append(np.sin(np.linspace(0.3, math.pi, n)) * rnd.uniform(0.03, 0.12))
+        stuecke.append(np.full(int(rnd.choice((0.02, 0.04, 0.22)) * 16000), 0.002))
+    huelle = np.concatenate(stuecke)[:int(sekunden * 16000)]
+    return (huelle * rausch.standard_normal(huelle.size)).astype(np.float32)
+
+
+WOERTERBUCH = {
+    "de": (["Kubernetes", "Obsidian", "Frau Öztürk", "git hab => GitHub"],
+           ["Baustein Signatur => Viele Grüße\\nAlex"]),
+    "en": (["Kubernetes", "Obsidian", "Ms Öztürk", "get hub => GitHub"],
+           ["my signature => Best regards\\nAlex"]),
+}
+
+
+def _hauptfenster(bsp: dict, sprache: str = "en", nur_sprache: bool = False,
+                  breite: int = 1180, hoehe: int = 760):
     from PySide6.QtCore import Qt
 
     from fleech.history import HistoryStore
+    from fleech.ui.desktopapp.status import taste_text
     from fleech.ui.main_window import MainWindow
     from fleech.ui.settings_window import SettingsPanel
 
     _qt()
+    _oberflaeche(sprache)
     s = _settings()
+    s.general.language = s.general.ui_language = sprache
+    s.output.dictionary, s.output.textbausteine = (list(x) for x in WOERTERBUCH[sprache])
     for item in s.profiles.items:
         if isinstance(item, dict) and item.get("name") in APP_ZUORDNUNG:
             item["apps"] = list(APP_ZUORDNUNG[item["name"]])
     store = HistoryStore(_SANDBOX / "Fleech" / "history.db")
     store.clear()
-    _verlauf_fuellen(store, bsp["verlauf"])
+    _verlauf_fuellen(store, _verlauf_fuer(bsp, sprache, nur_sprache))
     panel = SettingsPanel(s, lambda *a: None, lambda: ["USB-Mikrofon"])
     win = MainWindow(s, store, panel, lambda: None)
     win.setAttribute(Qt.WA_DontShowOnScreen, True)
     win.resize(breite, hoehe)
-    _qt().processEvents()
-    return win, panel
+    juengstes = store.recent(1)[0]
+    ton = _kunstton(juengstes["audio_seconds"])
+    win.ton_fn = lambda nummer: ton if nummer == juengstes["id"] else None
+    win._bildstand = None                    # das Band noch einmal zeichnen, jetzt mit Ton
+    win._zeige_diktat(win._gezeigt)
+    win.fuss.setze_geraete(taste_text(s.recording.hotkey), "USB")
+    win.show()                               # nie auf dem Bildschirm, siehe oben
+    _ruhig(win)
+    return win
 
 
-def _fenster_seite(win, panel, schluessel: str):
-    """Seite wählen und so vorbereiten, wie man sie im Alltag sähe."""
-    if schluessel.startswith("settings"):
-        win.show_page("settings")
-        seite = {"settings-ai": "KI & Text", "settings-recording": "Allgemein"}[schluessel]
-        panel._nav.setCurrentRow(panel.PAGES.index(seite))
-    else:
-        win.show_page(schluessel)
-    if schluessel == "profiles":
-        liste = win.profiles._profiles_list
-        for i in range(liste.count()):
-            if "E-Mail" in liste.item(i).text():
-                liste.setCurrentRow(i)
-    if schluessel == "apps":
-        # Die Mail-App zeigen: Dort greift eine Zuordnung (→ E-Mail).
-        liste = win.apps._apps
-        for i in range(liste.count()):
-            if liste.item(i).text().startswith("thunderbird.exe"):
-                liste.setCurrentRow(i)
-        win.apps._jetzt_aktualisieren()          # sonst erst nach dem 1-s-Takt
-        win.apps._jetzt_timer.stop()
-    _qt().processEvents()
+def _ruhig(win, runden: int = 4) -> None:
+    """Umbrüche und verzögerte Handgriffe (Rollen, Höhen) durchlaufen lassen."""
+    for _ in range(runden):
+        _qt().processEvents()
+        win.layout().activate()
+
+
+SUCHWORT = {"de": "Mikrofon", "en": "send"}
+
+
+def _suche_im_bild(win, text: str) -> None:
+    """Die Suche mit Treffern. Ohne Tastaturfokus, den gibt es für ein Fenster neben dem
+    Bildschirm nicht; deshalb wird sie direkt geöffnet."""
+    suche = win.suche
+    suche._geh_auf()
+    suche.feld.setText(text)
+    suche._frage()
+    ende = time.monotonic() + 5
+    while not (suche._stand and suche._stand[0] == text and suche._stand[1] is not None):
+        if time.monotonic() > ende:
+            raise SystemExit("Die Suche antwortet nicht.")
+        _qt().processEvents()
+        time.sleep(0.01)
+    _ruhig(win)
+
+
+def _fenster_seite(win, schluessel: str) -> None:
+    """Station wählen und so vorbereiten, wie man sie im Alltag sähe."""
+    if win.suche._verzeichnis is not None:
+        win.suche.schliesse(zurueck=False)
+    win.show_page({"text": "home", "ki": "format", "suche": "home"}.get(schluessel, schluessel))
+    _ruhig(win)
+    if schluessel == "format":
+        mail = next(p for p in win.settings.profiles.items if p.get("name") == "E-Mail")
+        win.format.formate.klappe_auf(mail)
+        win.format.rollbereich.verticalScrollBar().setValue(0)
+    elif schluessel == "ki":
+        win.format.formate.schliesse()
+        gruppe = win.format._gruppen[1]
+        gruppe.findChild(_ausserdem()).oeffne()
+        _ruhig(win)
+        win.format.zeige_teil(gruppe)
+    elif schluessel == "suche":
+        _suche_im_bild(win, SUCHWORT[win.settings.general.ui_language])
+    _ruhig(win)
+
+
+def _ausserdem():
+    from fleech.ui.weg.ausserdem import Ausserdem
+
+    return Ausserdem
 
 
 def _fenster_bild(win, zeiger=None, klick: float = 0.0):
@@ -1526,53 +1641,72 @@ def _fenster_bild(win, zeiger=None, klick: float = 0.0):
     return img
 
 
+def _speichere_klein(img, ziel: Path) -> None:
+    """PNG mit 256 Farben: bei Text auf Flächen kein sichtbarer Unterschied, aber ein
+    Drittel der Größe. Jede Fassung bleibt für immer in der Git-Historie."""
+    roh = _SANDBOX / f"roh-{ziel.name}"
+    img.save(str(roh))
+    subprocess.run([_ffmpeg(), "-v", "error", "-y", "-i", str(roh), "-vf",
+                    "split[a][b];[a]palettegen=max_colors=256:reserve_transparent=0[p];"
+                    "[b][p]paletteuse=dither=none", "-compression_level", "9", str(ziel)],
+                   check=True)
+    print(f"  {ziel.relative_to(ROOT)}: {ziel.stat().st_size // 1024} KB")
+
+
+# Die Namen stehen fest, damit Verweise von außen gültig bleiben: „profiles“ zeigt heute die
+# Station Format. Die deutsche Fassung heißt genauso, mit „.de“ vor der Endung.
 STANDBILDER = {
-    "home": "main-window.png",
-    "insights": "insights.png",
-    "profiles": "profiles.png",
-    "settings-recording": "settings-recording.png",
-    "settings-ai": "settings-ai.png",
+    "text": "main-window",
+    "insights": "insights",
+    "format": "profiles",
+    "stimme": "settings-recording",
+    "ki": "settings-ai",
+    "suche": "search",
 }
+ENDUNGEN = {"en": "", "de": ".de"}
 
 
 def szene_fenster(bsp: dict) -> None:
-    """Statische Screenshots des Hauptfensters (2x)."""
-    win, panel = _hauptfenster(bsp)
-    for schluessel, datei in STANDBILDER.items():
-        _fenster_seite(win, panel, schluessel)
-        _fenster_bild(win).save(str(HIER / datei))
-        print(f"  docs/media/{datei}")
+    """Standbilder des Hauptfensters (2x), Oberfläche englisch und deutsch."""
+    for sprache, endung in ENDUNGEN.items():
+        for schluessel, name in STANDBILDER.items():
+            if schluessel in ("text", "suche"):
+                win = _hauptfenster(bsp, sprache, nur_sprache=schluessel == "suche")
+            _fenster_seite(win, schluessel)
+            _speichere_klein(_fenster_bild(win), HIER / f"{name}{endung}.png")
 
 
 def szene_tour(bsp: dict) -> None:
-    """Home → Insights → Profile → Apps → Einstellungen (KI), harte Schnitte."""
+    """Text → Stimme → Wörter → Format → Suche über das Band, harte Schnitte."""
+    for sprache, endung in ENDUNGEN.items():
+        _tour(_hauptfenster(bsp, sprache, nur_sprache=True), f"tour{endung}")
+
+
+def _tour(win, name: str) -> None:
     from PySide6.QtCore import QPoint, QPointF
 
-    win, panel = _hauptfenster(bsp)
-    fps = 10
-    film = Film("tour", fps=fps)
-    folge = ["home", "insights", "profiles", "apps", "settings-ai"]
+    film = Film(name, fps=10)
+    folge = ["text", "stimme", "woerter", "format", "suche"]
 
-    def knopf_mitte(schluessel: str) -> QPointF:
-        btn = win._nav_buttons["settings" if schluessel.startswith("settings") else schluessel]
-        pos = btn.mapTo(win, QPoint(0, 0))
-        return QPointF(pos.x() + btn.width() * 0.86, pos.y() + btn.height() / 2)
+    def ziel_von(schluessel: str) -> QPointF:
+        w = win.suche.feld if schluessel == "suche" else win.band.stationen[schluessel]
+        pos = w.mapTo(win, QPoint(0, 0))
+        return QPointF(pos.x() + w.width() * 0.7, pos.y() + min(w.height() / 2, 18))
 
-    zeiger = knopf_mitte("home")
+    zeiger = ziel_von("text")
     for i, schluessel in enumerate(folge):
-        _fenster_seite(win, panel, schluessel)
-        film.bild(_fenster_bild(win, zeiger), 22)
+        _fenster_seite(win, schluessel)
+        film.bild(_fenster_bild(win, zeiger), 24)
         if i + 1 == len(folge):
             film.bild(_fenster_bild(win, zeiger), 6)
             break
-        ziel = knopf_mitte(folge[i + 1])
-        for k in range(1, 5):                     # Zeiger gleitet zum nächsten Eintrag
+        ziel = ziel_von(folge[i + 1])
+        for k in range(1, 5):                     # Zeiger gleitet zum nächsten Ziel
             f = 1 - (1 - k / 4) ** 2
-            punkt = zeiger + (ziel - zeiger) * f
-            film.bild(_fenster_bild(win, punkt))
+            film.bild(_fenster_bild(win, zeiger + (ziel - zeiger) * f))
         zeiger = ziel
         film.bild(_fenster_bild(win, zeiger, klick=0.4))
-    film.gif(HIER / "tour.gif")
+    film.gif(HIER / f"{name}.gif")
 
 
 # -- Social Preview -------------------------------------------------------------------
@@ -1584,6 +1718,7 @@ def szene_social(bsp: dict) -> None:
     from PySide6.QtSvg import QSvgRenderer
 
     _qt()
+    _oberflaeche("en")
     w, h = 1280, 640
     img = _bild(w, h, dpr=1)
     p = _maler(img)

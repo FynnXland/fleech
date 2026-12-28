@@ -50,14 +50,14 @@ bash packaging/setup-linux.sh       # creates the venv in ~/.venvs/fleech
 - If `sounddevice` can't find PortAudio, install your distribution's `libportaudio2`.
 - X11 is the supported session. Under Wayland, several features that rely on X11 are
   limited (`WAYLAND_LIMITS` in `fleech/platformpaths.py`); Fleech lists them under
-  *Einstellungen → Advanced* instead of failing silently.
+  *General* (German: *Allgemein*) instead of failing silently.
 
 ### Ollama is optional
 
 The tests mock the language model, so you don't need Ollama to work on Fleech. To try
 the AI cleanup in the running app, install [Ollama](https://ollama.com) and
-`ollama pull gemma3:4b`, or pick a cloud provider or "Ohne KI" (no AI) under
-*Einstellungen → KI*.
+`ollama pull gemma3:4b`, or pick a cloud provider or no AI under
+*Format → AI* (German: *Format → KI*).
 
 ## Tests
 

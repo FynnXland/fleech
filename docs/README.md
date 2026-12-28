@@ -10,7 +10,8 @@ final authority; each document states the version it describes.
 | [concept.de.md](concept.de.md) | German | The complete description: every feature, every setting, every design decision with its reasons. **Start here if you read German.** |
 | [audio-architecture.de.md](audio-architecture.de.md) | German | Recording from the microphone only, ducking other apps, loopback guard, audio self-test |
 | [notifications-and-focus.de.md](notifications-and-focus.de.md) | German | Tray, pill, sounds and Windows banners; Do Not Disturb and game detection |
-| [stt-comparison.de.md](stt-comparison.de.md) | German | Whisper models compared, the German fine-tune, why the safe word is "Kimono" |
+| [stt-comparison.de.md](stt-comparison.de.md) | German | Nano and Whisper compared, the German fine-tune, why the trigger word is "Kimono" |
+| [glossar.de.md](glossar.de.md) | German | Which words the interface uses, in German and English |
 
 ## Elsewhere in the repository
 

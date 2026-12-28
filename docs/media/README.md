@@ -2,18 +2,29 @@
 
 The GIFs and screenshots used in the project README. All of them come from
 `make_media.py` in this folder. The script renders Fleech's own Qt widgets (the
-pill, the main window, the settings) frame by frame at 2x resolution and turns them
+pill and the main window) frame by frame at 2x resolution and turns them
 into GIFs with ffmpeg. Nothing here is a screen recording.
 
 | File | What it shows |
 |---|---|
 | `hero.en.gif`, `hero.de.gif` | Hold F9, speak, release: raw transcript in the bubble, cleaned text pasted at once. The first frame (GitHub's poster) and the last show the result, with the spoken sentence above it and the words Fleech left out struck through |
-| `profiles.gif` | One dictation run through four profiles: Standard, E-Mail, Stichpunkte, KI-Prompt (German only, because the format prompts write German) |
-| `command.en.gif`, `command.de.gif` | Safe word "Kimono": a second recording rewrites the last sentence |
-| `math.gif` | Spoken maths turned into LaTeX by the built-in parser. In the app this is opt-in (Settings → Ausgabe) |
-| `tour.gif` | Main window: Home, Insights, Profile, Apps, Settings (KI) |
-| `main-window.png`, `insights.png`, `profiles.png`, `settings-recording.png`, `settings-ai.png` | Static screenshots of the same pages |
-| `pill-states.en.png`, `pill-states.de.png` | A sheet of the pill's states (card headings in English or German; the pill itself is German) |
+| `profiles.gif` | One dictation run through four formats: Standard, E-Mail, Stichpunkte, KI-Prompt (German only, because the format prompts write German) |
+| `command.en.gif`, `command.de.gif` | Trigger word "Kimono": a second recording rewrites the last sentence |
+| `math.gif` | Spoken maths turned into LaTeX by the built-in parser. In the app this is opt-in (station *Words*). German only |
+| `tour.gif`, `tour.de.gif` | Main window: the stations Text, Voice, Words and Format, then the search |
+| `main-window.png` | Station Text, the history with one dictation open |
+| `search.png` | The search with results |
+| `settings-recording.png` | Station Voice |
+| `profiles.png` | Station Format with one format open |
+| `settings-ai.png` | Station Format, the AI settings |
+| `insights.png` | Statistics |
+| `pill-states.en.png`, `pill-states.de.png` | A sheet of the pill's states |
+
+The window images without a language in their name show the English interface; each has a German
+counterpart ending in `.de.png`.
+
+| File | What it shows |
+|---|---|
 | `social-preview.png` | GitHub social preview image (1280×640), uploaded by hand in the repository settings (*General → Social preview*). It lives here and not in `assets/`, because `assets/` is bundled into the app |
 
 ## The data is invented
@@ -33,8 +44,9 @@ into GIFs with ffmpeg. Nothing here is a screen recording.
   + ChatGPT?"): the same model and transcripts, once with the one-line prompt stored
   under `vergleich._prompt` and once through Fleech's pipeline. The sentences were chosen
   to show typical failures of the one-line prompt.
-- The app's interface is German, so the pill and the windows show German labels in
-  the English GIFs as well.
+- The history mixes German and English dictations. The level bars in the Voice station come from
+  generated noise, not from a recording. Statistics are computed from the invented history.
+- The windows show the dark theme. `profiles.gif` and `math.gif` use the German interface.
 - GIF time is compressed. In the app, the cleanup takes about half a second to a
   second; the GIFs hold each step long enough to read it.
 

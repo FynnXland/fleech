@@ -26,7 +26,7 @@
 </p>
 
 Fleech types into the programs you already use: Word, your browser, email, chat or your
-code editor. Speech recognition (Whisper) writes down what you say, a language model tidies
+code editor. Speech recognition writes down what you say, a language model tidies
 it up, and Fleech checks that the result still says what you said; if in doubt, you get your own
 words rather than the model's. By default both models run on your computer. No account,
 no subscription, and your audio never leaves your PC. Fleech is a local, open-source
@@ -34,8 +34,8 @@ alternative to cloud tools like Wispr Flow.
 
 > [!NOTE]
 > The interface comes in **English and German** and follows your Windows display language
-> (Settings → *General* → *Interface language*). Dictation works in **German and English**
-> (Settings → *General* → *Dictation language*, or per profile).
+> (change it under *General*). Dictation works in **German and English** (set it under
+> *Words*, or per format).
 
 ## Why not just Whisper + ChatGPT?
 
@@ -92,54 +92,65 @@ your clipboard comes back afterwards. Every step with its limits:
 | **Your own API key** | local | OpenAI, Anthropic, Google Gemini, Mistral, Groq, OpenRouter or any OpenAI-compatible server | the dictated *text*, to the provider you chose; never audio |
 | **No AI** | local | none: plain transcript, fillers removed, dictionary applied | nothing |
 
+Another local model to choose is `gemma4:e2b`. On real German dictations it was almost three
+times as fast as `gemma3:4b`, at least as faithful, and needed about 3 GB of graphics memory. It
+sometimes turns English sentences into German, so set the dictation language to English for those.
+
 ## Features
 
-**Voice commands.** Say the safe word, then the instruction: "Kimono, make the last sentence
+**Voice commands.** Say the trigger word, then the instruction: "Kimono, make the last sentence
 more polite" rewrites what you just dictated.
 
 <p align="center">
   <img src="docs/media/command.en.gif" width="760" alt="Saying &quot;Kimono, make the last sentence more polite&quot; rewrites the sentence just dictated">
 </p>
 
-**Profiles.** One dictation becomes clean text, an email, bullet points or a structured AI
-prompt; the ring around the dot shows the active profile. Assign profiles to programs,
+**Formats.** One dictation becomes clean text, an email, bullet points or a structured AI
+prompt; the ring around the dot shows the active format. Assign formats to programs,
 optionally by window title. The three rewriting formats are German only for now.
 
 <p align="center">
-  <img src="docs/media/profiles.gif" width="760" alt="One dictation, four profiles: plain text, an email, bullet points and an AI prompt">
+  <img src="docs/media/profiles.gif" width="760" alt="One dictation, four formats: plain text, an email, bullet points and an AI prompt">
 </p>
 
-- **Eight profiles.** Standard, Business, Personal, Coding, Math, Email, AI prompt and
-  Bullet points.
+- **Eight formats to start with.** Standard, Business, Personal, Coding, Math, Email,
+  AI prompt and Bullet points. Change them, delete the ones you don't need, or add your own.
+- **Fix a word.** Click a wrong word in the history and type the right one. Fleech corrects
+  the text there and, if you choose *Remember*, in future dictations too.
 - **Personal dictionary.** Names and jargon spelled your way, and a hint for Whisper.
-- **Text snippets.** Say a short code word and a fixed block of text appears, such as your
-  signature, untouched by the AI (Settings → *Dictionary*).
-- **Translate per profile.** Dictate in your language and paste in English, French, Spanish
-  and more, for example in a Slack profile. Fleech checks each translation and keeps your
+- **Text snippets.** Say a short code and a fixed block of text appears, such as your
+  signature, untouched by the AI (under *Words*).
+- **Translate per format.** Dictate in your language and paste in English, French, Spanish
+  and more, for example in Slack. Fleech checks each translation and keeps your
   words if numbers or formulas get lost.
-- **History and insights.** Search, filter and re-clean past dictations; words per minute,
-  app usage and streaks.
-- **German and English.** Choose the language globally or per profile.
+- **Search everything.** <kbd>Ctrl</kbd>+<kbd>K</kbd> finds dictations, settings, formats and
+  your words in one field.
+- **History and statistics.** Filter past dictations and reshape them; see your speaking
+  speed, waiting time, apps and streaks.
+- **German and English.** Choose the language globally or per format.
 
 <details>
 <summary><b>More features</b></summary>
 
-- **Formulas to LaTeX** (opt-in under Settings → *AI & Text* → *More options*, German only): spoken maths is parsed without a model, and anything ambiguous is flagged as a guess.
+- **A second speech model, Nano** (Cohere Transcribe 2 Nano): optional, a one-time download of 0.5 GB. In a test with real dictations it was faster and more accurate than Whisper, and it needs less graphics memory. It does not know your dictionary while listening; only replacement entries (what Fleech hears → what you want) apply. Switch under *Words*, without a restart.
+- **German-tuned Whisper:** Whisper turbo retrained on German, also optional (1.6 GB).
+- **Formulas to LaTeX** (opt-in under *Words*, German only): spoken maths is parsed without a model, and anything ambiguous is flagged as a guess.
   <p align="center"><img src="docs/media/math.gif" width="760" alt="Spoken formulas become LaTeX; an ambiguous one is flagged as a guess"></p>
 - **Nudge mode:** press once and talk; the dictation ends on its own when you pause.
 - **Return to cursor:** the text goes into the field where you started, even if you clicked elsewhere meanwhile.
-- **Audio ducking:** music and videos get quieter while you dictate.
-- **Game and fullscreen detection:** frees GPU memory by unloading the language model, and respects Do Not Disturb.
-- **Keep-warm control:** keep the language model loaded for 3–45 min after a dictation, permanently, or not at all.
+- **Quieter apps:** music and videos get quieter while you dictate.
+- **Game and fullscreen detection:** frees graphics memory by unloading the language model when a game starts, and respects Do Not Disturb.
+- **Speed or memory:** the language model stays loaded for 30 minutes after a dictation; choose 3 minutes to save memory, or permanently.
 - **Skip the AI:** the check mark in the pill pastes the recognised text right away instead of waiting for the cleanup.
+- **Cancelled by mistake?** *Recognize anyway* brings a discarded recording back until your next dictation. It is kept in memory only.
 - **Spoken format suffix (German):** end with "… als Stichpunkte" or "… als E-Mail" to reformat just this dictation.
 - **Spoken symbols:** "Slash", "Hashtag" and similar become the characters.
 - **Dictionary suggestions:** when a word looks like a misheard dictionary term, Fleech asks "did you mean …?" and can learn it.
-- **Re-clean from history:** turn an old dictation into an email, bullet points or an AI prompt (German output).
-- **Markdown export** of filtered history entries; **profile export and import** as JSON.
-- **Prompt editor:** view and edit the instructions behind each format, with a reset to factory.
-- **Send directly:** a profile can press <kbd>Enter</kbd> after pasting, for chats.
-- **German-tuned speech model:** an optional Whisper turbo retrained on German (1.6 GB).
+- **Reshape from history:** turn an old dictation into an email, bullet points or an AI prompt (German output).
+- **Keep the audio** (off by default): store the recording with each dictation, encrypted, and play it back in the history.
+- **Markdown export** of the history entries you filtered; **format export and import** as a file.
+- **Prompt editor:** view and edit the instructions behind each format, with a reset to the original.
+- **Send directly:** a format can press <kbd>Enter</kbd> after pasting, for chats.
 - **Last recording:** recognise it again or save it as WAV from the tray menu.
 - **No-sound warning:** the pill tells you when the microphone delivers nothing.
 - **Safe settings:** atomic saves, automatic `.bak` recovery and dated backups.
@@ -152,41 +163,47 @@ optionally by window title. The three rewriting formats are German only for now.
   <img src="docs/media/pill-states.en.png" width="838" alt="The recording pill in six states">
 </p>
 
-**The pill** sits at the edge of the screen while you dictate: profile on the left, cancel,
+**The pill** sits at the edge of the screen while you dictate: format on the left, cancel,
 level and done in the middle, pause on the right. It never takes focus, so your text field
-stays active, and you can drag it anywhere. It also tells you when something needs your
+stays active. If it is in the way, drag it aside; it returns afterwards. It also tells you when something needs your
 attention, such as a silent microphone or text that went to the clipboard.
 
 <p align="center">
-  <img src="docs/media/tour.gif" width="838" alt="A tour of the main window: history, insights, profiles, app rules and AI settings">
+  <img src="docs/media/tour.gif" width="838" alt="A tour of the main window: history, then the stations Voice, Words and Format, then the search">
 </p>
 
-**One window** holds everything else: history, insights, profiles, app rules and settings.
+**One window** follows the path of a dictation. The band at the top has four stations:
+*Voice*, *Words*, *Format* and *Text*. They show what happened to the selected dictation, and
+behind each one are the settings for that step, written as sentences you change by clicking
+the underlined words. *Text* is the history. Changes are saved right away. The window
+follows the light or dark app mode of Windows (after a restart; always dark on Linux).
 
 <details>
 <summary><b>More screenshots</b></summary>
 
-**Home:** your recent dictations, searchable and filterable.
-<p align="center"><img src="docs/media/main-window.png" width="838" alt="Fleech main window with dictation history"></p>
+**Text:** your dictations, and above them how the selected one came about.
+<p align="center"><img src="docs/media/main-window.png" width="838" alt="Main window at the Text station: the band with Voice, Words, Format and Text, below it the history with one dictation open"></p>
 
-**Insights:** how fast and how much you dictate, in which apps and what Fleech corrected,
-plus dictionary suggestions for words that keep being misheard.
-<p align="center"><img src="docs/media/insights.png" width="838" alt="Insights: speaking speed, app usage, streak and a dictionary suggestion"></p>
+**Search** (<kbd>Ctrl</kbd>+<kbd>K</kbd>): settings and dictations in one list.
+<p align="center"><img src="docs/media/search.png" width="838" alt="Search for the word send: one setting and two dictations found"></p>
 
-**Profiles:** tone, format, language and safe word per profile.
-<p align="center"><img src="docs/media/profiles.png" width="838" alt="Profile page with the E-Mail profile selected"></p>
+**Voice:** key, microphone, pill, sounds, and what happens during games.
+<p align="center"><img src="docs/media/settings-recording.png" width="838" alt="Voice station with F9 as the dictation key"></p>
 
-**Settings → *General*:** dictation language, recording mode, hotkey and microphone; everything
-else sits under *More options* on each of the six pages.
-<p align="center"><img src="docs/media/settings-recording.png" width="838" alt="General settings with F9 as push-to-talk key"></p>
+**Format:** what a dictation turns into, and in which apps.
+<p align="center"><img src="docs/media/profiles.png" width="838" alt="Format station with the Email format open"></p>
 
-**Settings → *AI & Text*:** local, your own key, or no AI.
-<p align="center"><img src="docs/media/settings-ai.png" width="838" alt="AI settings: local Ollama selected by default"></p>
+**Format → *AI*:** on this computer, with your own key, or no AI.
+<p align="center"><img src="docs/media/settings-ai.png" width="838" alt="AI settings on the Format station: the AI on this computer is selected"></p>
+
+**Statistics:** how much and how fast you dictate, how long you wait, and dictionary
+suggestions for words that keep being misheard.
+<p align="center"><img src="docs/media/insights.png" width="838" alt="Statistics: dictations, words, time saved, waiting time per day and a dictionary suggestion"></p>
 
 </details>
 
 <sub>All screenshots and GIFs show invented sample data and real output of gemma3:4b-text.
-They were recorded with the German interface, so they show German labels.</sub>
+The GIFs of the four formats and of the formulas use the German interface, because both features write German.</sub>
 
 ## Installation
 
@@ -199,7 +216,7 @@ They were recorded with the German interface, so they show German labels.</sub>
 **Requirements**
 
 - Windows 10 or 11, 64-bit (tested on 11), or Linux with X11 (under Wayland some features
-  are limited; Settings → *General* lists them). A microphone; internet for the setup.
+  are limited; *General* lists them). A microphone; internet for the setup.
 - About **10 GB** of free disk space: app 2.2 GB, Ollama 3.1 GB, language model 2.5 GB,
   speech model 1.6 GB (about 6.5 GB if Ollama is already installed). During setup another
   3.3 GB are needed briefly for the original model, which Fleech removes again.
@@ -230,7 +247,7 @@ With an NVIDIA GPU, add `--gpu` to the last command: it bundles the CUDA librari
 ### First run
 
 A short introduction asks for your language, how the AI should run (and which model), your
-microphone and your hotkey (F9 by default; any key, combination or mouse button works).
+microphone and your dictation key (F9 by default; any key, combination or mouse button works).
 Meanwhile it downloads what you picked and shows the progress; for the local default:
 
 | Component | Purpose | Size |
@@ -246,26 +263,28 @@ after a start takes a few seconds longer while the models load.
 
 ## Everyday use
 
-| Hotkey | What it does |
+| Key | What it does |
 |---|---|
 | <kbd>F9</kbd> | Dictate: hold, speak, release |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> | During a recording: turn this dictation into a structured AI prompt (in German) |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> | Pause and resume the recording |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Z</kbd> | Insert the raw transcript instead of the cleaned text (once, within 120 s, same window) |
-| *Profil wechseln* (switch profile) | Unbound by default: tap for the next profile, hold to pick from a list |
+| *Switch format* | Unbound by default: tap for the next format, hold to pick from a list |
 
-You can change every hotkey under Settings → *General* → *More options* and also bind mouse
-buttons 4, 5 and middle.
+Change the dictation and pause keys under *Voice*, the format and AI prompt keys under
+*Format*, and the raw text key under *General*. Mouse buttons 4, 5 and middle work too. In the
+window, <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>4</kbd> switch stations.
 
 - **Recording modes:** *Hold* (default), *Toggle* (press to start, press again to
   finish) or *Nudge*: press once, and the dictation ends after 1–4 s of silence.
-- **Safe word:** "Kimono, make that more formal" acts on what you just dictated; change it
-  under Settings → *AI & Text* → *More options*. Off in *Business* and the rewriting profiles.
-- **Profiles:** during a recording, tap the dot on the left of the pill to cycle. The *Apps*
-  page sets which profile applies where; rewriting profiles are assigned to no app at first.
-- **Dictionary:** Settings → *Dictionary*. Names, jargon and
-  abbreviations you use a lot: the most effective tweak there is.
-- **Tray:** closing the window keeps Fleech running; quit via the tray icon → *Beenden*.
+- **Trigger word:** "Kimono, make that more formal" acts on what you just dictated; change it
+  under *Words*. Off in *Business* and the rewriting formats.
+- **Formats:** the line at the bottom of the window says which format the next dictation gets
+  and why. During a recording, tap the dot on the left of the pill to cycle. The rewriting
+  formats are assigned to no app at first.
+- **Your words:** under *Words*, add names, jargon and abbreviations you use a lot, or click
+  a wrong word in the history.
+- **Tray:** closing the window keeps Fleech running; quit via the tray icon → *Quit*.
 - **Updates (Windows):** downloaded in the background, SHA-256 verified, installed only
   when you click.
 
@@ -277,39 +296,40 @@ on the [mode you choose](#choose-how-it-runs). Besides that, Fleech only goes on
 - **First-run setup:** Ollama (via `winget`), `gemma3:4b` from the Ollama library (turned
   into `gemma3:4b-text` on your machine) and the Whisper model from Hugging Face.
 - **Update check:** asks GitHub for the latest release. You can turn the check off, or just
-  the background download, under Settings → *General* → *More options*.
+  the background download, under *General*.
 - **Model check:** once a week Fleech looks for a newer model for your choice, in its model
   list on GitHub and the Ollama library, or in your cloud provider's model list. It only
-  suggests, never switches by itself; turn it off under Settings → *AI & Text* → *More options*.
-- **Optional models** from Hugging Face, only if you choose them: the German speech model
-  and the small model of the experimental live preview. **Your cloud provider**, if chosen.
-- **Cloud fallback** (off by default): if you pick a provider under Settings → *AI & Text* →
-  *More options* → *When the local AI hangs*, only the dictations the local model
+  suggests, never switches by itself; turn it off under *Format* → *AI*.
+- **Optional models** from Hugging Face, only if you choose them: Nano, the German Whisper
+  and the small model of the preview while speaking. **Your cloud provider**, if chosen.
+- **Cloud fallback** (off by default): if you pick a provider under *Format* → *AI* for the case that
+  the AI on this computer does not answer in time, only the dictations the local model
   doesn't finish in time or fails on are cleaned up there. The history marks them.
 
 All data lives in one folder: `%APPDATA%\Fleech` on Windows, `~/.config/Fleech` on Linux.
-History, project memory and settings are **encrypted at rest** (SQLCipher with AES-256 for
+History, learned terms and settings are **encrypted at rest** (SQLCipher with AES-256 for
 the whole database files, AES-256-GCM for the settings). The key is bound to your Windows
 account via DPAPI (Linux: Secret Service) and unlocks when you sign in; a recovery code
-(Settings → *Privacy*) reopens your data after a Windows reinstall.
+(*General* → *Your data*) reopens your data after a Windows reinstall.
 This protects against a stolen or copied disk, other accounts and backups, not against
 malware in your own account while Fleech is open.
 
 | File | What it holds |
 |---|---|
-| `settings.json` | Settings, profiles and dictionary (encrypted); protected by `settings.json.bak` and dated backups in `sicherungen/` |
-| `history.db` | Dictation history (raw and cleaned text, encrypted); deleted after 90 days by default, can be switched off and cleared under Settings → *Privacy* |
+| `settings.json` | Settings, formats and dictionary (encrypted); protected by `settings.json.bak` and dated backups in `sicherungen/` |
+| `history.db` | Dictation history (raw and cleaned text, encrypted); deleted after 90 days by default, can be switched off and cleared under *General* |
 | `ton/` | Audio of your dictations (encrypted), only if you turn it on; 5 GB at most |
-| `kontext.db` | Project memory (encrypted): terms learned per app, used only to prime local speech recognition |
+| `kontext.db` | Terms learned per app (encrypted), used only as a hint for local speech recognition |
 | `schluessel.dpapi` | The data key, protected by Windows (DPAPI); useless on another account or PC |
-| `fleech.log` | Log (rotates at 20 MB). Contains no dictated text, only word counts, unless you turn on *Diktattexte ins Protokoll* for troubleshooting |
+| `fleech.log` | Log (rotates at 20 MB). Contains no dictated text, only word counts, unless you have dictated text written to the log for troubleshooting (*General*) |
 | `prompts/` | Prompts you edited in the prompt editor |
 | `updates/` | Downloaded installers |
 
 By default, audio is never written to disk. There are two exceptions, both your choice: you
-save the last recording as WAV from the tray menu, or you turn on *Save audio recordings*
-(Settings → *Privacy* → *More options*). Recordings are then stored encrypted next to the
-history and deleted together with their dictation. Dictations Fleech pastes are kept out of the Windows clipboard history (Win+V) and
+save the last recording as WAV from the tray menu, or you keep the audio of each dictation
+(*General* → *Your data*). Recordings are then stored encrypted next to the
+history and deleted together with their dictation.
+Dictations Fleech pastes are kept out of the Windows clipboard history (Win+V) and
 the cloud clipboard. API keys go into the system keychain (Windows Credential Manager,
 Secret Service on Linux). The uninstaller removes only the log; delete the folder to remove
 everything. Security issues: see [SECURITY.md](SECURITY.md).
@@ -318,11 +338,11 @@ everything. Security issues: see [SECURITY.md](SECURITY.md).
 
 | Problem | What to do |
 |---|---|
-| **Nothing is recognised** | Settings → *General*: is the right microphone selected? The level in the pill must move when you speak; if the microphone delivers nothing, the pill says so. |
-| **Text arrives raw, not cleaned up** | Either the model did not answer (Ollama not running, or a cloud key rejected) or a quality check kept your words on purpose. The history entry on the *Home* page names the reason. For Ollama, restart Fleech: the setup page shows what is missing. |
-| **Text lands in the wrong window or only in the clipboard** | *Return to cursor* (under Settings → *AI & Text* → *More options*, on by default) brings the text back to the field where you started. If a result is ready more than 30 s after the recording and you are in another window by then, it goes to the clipboard and the pill tells you. |
+| **Nothing is recognised** | *Voice*: is the right microphone selected? The level in the pill must move when you speak; if the microphone delivers nothing, the pill says so. |
+| **Text arrives raw, not cleaned up** | Either the model did not answer (Ollama not running, or a cloud key rejected) or a quality check kept your words on purpose. The entry in the history names the reason. For Ollama, restart Fleech: the setup page shows what is missing. |
+| **Text lands in the wrong window or only in the clipboard** | By default, Fleech brings the text back to the field where you started (*General* → *Inserting*). If a result is ready more than 30 s after the recording and you are in another window by then, it goes to the clipboard and the pill tells you. |
 | **Windows Defender or SmartScreen flags Fleech** | Apps packaged with PyInstaller are sometimes flagged by mistake. Compare the installer's SHA-256 with the release notes. If it matches, restore the file under *Windows Security → Protection history*, report the false positive at [microsoft.com/wdsi/filesubmission](https://www.microsoft.com/wdsi/filesubmission) and let us know in an [issue](https://github.com/FynnXland/fleech/issues). |
-| **It hangs or crashes** | The log is at `%APPDATA%\Fleech\fleech.log` (Linux: `~/.config/Fleech/fleech.log`). It contains no dictated text unless you turned on *Diktattexte ins Protokoll*; remove your user name from paths before you [open an issue](https://github.com/FynnXland/fleech/issues/new/choose). |
+| **It hangs or crashes** | The log is at `%APPDATA%\Fleech\fleech.log` (Linux: `~/.config/Fleech/fleech.log`). It contains no dictated text unless you turned that on for troubleshooting; remove your user name from paths before you [open an issue](https://github.com/FynnXland/fleech/issues/new/choose). |
 
 ## Development
 
@@ -333,7 +353,7 @@ git clone https://github.com/FynnXland/fleech.git; cd fleech
 python -m venv .venv
 .venv\Scripts\pip install -r requirements-dev.txt
 .venv\Scripts\python -m fleech                  # run from source
-.venv\Scripts\python -m pytest -q               # about 1,900 tests, LLM and STT mocked
+.venv\Scripts\python -m pytest -q               # about 2,500 tests, LLM and STT mocked
 .venv\Scripts\python packaging\build.py         # → dist\Fleech\Fleech.exe (--gpu for CUDA)
 ```
 
@@ -344,6 +364,8 @@ documents in [docs/](docs/), the [CHANGELOG](CHANGELOG.md), code comments and do
 
 Fleech builds on [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and
 [OpenAI Whisper](https://github.com/openai/whisper) for speech recognition,
+[transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) and Cohere Transcribe 2 for
+the optional Nano model,
 [Ollama](https://ollama.com) and [Google Gemma](https://ai.google.dev/gemma) for the local
 cleanup, [Qt for Python (PySide6)](https://doc.qt.io/qtforpython-6/) for the interface, and
 primeLine's [German Whisper turbo](https://huggingface.co/primeline/whisper-large-v3-turbo-german)

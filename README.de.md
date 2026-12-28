@@ -33,9 +33,9 @@ Kein Konto, kein Abo, und keine Aufnahme verlässt deinen PC. Fleech ist eine lo
 Open-Source-Alternative zu Cloud-Diktierdiensten wie Wispr Flow.
 
 > [!NOTE]
-> Diktiert wird auf **Deutsch und Englisch** (Einstellungen → *Allgemein* → *Diktiersprache*
-> oder je Profil). Die Oberfläche gibt es auf **Deutsch und Englisch**; sie folgt der
-> Anzeigesprache von Windows (Einstellungen → *Allgemein* → *Sprache der Oberfläche*).
+> Diktiert wird auf **Deutsch und Englisch** (einstellbar unter *Wörter* oder je Format). Die
+> Oberfläche gibt es auf **Deutsch und Englisch**; sie folgt der Anzeigesprache von Windows
+> (änderbar unter *Allgemein*).
 
 ## Warum nicht einfach Whisper + ChatGPT?
 
@@ -95,54 +95,66 @@ für Entwickler: [docs/architecture.md](docs/architecture.md).
 | **Eigener API-Schlüssel** | lokal | OpenAI, Anthropic, Google Gemini, Mistral, Groq, OpenRouter oder jeder OpenAI-kompatible Server | der diktierte *Text*, an den gewählten Anbieter; nie der Ton |
 | **Ohne KI** | lokal | keine: reines Transkript, Füllwörter entfernt, Wörterbuch angewandt | nichts |
 
+Als anderes lokales Modell steht `gemma4:e2b` zur Wahl. An echten deutschen Diktaten war es fast
+dreimal so schnell wie `gemma3:4b`, mindestens so wortgetreu und brauchte rund 3 GB
+Grafikspeicher. Englische Sätze deutscht es teils ein; stell die Diktiersprache dafür auf Englisch.
+
 ## Funktionen
 
-**Sprachbefehle.** Safe-Word sagen, dann die Anweisung: „Kimono, mach den letzten Satz
+**Sprachbefehle.** Rufwort sagen, dann die Anweisung: „Kimono, mach den letzten Satz
 höflicher“ schreibt das gerade Diktierte um.
 
 <p align="center">
   <img src="docs/media/command.de.gif" width="760" alt="Mit „Kimono, …“ wird der letzte Satz per Sprachbefehl umgeschrieben">
 </p>
 
-**Profile.** Aus einem Diktat wird bereinigter Text, eine E-Mail, Stichpunkte oder ein
-strukturierter KI-Prompt; der Ring um den Punkt zeigt das aktive Profil. Profile lassen sich
+**Formate.** Aus einem Diktat wird bereinigter Text, eine E-Mail, Stichpunkte oder ein
+strukturierter KI-Prompt; der Ring um den Punkt zeigt das aktive Format. Formate lassen sich
 Programmen zuordnen, auf Wunsch nach Fenstertitel. E-Mail, KI-Prompt und Stichpunkte
 formulieren vorerst nur auf Deutsch.
 
 <p align="center">
-  <img src="docs/media/profiles.gif" width="760" alt="Ein Diktat, vier Profile: Text, E-Mail, Stichpunkte und KI-Prompt">
+  <img src="docs/media/profiles.gif" width="760" alt="Ein Diktat, vier Formate: Text, E-Mail, Stichpunkte und KI-Prompt">
 </p>
 
-- **Acht Profile.** Standard, Geschäftlich, Privat, Coding, Mathe, E-Mail, KI-Prompt und Stichpunkte.
+- **Acht Formate zum Start.** Standard, Geschäftlich, Privat, Coding, Mathe, E-Mail, KI-Prompt
+  und Stichpunkte. Ändere sie, lösch die, die du nicht brauchst, oder leg eigene an.
+- **Wort verbessern.** Im Verlauf ein falsches Wort anklicken und das richtige eintippen.
+  Fleech korrigiert den Text dort und mit *Merken* auch künftige Diktate.
 - **Persönliches Wörterbuch.** Namen und Fachbegriffe so, wie du sie schreibst, und ein Hinweis für Whisper.
 - **Textbausteine.** Ein gesprochenes Kürzel setzt einen festen Text ein, etwa deine
-  Signatur; keine KI fasst ihn an (Einstellungen → *Wörterbuch*).
-- **Übersetzen je Profil.** Du diktierst in deiner Sprache, im Feld landet Englisch,
-  Französisch, Spanisch und mehr, etwa im Slack-Profil. Fleech prüft jede Übersetzung und
+  Signatur; keine KI fasst ihn an (unter *Wörter*).
+- **Übersetzen je Format.** Du diktierst in deiner Sprache, im Feld landet Englisch,
+  Französisch, Spanisch und mehr, etwa in Slack. Fleech prüft jede Übersetzung und
   behält deinen Text, wenn Zahlen oder Formeln verloren gehen.
-- **Verlauf und Insights.** Frühere Diktate durchsuchen, filtern und neu bereinigen; Wörter
-  pro Minute, App-Nutzung und Serien.
-- **Deutsch und Englisch.** Die Sprache gilt global oder je Profil.
+- **Suche über alles.** <kbd>Strg</kbd>+<kbd>K</kbd> findet Diktate, Einstellungen, Formate und
+  deine Wörter in einem Feld.
+- **Verlauf und Statistik.** Frühere Diktate filtern und neu formen; dazu Sprechtempo,
+  Wartezeit, Apps und Serien.
+- **Deutsch und Englisch.** Die Sprache gilt global oder je Format.
 
 <details>
 <summary><b>Weitere Funktionen</b></summary>
 
-- **Formeln als LaTeX** (einschaltbar unter Einstellungen → *KI & Text* → *Mehr Optionen*, nur Deutsch): Gesprochene Mathematik wird ohne Modell übersetzt, Mehrdeutiges als „geraten“ markiert.
+- **Zweite Spracherkennung Nano** (Cohere Transcribe 2 Nano): zur Wahl, einmaliger Download von 0,5 GB. Im Test an echten Diktaten war sie schneller und genauer als Whisper, und sie braucht weniger Grafikspeicher. Dein Wörterbuch kennt sie beim Zuhören nicht; es wirken nur Einträge, bei denen steht, was Fleech stattdessen hört. Umschalten unter *Wörter*, ohne Neustart.
+- **Whisper für Deutsch:** auf Deutsch nachtrainiertes Whisper turbo, ebenfalls zur Wahl (1,6 GB).
+- **Formeln als LaTeX** (einschaltbar unter *Wörter*, nur Deutsch): Gesprochene Mathematik wird ohne Modell übersetzt, Mehrdeutiges als „geraten“ markiert.
   <p align="center"><img src="docs/media/math.gif" width="760" alt="Gesprochene Formeln werden zu LaTeX, mehrdeutige als „geraten“ markiert"></p>
 - **Anstupsen:** einmal drücken und reden; das Diktat endet von selbst, sobald du eine Pause machst.
 - **Cursor-Rückkehr:** Der Text landet in dem Feld, in dem du angefangen hast, auch wenn du zwischendurch woanders geklickt hast.
-- **Audio-Fokus:** Musik und Videos werden beim Diktieren leiser.
-- **Spiel- und Vollbilderkennung:** gibt Grafikspeicher frei, indem das Sprachmodell entladen wird, und beachtet „Nicht stören“.
-- **Warmhalten:** Das Sprachmodell bleibt nach einem Diktat wahlweise 3–45 min geladen, dauerhaft oder gar nicht.
+- **Andere Apps leiser:** Musik und Videos werden beim Diktieren leiser.
+- **Spiel- und Vollbilderkennung:** gibt Grafikspeicher frei, indem das Sprachmodell beim Start eines Spiels entladen wird, und beachtet „Nicht stören“.
+- **Tempo oder Speicher:** Das Sprachmodell bleibt nach einem Diktat 30 Minuten geladen; wähl 3 Minuten, um Speicher zu sparen, oder dauerhaft.
 - **KI überspringen:** Der Haken in der Pille fügt den erkannten Text sofort ein, ohne auf die Bereinigung zu warten.
+- **Versehentlich abgebrochen?** *Doch erkennen* holt eine verworfene Aufnahme bis zum nächsten Diktat zurück. Sie liegt nur im Arbeitsspeicher.
 - **Format per Nachsatz:** Endet das Diktat mit „… als Stichpunkte“ oder „… als E-Mail“, wird nur dieses Diktat umgeformt.
 - **Gesprochene Zeichen:** „Slash“, „Hashtag“ und Ähnliches werden zum Zeichen.
 - **Wörterbuch-Vorschläge:** Sieht ein Wort aus wie ein verhörter Wörterbuch-Begriff, fragt Fleech „meintest du …?“ und lernt es auf Wunsch.
-- **Neu bereinigen aus dem Verlauf:** ein altes Diktat als E-Mail, Stichpunkte oder KI-Prompt (auf Deutsch).
-- **Markdown-Export** gefilterter Verlaufseinträge; **Profile exportieren und importieren** als JSON.
+- **Neu formen aus dem Verlauf:** ein altes Diktat als E-Mail, Stichpunkte oder KI-Prompt (auf Deutsch).
+- **Ton aufheben** (Standard: aus): speichert zu jedem Diktat die Aufnahme, verschlüsselt; anhören im Verlauf.
+- **Markdown-Export** der gefilterten Verlaufseinträge; **Formate sichern und einlesen** als Datei.
 - **Prompt-Editor:** die Anweisungen hinter jedem Format ansehen und ändern, mit Rücksetzen auf den Werkszustand.
-- **Direkt abschicken:** Ein Profil kann nach dem Einfügen <kbd>Enter</kbd> drücken, etwa für Chats.
-- **Spracherkennung für Deutsch:** optional ein auf Deutsch nachtrainiertes Whisper turbo (1,6 GB).
+- **Direkt abschicken:** Ein Format kann nach dem Einfügen <kbd>Enter</kbd> drücken, etwa für Chats.
 - **Letzte Aufnahme:** über das Tray-Menü noch einmal erkennen oder als WAV sichern.
 - **Kein-Ton-Warnung:** Die Pille meldet, wenn das Mikrofon nichts liefert.
 - **Sichere Einstellungen:** atomares Speichern, automatische Wiederherstellung aus der `.bak` und datierte Sicherungen.
@@ -155,36 +167,42 @@ formulieren vorerst nur auf Deutsch.
   <img src="docs/media/pill-states.de.png" width="838" alt="Die Aufnahme-Pille in sechs Zuständen">
 </p>
 
-**Die Pille** sitzt beim Diktieren am Bildschirmrand: links das Profil, in der Mitte
+**Die Pille** sitzt beim Diktieren am Bildschirmrand: links das Format, in der Mitte
 Abbrechen, Pegel und Fertig, rechts Pause. Sie nimmt nie den Fokus, dein Textfeld bleibt
-also aktiv, und du kannst sie überallhin ziehen. Sie meldet sich auch, wenn etwas deine
+also aktiv. Ist sie im Weg, zieh sie beiseite; danach kehrt sie zurück. Sie meldet sich auch, wenn etwas deine
 Aufmerksamkeit braucht, etwa ein stummes Mikrofon oder Text in der Zwischenablage.
 
 <p align="center">
-  <img src="docs/media/tour.gif" width="838" alt="Rundgang durchs Hauptfenster: Verlauf, Insights, Profile, App-Regeln, KI-Einstellungen">
+  <img src="docs/media/tour.de.gif" width="838" alt="Rundgang durchs Hauptfenster: Verlauf, dann die Stationen Stimme, Wörter und Format, dann die Suche">
 </p>
 
-**Ein Fenster** für alles andere: Verlauf, Insights, Profile, App-Regeln und Einstellungen.
+**Ein Fenster** folgt dem Weg eines Diktats. Das Band oben hat vier Stationen: *Stimme*,
+*Wörter*, *Format* und *Text*. Sie zeigen, was mit dem gewählten Diktat passiert ist, und
+dahinter liegen die Einstellungen zu diesem Schritt, als Sätze, in denen du die
+unterstrichenen Wörter anklickst. *Text* ist der Verlauf. Änderungen gelten sofort. Das Fenster
+folgt dem hellen oder dunklen App-Modus von Windows (nach einem Neustart; unter Linux immer dunkel).
 
 <details>
 <summary><b>Weitere Bilder</b></summary>
 
-**Home:** deine letzten Diktate, durchsuchbar und filterbar.
-<p align="center"><img src="docs/media/main-window.png" width="838" alt="Hauptfenster mit Diktat-Verlauf"></p>
+**Text:** deine Diktate und darüber, wie das gewählte entstanden ist.
+<p align="center"><img src="docs/media/main-window.de.png" width="838" alt="Hauptfenster an der Station Text: oben das Band mit Stimme, Wörter, Format und Text, darunter der Verlauf mit einem offenen Diktat"></p>
 
-**Insights:** wie schnell und wie viel du diktierst, in welchen Programmen und was Fleech
-korrigiert hat, dazu Wörterbuch-Vorschläge für Wörter, die immer wieder falsch erkannt werden.
-<p align="center"><img src="docs/media/insights.png" width="838" alt="Insights: Sprechtempo, App-Nutzung, Serie und ein Wörterbuch-Vorschlag"></p>
+**Suche** (<kbd>Strg</kbd>+<kbd>K</kbd>): Einstellungen und Diktate in einer Liste.
+<p align="center"><img src="docs/media/search.de.png" width="838" alt="Suche nach dem Wort Mikrofon: Einstellungen und Diktate"></p>
 
-**Profile:** Ton, Format, Sprache und Safe-Word je Profil.
-<p align="center"><img src="docs/media/profiles.png" width="838" alt="Profilseite, E-Mail-Profil ausgewählt"></p>
+**Stimme:** Taste, Mikrofon, Pille, Töne und was im Spiel gilt.
+<p align="center"><img src="docs/media/settings-recording.de.png" width="838" alt="Station Stimme mit F9 als Diktiertaste"></p>
 
-**Einstellungen → *Allgemein*:** Diktiersprache, Bedienmodus, Diktat-Taste und Mikrofon; alles Weitere
-steht auf jeder der sechs Seiten unter *Mehr Optionen*.
-<p align="center"><img src="docs/media/settings-recording.png" width="838" alt="Allgemeine Einstellungen mit F9 als Diktat-Taste"></p>
+**Format:** was aus einem Diktat wird und in welchen Apps.
+<p align="center"><img src="docs/media/profiles.de.png" width="838" alt="Station Format, das Format E-Mail ist aufgeklappt"></p>
 
-**Einstellungen → *KI & Text*:** lokal, eigener Schlüssel oder ohne KI.
-<p align="center"><img src="docs/media/settings-ai.png" width="838" alt="KI-Einstellungen: lokal über Ollama (Standard)"></p>
+**Format → *KI*:** auf diesem Rechner, mit eigenem Schlüssel oder ohne KI.
+<p align="center"><img src="docs/media/settings-ai.de.png" width="838" alt="KI-Einstellungen an der Station Format: Die KI auf diesem Rechner ist gewählt"></p>
+
+**Statistik:** wie viel und wie schnell du diktierst, wie lange du wartest, dazu
+Wörterbuch-Vorschläge für Wörter, die immer wieder falsch erkannt werden.
+<p align="center"><img src="docs/media/insights.de.png" width="838" alt="Statistik: Diktate, Wörter, gesparte Zeit, Wartezeit je Tag und ein Wörterbuch-Vorschlag"></p>
 
 </details>
 
@@ -201,7 +219,7 @@ steht auf jeder der sechs Seiten unter *Mehr Optionen*.
 **Voraussetzungen**
 
 - Windows 10 oder 11, 64 Bit (getestet unter 11), oder Linux mit X11 (Wayland: Einschränkungen
-  stehen unter Einstellungen → *Allgemein*). Ein Mikrofon; Internet für die Einrichtung.
+  stehen unter *Allgemein*). Ein Mikrofon; Internet für die Einrichtung.
 - Rund **10 GB** freier Speicherplatz: Programm 2,2 GB, Ollama 3,1 GB, Sprachmodell 2,5 GB,
   Spracherkennung 1,6 GB (rund 6,5 GB, wenn Ollama schon installiert ist). Während der
   Einrichtung braucht das Originalmodell kurz weitere 3,3 GB; Fleech entfernt es wieder.
@@ -232,7 +250,7 @@ mit ein (rund 1 GB mehr). Ohne den Schalter läuft die Erkennung nur auf dem Pro
 ### Erster Start
 
 Eine kurze Einführung fragt nach Sprache, KI-Betriebsart und Modell, Mikrofon und
-Taste (F9 ist die Vorgabe; jede Taste, Kombination oder Maustaste geht).
+Diktiertaste (F9 ist die Vorgabe; jede Taste, Kombination oder Maustaste geht).
 Nebenher lädt Fleech mit Fortschrittsanzeige, was deine Wahl braucht; für die lokale Standardwahl:
 
 | Baustein | Wofür | Größe |
@@ -248,25 +266,27 @@ erste Diktat nach dem Start dauert ein paar Sekunden länger, weil die Modelle l
 
 ## Im Alltag
 
-| Hotkey | Wirkung |
+| Taste | Wirkung |
 |---|---|
 | <kbd>F9</kbd> | Diktieren: halten, sprechen, loslassen |
 | <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> | Während einer Aufnahme: dieses Diktat als strukturierten KI-Prompt formulieren |
 | <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>Leertaste</kbd> | Aufnahme anhalten und fortsetzen |
 | <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>Z</kbd> | Rohtext statt der bereinigten Fassung einfügen (einmal, innerhalb von 120 s, im selben Fenster) |
-| *Profil wechseln* | ohne Vorbelegung: Tippen = nächstes Profil, Halten = Auswahlliste |
+| *Format wechseln* | ohne Vorbelegung: Tippen = nächstes Format, Halten = Auswahlliste |
 
-Alle Hotkeys stellst du unter Einstellungen → *Allgemein* → *Mehr Optionen* um; auch die Maustasten 4, 5 und
-Mitte lassen sich belegen.
+Diktier- und Pausentaste stellst du unter *Stimme* um, die Tasten für Format und KI-Prompt unter
+*Format*, die für den Rohtext unter *Allgemein*. Auch die Maustasten 4, 5 und Mitte lassen sich
+belegen. Im Fenster wechseln <kbd>Alt</kbd>+<kbd>1</kbd> bis <kbd>4</kbd> die Station.
 
 - **Bedienmodi:** *Halten* (Standard), *Umschalten* (drücken = Start, noch mal drücken =
   fertig) oder *Anstupsen*: einmal drücken, und nach 1–4 s Stille ist das Diktat fertig.
-- **Safe-Word:** „Kimono, mach das formeller“ wirkt auf das gerade Diktierte; ändern unter
-  Einstellungen → *KI & Text* → *Mehr Optionen*. Aus in Geschäftlich und den umformenden Profilen.
-- **Profile:** Während einer Aufnahme schaltet ein Tippen auf den Punkt links an der Pille
-  weiter. Die Seite *Apps* legt fest, was wo gilt; umformende Profile sind anfangs keinem Programm zugeordnet.
-- **Wörterbuch:** Einstellungen → *Wörterbuch*. Namen, Fachbegriffe und Abkürzungen, die
-  du oft brauchst: der wirksamste Handgriff überhaupt.
+- **Rufwort:** „Kimono, mach das formeller“ wirkt auf das gerade Diktierte; ändern unter
+  *Wörter*. Aus in *Geschäftlich* und den umformenden Formaten.
+- **Formate:** Die Zeile unten im Fenster sagt, welches Format das nächste Diktat bekommt und
+  warum. Während einer Aufnahme schaltet ein Tippen auf den Punkt links an der Pille weiter.
+  Umformende Formate sind anfangs keinem Programm zugeordnet.
+- **Deine Wörter:** Trag unter *Wörter* Namen, Fachbegriffe und Abkürzungen ein, die du oft
+  brauchst, oder klick ein falsches Wort im Verlauf an.
 - **Tray:** Fenster schließen beendet Fleech nicht; beenden über das Tray-Symbol → *Beenden*.
 - **Updates (Windows):** im Hintergrund geladen, SHA-256 geprüft, installiert erst auf
   deinen Klick.
@@ -280,39 +300,39 @@ ins Netz:
 - **Ersteinrichtung:** Ollama (per `winget`), `gemma3:4b` aus der Ollama-Bibliothek (wird auf
   deinem Rechner zu `gemma3:4b-text`) und das Whisper-Modell von Hugging Face.
 - **Update-Prüfung:** fragt GitHub nach dem neuesten Release. Abschaltbar, ebenso der
-  Download im Hintergrund, unter Einstellungen → *Allgemein* → *Mehr Optionen*.
+  Download im Hintergrund, unter *Allgemein*.
 - **Modellprüfung:** Einmal pro Woche sieht Fleech nach, ob es für deine Wahl ein neueres
   Modell gibt, in seiner Modellliste auf GitHub und der Ollama-Bibliothek oder in der Liste
-  deines Cloud-Anbieters. Es schlägt nur vor; abschaltbar unter Einstellungen → *KI & Text* → *Mehr Optionen*.
-- **Optionale Modelle** von Hugging Face, nur wenn du sie wählst: die für Deutsch nachtrainierte
-  Spracherkennung und das kleine Modell der experimentellen Live-Vorschau. **Dein Cloud-Anbieter**, falls gewählt.
-- **Cloud-Ausweiche** (Standard: aus): Wählst du unter Einstellungen → *KI & Text* → *Mehr Optionen* →
-  *Wenn die lokale KI hängt* einen Anbieter, bereinigt er nur die Diktate, mit denen die lokale KI nicht
+  deines Cloud-Anbieters. Es schlägt nur vor; abschaltbar unter *Format* → *KI*.
+- **Optionale Modelle** von Hugging Face, nur wenn du sie wählst: Nano, Whisper für
+  Deutsch und das kleine Modell der Vorschau beim Sprechen. **Dein Cloud-Anbieter**, falls gewählt.
+- **Cloud-Ausweiche** (Standard: aus): Wählst du unter *Format* → *KI* einen Anbieter für den Fall,
+  dass die KI auf diesem Rechner nicht rechtzeitig antwortet, bereinigt er nur die Diktate, mit denen die lokale KI nicht
   rechtzeitig fertig wird oder an denen sie scheitert. Der Verlauf kennzeichnet sie.
 
 Alle Daten liegen in einem Ordner: `%APPDATA%\Fleech` unter Windows, `~/.config/Fleech`
-unter Linux. Verlauf, Gedächtnis und Einstellungen sind **verschlüsselt** (SQLCipher mit
+unter Linux. Verlauf, Gelerntes und Einstellungen sind **verschlüsselt** (SQLCipher mit
 AES-256 für die ganzen Datenbankdateien, AES-256-GCM für die Einstellungen). Der Schlüssel
 hängt per DPAPI an deinem Windows-Konto (Linux: Secret Service) und öffnet sich mit deiner
-Anmeldung; ein Wiederherstellungscode (Einstellungen → *Datenschutz*)
+Anmeldung; ein Wiederherstellungscode (*Allgemein* → *Deine Daten*)
 öffnet die Daten nach einer Windows-Neuinstallation. Das schützt vor einer gestohlenen oder
 kopierten Platte, anderen Konten und Sicherungen, nicht vor Schadsoftware in deinem eigenen
 Konto, während Fleech läuft.
 
 | Datei | Inhalt |
 |---|---|
-| `settings.json` | Einstellungen, Profile und Wörterbuch (verschlüsselt); abgesichert durch `settings.json.bak` und datierte Sicherungen in `sicherungen/` |
-| `history.db` | Diktat-Verlauf (Roh- und bereinigter Text, verschlüsselt); standardmäßig nach 90 Tagen gelöscht, unter Einstellungen → *Datenschutz* abschaltbar und löschbar |
+| `settings.json` | Einstellungen, Formate und Wörterbuch (verschlüsselt); abgesichert durch `settings.json.bak` und datierte Sicherungen in `sicherungen/` |
+| `history.db` | Diktat-Verlauf (Roh- und bereinigter Text, verschlüsselt); standardmäßig nach 90 Tagen gelöscht, unter *Allgemein* abschaltbar und löschbar |
 | `ton/` | Tonaufnahmen deiner Diktate (verschlüsselt), nur wenn du sie einschaltest; höchstens 5 GB |
-| `kontext.db` | Gedächtnis (verschlüsselt): je Programm gelernte Begriffe, nur für die lokale Spracherkennung |
+| `kontext.db` | Je Programm gelernte Begriffe (verschlüsselt), nur als Hinweis für die lokale Spracherkennung |
 | `schluessel.dpapi` | Der Datenschlüssel, von Windows geschützt (DPAPI); auf einem anderen Konto oder PC nutzlos |
-| `fleech.log` | Protokoll (rotiert bei 20 MB). Enthält keinen Diktattext, nur Wortzahlen, außer du schaltest zur Fehlersuche *Diktattexte ins Protokoll* ein |
+| `fleech.log` | Protokoll (rotiert bei 20 MB). Enthält keinen Diktattext, nur Wortzahlen, außer du lässt zur Fehlersuche Diktattexte ins Protokoll schreiben (*Allgemein*) |
 | `prompts/` | Prompts, die du im Prompt-Editor geändert hast |
 | `updates/` | heruntergeladene Installer |
 
 Aufnahmen werden standardmäßig nicht gespeichert. Es gibt zwei Ausnahmen, beide nur auf
-deinen Wunsch: Du sicherst die letzte Aufnahme über das Tray-Menü als WAV, oder du schaltest
-*Tonaufnahmen speichern* ein (Einstellungen → *Datenschutz* → *Mehr Optionen*). Dann liegt der
+deinen Wunsch: Du sicherst die letzte Aufnahme über das Tray-Menü als WAV, oder du hebst
+zu jedem Diktat den Ton auf (*Allgemein* → *Deine Daten*). Dann liegt der
 Ton verschlüsselt neben dem Verlauf und wird mit dem Diktat gelöscht.
 Eingefügte Diktate bleiben aus dem Windows-Zwischenablageverlauf (Win+V) und der
 Cloud-Zwischenablage heraus. API-Schlüssel liegen im Schlüsselbund des Systems
@@ -324,11 +344,11 @@ siehe [SECURITY.md](SECURITY.md).
 
 | Problem | Was hilft |
 |---|---|
-| **Es wird nichts erkannt** | Einstellungen → *Allgemein*: Stimmt das Mikrofon? Der Pegel in der Pille muss sich beim Sprechen bewegen; liefert das Mikrofon nichts, sagt die Pille das. |
-| **Text kommt roh, ohne Bereinigung** | Entweder hat das Modell nicht geantwortet (Ollama läuft nicht, oder ein Cloud-Schlüssel wurde abgelehnt), oder eine Prüfung hat deinen Wortlaut absichtlich behalten. Der Verlaufseintrag auf der Seite *Home* nennt den Grund. Bei Ollama: Fleech neu starten, die Einrichtungsseite zeigt, was fehlt. |
-| **Text landet im falschen Fenster oder nur in der Zwischenablage** | Die *Cursor-Rückkehr* (Einstellungen → *KI & Text* → *Mehr Optionen*, standardmäßig an) bringt den Text in das Feld zurück, in dem du angefangen hast. Ist ein Ergebnis erst mehr als 30 s nach der Aufnahme fertig und bist du dann in einem anderen Fenster, landet es in der Zwischenablage, und die Pille sagt dir das. |
+| **Es wird nichts erkannt** | *Stimme*: Stimmt das Mikrofon? Der Pegel in der Pille muss sich beim Sprechen bewegen; liefert das Mikrofon nichts, sagt die Pille das. |
+| **Text kommt roh, ohne Bereinigung** | Entweder hat das Modell nicht geantwortet (Ollama läuft nicht, oder ein Cloud-Schlüssel wurde abgelehnt), oder eine Prüfung hat deinen Wortlaut absichtlich behalten. Der Eintrag im Verlauf nennt den Grund. Bei Ollama: Fleech neu starten, die Einrichtungsseite zeigt, was fehlt. |
+| **Text landet im falschen Fenster oder nur in der Zwischenablage** | Standardmäßig bringt Fleech den Text in das Feld zurück, in dem du angefangen hast (*Allgemein* → *Einfügen*). Ist ein Ergebnis erst mehr als 30 s nach der Aufnahme fertig und bist du dann in einem anderen Fenster, landet es in der Zwischenablage, und die Pille sagt dir das. |
 | **Windows Defender oder SmartScreen schlägt an** | Mit PyInstaller gepackte Programme werden manchmal fälschlich gemeldet. Vergleiche den SHA-256-Wert des Setups mit den Release-Notizen. Stimmt er, stellst du die Datei unter *Windows-Sicherheit → Schutzverlauf* wieder her, meldest den Fehlalarm unter [microsoft.com/wdsi/filesubmission](https://www.microsoft.com/wdsi/filesubmission) und gibst uns in einem [Issue](https://github.com/FynnXland/fleech/issues) Bescheid. |
-| **Es hängt oder stürzt ab** | Das Protokoll liegt unter `%APPDATA%\Fleech\fleech.log` (Linux: `~/.config/Fleech/fleech.log`). Es enthält keinen Diktattext, außer du hast *Diktattexte ins Protokoll* eingeschaltet; entferne deinen Benutzernamen aus Pfaden, bevor du ein [Issue eröffnest](https://github.com/FynnXland/fleech/issues/new/choose). |
+| **Es hängt oder stürzt ab** | Das Protokoll liegt unter `%APPDATA%\Fleech\fleech.log` (Linux: `~/.config/Fleech/fleech.log`). Es enthält keinen Diktattext, außer du hast das zur Fehlersuche eingeschaltet; entferne deinen Benutzernamen aus Pfaden, bevor du ein [Issue eröffnest](https://github.com/FynnXland/fleech/issues/new/choose). |
 
 ## Entwicklung
 
@@ -339,7 +359,7 @@ git clone https://github.com/FynnXland/fleech.git; cd fleech
 python -m venv .venv
 .venv\Scripts\pip install -r requirements-dev.txt
 .venv\Scripts\python -m fleech                  # aus dem Quellcode starten
-.venv\Scripts\python -m pytest -q               # rund 1900 Tests, LLM und STT gemockt
+.venv\Scripts\python -m pytest -q               # rund 2500 Tests, LLM und STT gemockt
 .venv\Scripts\python packaging\build.py         # → dist\Fleech\Fleech.exe (--gpu für CUDA)
 ```
 
@@ -350,6 +370,8 @@ ausführlichen Dokumente in [docs/](docs/), das [CHANGELOG](CHANGELOG.md), Komme
 
 Fleech baut auf [faster-whisper](https://github.com/SYSTRAN/faster-whisper) und
 [OpenAI Whisper](https://github.com/openai/whisper) für die Spracherkennung,
+[transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) und Cohere Transcribe 2 für
+das wählbare Modell Nano,
 [Ollama](https://ollama.com) und [Google Gemma](https://ai.google.dev/gemma) für die lokale
 Bereinigung, [Qt for Python (PySide6)](https://doc.qt.io/qtforpython-6/) für die Oberfläche
 und primeLines [deutsches Whisper turbo](https://huggingface.co/primeline/whisper-large-v3-turbo-german)

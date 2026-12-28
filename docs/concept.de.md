@@ -1,6 +1,6 @@
 # Fleech — Gesamtkonzept, Funktionen und technische Umsetzung
 
-> Stand: Version 6.5.0 · Diese Datei ist die Gesamtdarstellung des Projekts: Idee,
+> Stand: Version 7.7.0 · Diese Datei ist die Gesamtdarstellung des Projekts: Idee,
 > Bedienung, jede Funktion, jede Einstellung und die technische Umsetzung dahinter.
 > Was sich von Version zu Version geändert hat, steht im
 > [CHANGELOG](../CHANGELOG.md); bei Verhaltensfragen ist der Quellcode maßgeblich.
@@ -19,7 +19,7 @@
 4a. [Anstupsen — drücken, reden, fertig](#4a-anstupsen--drücken-reden-fertig-seit-580)
 5. [Schutzmechanismen](#5-schutzmechanismen)
 6. [Adaptives Routing und Tempo](#6-adaptives-routing-und-tempo)
-7. [Profile](#7-profile)
+7. [Formate](#7-formate)
 8. [Das persönliche Wörterbuch](#8-das-persönliche-wörterbuch)
 9. [Verlauf und Statistiken](#9-verlauf-und-statistiken)
 10. [Die Oberfläche](#10-die-oberfläche)
@@ -61,17 +61,17 @@ Absätze nach Bedeutung gesetzt.
 |---|---|---|
 | Verarbeitung | Cloud | **lokal** im Auslieferungszustand; eine Cloud-KI nur, wenn man selbst einen Anbieter mit eigenem Schlüssel wählt (dann geht Text, nie Ton) |
 | Ergebnis | Wort-für-Wort-Transkript | **redigierter Text** (LLM-Nachbearbeitung) |
-| Anpassung | kaum | Profile pro App, Wörterbuch, Prompts editierbar, Projekt-Gedächtnis |
+| Anpassung | kaum | Formate pro App, Wörterbuch, Prompts editierbar, Projekt-Gedächtnis |
 | Sonderfälle | — | Formeln als LaTeX (optional), Sprachbefehle, Prompts, E-Mails, Stichpunkte, Anstupsen (Diktat endet von selbst) |
 | Kosten | Abo | keine bei lokaler KI; bei eigenem Cloud-Schlüssel rechnet der Anbieter ab |
 
 ### Die fünf Dinge, die Fleech kann
 
 1. **Diktieren** — der Normalfall: sprechen, sauberer Text erscheint.
-2. **Befehlen** — mitten im Redefluss ein Safe-Word sagen und den gerade diktierten
+2. **Befehlen** — mitten im Redefluss ein Rufwort sagen und den gerade diktierten
    Text umformulieren lassen („… *Kimono*, mach das formeller“).
 3. **Formeln** — gesprochene Mathematik landet als LaTeX im Text, auch mitten im Satz
-   (zuschaltbar unter Einstellungen → KI & Text → Mehr Optionen).
+   (zuschaltbar an der Station *Wörter*).
 4. **Umformen** — ein unstrukturiert hingesprochener Auftrag wird zu einem sauber
    gegliederten KI-Prompt, zu einer E-Mail oder zu Stichpunkten.
 5. **Anstupsen** — einmal drücken, reden, aufhören: das Diktat endet von selbst.
@@ -83,8 +83,8 @@ Im Auslieferungszustand läuft alles auf dem eigenen Rechner: Spracherkennung ü
 [faster-whisper](https://github.com/SYSTRAN/faster-whisper), Nachbearbeitung über ein
 lokales Sprachmodell via [Ollama](https://ollama.com), Formeln über einen Parser ohne
 Modell (siehe [4.3](#43-formel-erkennung-mathematik-als-latex)). **Kein Diktat verlässt
-den Rechner**, solange man das nicht ausdrücklich ändert: Seit 6.1.0 lässt sich unter
-*Einstellungen → KI & Text* stattdessen ein Cloud-Anbieter mit eigenem API-Schlüssel wählen
+den Rechner**, solange man das nicht ausdrücklich ändert: Seit 6.1.0 lässt sich an
+der Station *Format* stattdessen ein Cloud-Anbieter mit eigenem API-Schlüssel wählen
 (siehe [13.2](#132-der-llm-zugang)) — oder „Ohne KI“, dann wird nur erkannt.
 
 ---
@@ -98,8 +98,8 @@ kein nachträglicher Anstrich, sondern tauchen als konkrete Mechanismen wieder a
 Jeder Spezialmodus fällt bei einem Fehlschlag auf den nächst-einfacheren Pfad zurück:
 Prompt/Befehl/Formel → normale Bereinigung → rohes Transkript. Selbst wenn das
 Sprachmodell nicht erreichbar ist, landen die gesprochenen Worte im Textfeld. Solche
-Läufe werden intern als `fallback` markiert und sind in den Insights als
-„Fallback-Quote“ sichtbar.
+Läufe werden intern als `fallback` markiert und sind in der Statistik unter
+„Wo es hakte“ sichtbar.
 
 **2. Deterministischer Code schlägt Prompt-Hoffnung.**
 Wo man ein Modell bitten *könnte*, etwas zu unterlassen, korrigiert Fleech lieber im
@@ -148,7 +148,7 @@ auffallen.
  └────────┘   └─────┘   └──────────┘   └────────────┘  └───────────┘
      │          ▲             │                              ▲
      │          │             ├─ Bereinigung ────────────────┤
-     │          │             ├─ Befehl (Safe-Word) ─────────┤
+     │          │             ├─ Befehl (Rufwort) ───────────┤
      │          │             └─ Ausgabeformat ──────────────┘
      │          │                (Stichpunkte, E-Mail, KI-Prompt)
      │          │
@@ -174,12 +174,12 @@ versehentliche Tastendrücke ab.
 Modell; nach dem Loslassen fehlt dank der Abschnitte meist nur noch der letzte Satz).
 Vorher wird ein `initial_prompt` zusammengesetzt, der die Erkennung primt: das
 persönliche Wörterbuch (bis zu 60 Begriffe), die gelernten Fachbegriffe des
-Projekt-Gedächtnisses (Kapitel 20) und das Safe-Word (ein Kunstwort, das ohne Priming
+Projekt-Gedächtnisses (Kapitel 20) und das Rufwort (ein Kunstwort, das ohne Priming
 stimmabhängig unzuverlässig erkannt wird). Direkt danach laufen die Roh-Guards:
 tonlose Floskeln am Ende und Wiederholungsschleifen fliegen raus (siehe
 [5.2](#52-halluzinationen-der-spracherkennung)).
 
-**4 · Modus-Routing.** Aus dem Rohtranskript, dem Hotkey-Zustand, dem aktiven Profil und
+**4 · Modus-Routing.** Aus dem Rohtranskript, dem Hotkey-Zustand, dem aktiven Format und
 den Einstellungen wird der Weg bestimmt (Details in [Kapitel 4](#4-die-betriebsmodi)).
 
 **5 · Sprachmodell.** Je nach Weg läuft ein anderer System-Prompt — gegen das lokale
@@ -208,9 +208,9 @@ jederzeit bedienbar.
 
 ## 4. Die Betriebsmodi
 
-Fleech kennt drei Verarbeitungswege: die **Bereinigung** (Standard), **Safe-Word-Befehle**
+Fleech kennt drei Verarbeitungswege: die **Bereinigung** (Standard), **Rufwort-Befehle**
 und die **umformulierenden Ausgabeformate** (Stichpunkte, E-Mail, KI-Prompt). Welcher
-greift, ergibt sich aus dem gesprochenen Text, dem aktiven Profil oder einer Taste.
+greift, ergibt sich aus dem gesprochenen Text, dem aktiven Format oder einer Taste.
 Formeln sind seit 3.0.0 kein eigener Modus mehr, sondern eine zuschaltbare Stufe der
 Bereinigung (4.3).
 
@@ -248,26 +248,28 @@ Ausdrücklich verboten ist: Inhalte hinzufügen, präzise Formulierungen paraphr
 „Strong“ lädt einen Zusatz-Prompt (`prompts/cleanup-strong.md`) nach, der den Text „wie
 sorgfältig geschrieben“ wirken lassen soll — ohne Aussage, Ton oder Anrede zu ändern.
 
-Der Eingriffsgrad ist global einstellbar und **pro App über Profile übersteuerbar**
-(siehe [Kapitel 7](#7-profile)).
+Der Eingriffsgrad ist global einstellbar und **pro App über Formate übersteuerbar**
+(siehe [Kapitel 7](#7-formate)).
 
-### 4.2 Safe-Word-Befehle
+### 4.2 Rufwort-Befehle
+
+*Das Rufwort hieß bis 7.4 „Safe-Word“.*
 
 Der Befehls-Modus erlaubt es, **mitten im Diktat** eine Anweisung an Fleech zu geben,
-statt Text zu diktieren. Ausgelöst wird er durch ein gesprochenes Safe-Word — im
+statt Text zu diktieren. Ausgelöst wird er durch ein gesprochenes Rufwort — im
 Standard **„Kimono“**.
 
 > „Der Server war gestern offline und wir mussten neu starten. **Kimono**, formulier
 > den letzten Satz sachlicher.“
 
-Alles **vor** dem Safe-Word ist Diktat und wird normal bereinigt eingefügt. Alles
+Alles **vor** dem Rufwort ist Diktat und wird normal bereinigt eingefügt. Alles
 **danach** ist Anweisung. Optional kann man mit „**Kimono Ende**“ die Anweisung
 abschließen und danach normal weiterdiktieren.
 
 **Warum ausgerechnet „Kimono“?** Die Wortwahl ist empirisch getestet: „Kimono“,
 „Ananas“ und „Salami“ überleben die Erkennung mit large-v3 und large-v3-turbo
 fehlerfrei. Das ursprünglich geplante „Redax“ wurde durchgängig als „Idax“, „Edax“ oder
-„Redux“ gehört und ist deshalb raus. Das Safe-Word ist in den Einstellungen frei
+„Redux“ gehört und ist deshalb raus. Das Rufwort ist in den Einstellungen frei
 änderbar (ohne Neustart), weil Erkennungsrobustheit stimmabhängig ist.
 
 **Was das Modell zurückgibt.** Der Befehls-Prompt verlangt eine JSON-Antwort mit genau
@@ -275,7 +277,7 @@ drei Feldern:
 
 | Feld | Inhalt |
 |---|---|
-| `append_text` | der bereinigte neue Text **vor** dem Safe-Word |
+| `append_text` | der bereinigte neue Text **vor** dem Rufwort |
 | `replace_scope` | Ziel der Anweisung: `none`, `last_sentence`, `last_paragraph`, `whole_document`, `dictated`, `as_described` |
 | `replacement` | die überarbeitete Fassung des Zieltexts |
 
@@ -296,7 +298,7 @@ Ersetzungs-Scopes nach einer Rückkehr gesperrt, bis das nächste eigene Diktat 
 Fenster die Cursor-Annahme wieder herstellt (der Befehl fällt bis dahin sauber auf den
 Cleanup zurück, es geht nie etwas verloren). Der Kontext verfällt nach **15 Minuten**
 ohne Diktat; höchstens 8 Fenster à ~8 kB, alles nur im RAM. Ein kleiner **cyan
-Satellit** am Profil-Punkt der Pille zeigt, dass Fleech sich an Diktate im aktuellen
+Satellit** am Format-Punkt der Pille zeigt, dass Fleech sich an Diktate im aktuellen
 Fenster erinnert (Tooltip: wie viele, wie lange her); **hohl** ist er, wenn der
 Kontext nach einem Fensterwechsel nur noch lesbar ist und Ersetzen gesperrt bleibt.
 
@@ -323,15 +325,15 @@ Reicht das Signal nicht (weniger als drei Inhaltswörter im Original), greift di
 gar nicht. Der bewusste Kompromiss: Lieber ein umständlicher Rückfall auf die normale
 Bereinigung als ein halluziniertes Ergebnis im Textfeld.
 
-**Scheitert ein Befehl**, wird garantiert **nur der Diktat-Teil vor dem Safe-Word**
-eingefügt — Safe-Word und Anweisung tauchen niemals im Zieltext auf.
+**Scheitert ein Befehl**, wird garantiert **nur der Diktat-Teil vor dem Rufwort**
+eingefügt — Rufwort und Anweisung tauchen niemals im Zieltext auf.
 
-**Wann Befehle ruhen.** Das gesprochene Safe-Word lässt sich global (Einstellungen →
-KI & Text → Mehr Optionen) und je Profil abschalten; in den mitgelieferten Profilen Geschäftlich,
+**Wann Befehle ruhen.** Das gesprochene Rufwort lässt sich global (Station
+*Wörter*) und je Format abschalten; in den mitgelieferten Formaten Geschäftlich,
 E-Mail, KI-Prompt und Stichpunkte ist es von Haus aus aus. Bei „Ohne KI“ ruhen
 Befehle ganz, weil sie ein Modell brauchen. Einen Knopf für eine reine
 Befehls-Aufnahme (»-Knopf in der Pille) gab es früher; er wurde nie benutzt und ist
-aus der Pille entfernt — das gesprochene Safe-Word ist der einzige Weg.
+aus der Pille entfernt — das gesprochene Rufwort ist der einzige Weg.
 
 ### 4.3 Formel-Erkennung (Mathematik als LaTeX)
 
@@ -339,8 +341,8 @@ Gesprochene Mathematik wird zu LaTeX, eingebettet in den normalen Fließtext und
 Umschalten: „die Lösung ist x hoch zwei plus zwei x plus eins“ wird zu „Die Lösung ist
 $x^{2} + 2x + 1$.“
 
-**Zuschaltbar, nicht Standard.** Die Formel-Erkennung steht unter *Einstellungen →
-KI & Text → Mehr Optionen* und ist im Auslieferungszustand **aus** (`math.auto_latex = False`). Gedacht
+**Zuschaltbar, nicht Standard.** Die Formel-Erkennung steht an der Station
+*Wörter* und ist im Auslieferungszustand **aus** (`math.auto_latex = False`). Gedacht
 ist sie für gemischte Arbeit — Text und Mathematik im selben Programm. Wer nie Formeln
 diktiert, soll nicht riskieren, dass eine Alltagszahl plötzlich in Dollarzeichen steht.
 Das Vokabular des Parsers ist deutsch.
@@ -418,9 +420,9 @@ ist das nur Inhalt des zu bauenden Prompts.
 
 **Aktivierung.** Drei Wege, mit unterschiedlicher Reichweite:
 
-- **Profil „KI-Prompt“** — dauerhaft für alle folgenden Diktate: von Hand gewählt (Klick
-  auf den Punkt der Pille während einer Aufnahme, Profil-Hotkey, „Jetzt aktiv“ auf der
-  Profilseite) oder einer App zugeordnet (Seite „Apps“).
+- **Format „KI-Prompt“** — dauerhaft für alle folgenden Diktate: von Hand gewählt (Klick
+  auf den Punkt der Pille während einer Aufnahme, Format-Hotkey, Fußzeile des
+  Fensters) oder einer App zugeordnet (Station *Format*).
 - **Hotkey während der Aufnahme** (Standard `Strg+Alt+P`) — gilt **nur für dieses eine
   Diktat** und fällt danach automatisch zurück. Der Punkt der Pille füllt sich so
   lange amber.
@@ -433,9 +435,9 @@ bei leerer oder kaputter Ausgabe auf die normale Bereinigung zurückzufallen.
 **Die Geschwister: E-Mail und Stichpunkte.** Nach demselben Muster — eigener
 System-Prompt, Transkript als abgegrenzter Datenblock, Rückfall auf die Bereinigung —
 laufen die beiden anderen umformulierenden Formate: **E-Mail** (`prompts/email.md`;
-Anrede, Absätze, Grußformel, unterschrieben mit dem Anzeigenamen aus Einstellungen →
-Allgemein → Mehr Optionen) und **Stichpunkte** (`prompts/summary.md`; destilliert, ohne Rolle und
-Kontext zu erfinden). Welches Format gilt, bestimmt das Profil (Kapitel 7).
+Anrede, Absätze, Grußformel, unterschrieben mit dem Namen von der Seite
+*Allgemein*) und **Stichpunkte** (`prompts/summary.md`; destilliert, ohne Rolle und
+Kontext zu erfinden). Welches Format gilt, bestimmt das Format (Kapitel 7).
 
 ### 4.5 Formeln und Ausgabeformate
 
@@ -454,23 +456,23 @@ noch einen eingerasteten Zustand, amber für KI-Prompting.
 Wer mitten im Reden merkt, dass daraus besser eine Liste würde, sagt es einfach zum
 Schluss: **„… als Stichpunkte.“** Der Zusatz wird erkannt, aus dem Text entfernt und
 das Diktat entsprechend verarbeitet. Ebenso „als E-Mail“, „als KI-Prompt“ oder „als
-Diktat“ für ausdrücklich normal. Das übersteuert das Profil für genau dieses eine
+Diktat“ für ausdrücklich normal. Das übersteuert das Format für genau dieses eine
 Diktat.
 
 Die Erkennung greift **nur am Satzende und nur mit Einleitung** („als“, „bitte als“,
 „mach das als“). Das ist der ganze Unterschied zwischen Befehl und Inhalt: „Ich
 schicke das als E-Mail raus“ steht mitten im Satz und bleibt Diktat. Ein
-Safe-Word-Befehl hat Vorrang — „Kimono, mach das als Stichpunkte“ ist eine Anweisung
+Rufwort-Befehl hat Vorrang — „Kimono, mach das als Stichpunkte“ ist eine Anweisung
 und gehört dem Befehlsweg, sonst würde der Befehl zerschnitten.
 
-Vorher musste man das Profil **vorher** umschalten; wer es vergaß, diktierte erst und
+Vorher musste man das Format **vorher** umschalten; wer es vergaß, diktierte erst und
 klickte danach im Verlauf auf „neu bereinigen“.
 
 ---
 
 ## 4a. Anstupsen — drücken, reden, fertig (seit 5.8.0)
 
-Ein dritter Bedienmodus neben Hold und Toggle: **einmal drücken, reden, aufhören.**
+Ein dritter Bedienmodus neben Halten und Umschalten: **einmal drücken, reden, aufhören.**
 Die Aufnahme endet von selbst, sobald man aufhört zu sprechen — kein zweiter Griff zur
 Tastatur. Ein zweiter Druck beendet trotzdem sofort, falls es schneller gehen soll.
 
@@ -613,7 +615,7 @@ zu stärkerem Glätten (der Guard schweigt dort), und bei **Selbstkorrekturen** 
 die Kennzahl nicht „umformuliert“, sondern nur die Länge der zurückgenommenen Passage
 — dort gilt nur noch ein abgesenkter Boden gegen Total-Umschreibung. Was bei „Strong“
 trotzdem weiterläuft: die Zahl-/Verneinungs-Prüfung aus 5.4b — Termine und Beträge
-sollen auch im geschäftlichen und E-Mail-Profil nicht verschwinden.
+sollen auch im geschäftlichen und E-Mail-Format nicht verschwinden.
 
 Liefert das Modell gar keine Antwort (leerer Content), zählt das wie jeder andere
 Rückfall: Fleech fügt das Rohtranskript ein und meldet den Grund, statt einen grünen
@@ -797,8 +799,7 @@ Das Routing läuft **immer**. Bis 5.10.x gab es dazu den Schalter „Adaptive
 Geschwindigkeit (Cleanup)“; er ist in 5.11.0 entfallen (Befund E-4): Er stand bei jedem
 Nutzer auf „an“ und konnte nichts bewirken, weil beide Stufen dasselbe Modell fahren —
 an einer Nahtstelle kann der Nutzer nichts entscheiden, nur falsch informiert werden.
-Die tatsächliche Verteilung bleibt in den Insights unter „Verarbeitung“ sichtbar
-(„kurzer Weg“ gegen „voller Weg“).
+Die Stufe steht weiter an jedem Diktat in der Datenbank.
 
 **Gemessene Größenordnungen** (RTX 4070): Erkennung ~0,2 s bei warmem Modell, nach dem
 Loslassen dank der Abschnitte (13.1) meist 0,3–0,4 s; Bereinigung mit warmem
@@ -808,32 +809,33 @@ Ladezeit. Vom Sprechende bis zum eingefügten Text vergingen an 454 Diktaten im 
 
 ---
 
-## 7. Profile
+## 7. Formate
 
-Profile beantworten die Frage: *Warum sollte ein Diktat in den Code-Editor genauso
+*Bis 6.6 hießen Formate „Profile“; im Code und in der `settings.json` heißen sie weiter so.*
+
+Formate beantworten die Frage: *Warum sollte ein Diktat in den Code-Editor genauso
 behandelt werden wie eines in eine geschäftliche E-Mail?*
 
-Ein Profil bündelt diese Dinge und gilt entweder **von Hand gewählt** oder für die
+Ein Format bündelt diese Dinge und gilt entweder **von Hand gewählt** oder für die
 **Ziel-Apps, denen es zugeordnet ist**:
 
 | Bestandteil | Wirkung |
 |---|---|
-| **Ausgabeformat** | `Diktat` / `Stichpunkte` / `E-Mail` / `KI-Prompt` — exklusiv, eines pro Profil |
+| **Was daraus wird** | normaler Text, eine gegliederte Liste, eine E-Mail oder ein Auftrag an eine KI; eines pro Format |
 | **Farbe** | eine von acht Farben — Punkt vor dem Namen in der Liste und Ring am Punkt der Pille |
-| **Schnellwechsel** | ob das Profil im Zyklus des Pillen-Punkts und des Profil-Hotkeys erscheint |
-| **Eingriffsgrad** | `Wie Einstellungen` / `Minimal` / `Standard` / `Strong` |
-| **Sprache** | `Wie Einstellungen` / `Deutsch` / `Englisch` / `Automatisch erkennen` (seit 5.4.0, seit 5.10.5 auch auf der Profilseite einstellbar, nicht nur in der `settings.json`) |
-| **Übersetzen in** | `Nicht übersetzen` oder eine Zielsprache (seit 6.5.0): Der fertige Text wird nach der Bereinigung übersetzt, siehe [22](#22-sprachen-seit-540) |
-| **Safe-Word** | gesprochene Befehle in diesem Profil erlauben oder abschalten |
-| **Automatisch senden** | nach dem Einfügen zusätzlich Enter („Diktat direkt abschicken“) — greift bei `Diktat` / `KI-Prompt` / `Stichpunkte`, bewusst NICHT bei `E-Mail` (eine Mail, die sich selbst abschickt, ist der eine Fall, in dem ein Versehen echte Folgen hat) und nie nach einem Befehl oder Rohtext-Rückfall; bewusst je Profil und bewusst aus als Vorgabe |
-| **App-Zuordnung** | Prozessnamen, für die das Profil automatisch greift — optional auf einen Fenstertitel eingegrenzt; eingestellt auf der Seite „Apps“ |
-| **Stil-Tags** | freie Vorgaben an das Modell, z. B. „professioneller, sachlicher Ton“ im Profil Geschäftlich — wirken weiter, haben aber seit 3.7.2 keinen Editor mehr (nur in der `settings.json`) |
+| **Schnellwechsel** | ob das Format im Zyklus des Pillen-Punkts und des Format-Hotkeys erscheint |
+| **Eingriffsgrad** | wie sonst / gar nicht (Minimal) / behutsam (Standard) / stark (Strong) |
+| **Sprache** | wie sonst / Deutsch / Englisch / mehrere Sprachen (seit 5.4.0) |
+| **Übersetzen in** | nichts oder eine Zielsprache (seit 6.5.0): Der fertige Text wird nach der Bereinigung übersetzt, siehe [22](#22-sprachen-seit-540) |
+| **Rufwort** | gesprochene Befehle in diesem Format erlauben oder abschalten |
+| **Automatisch senden** | nach dem Einfügen zusätzlich Enter („Diktat direkt abschicken“) — greift bei `Diktat` / `KI-Prompt` / `Stichpunkte`, bewusst NICHT bei `E-Mail` (eine Mail, die sich selbst abschickt, ist der eine Fall, in dem ein Versehen echte Folgen hat) und nie nach einem Befehl oder Rohtext-Rückfall; bewusst je Format und bewusst aus als Vorgabe |
+| **App-Zuordnung** | Prozessnamen, für die das Format automatisch greift — optional auf einen Fenstertitel eingegrenzt; eingestellt am Format selbst |
+| **Stil-Tags** | freie Vorgaben an das Modell, z. B. „professioneller, sachlicher Ton“ im Format Geschäftlich — wirken weiter, haben aber seit 3.7.2 keinen Editor mehr (nur in der `settings.json`) |
 
-Eingriffsgrad, Sprache, Safe-Word und Absenden stehen auf der Profilseite hinter
-„Erweiterte Einstellungen“; ohne sie besteht ein Profil aus Name, Ausgabeformat, Farbe
-und Schnellwechsel — für die meisten genug.
+Seltener Gebrauchtes (Name, Farbe, Platz, Fenstertitel, Enter, Rufwort, Löschen) steht am
+aufgeklappten Format unter „Außerdem“.
 
-**Das Ausgabeformat ist der eigentliche Sprung.** Bis 3.x regelte ein Profil nur, *wie
+**Das Ausgabeformat ist der eigentliche Sprung.** Bis 3.x regelte ein Format nur, *wie
 stark* geglättet wird. Seit 4.x entscheidet es, *was* aus dem Diktat wird: Dieselbe
 Äußerung gehört in einer Mail anders formuliert als in einem KI-Chat. Drei der Formate
 — Stichpunkte, E-Mail, KI-Prompt — formulieren den Text über einen eigenen System-Prompt
@@ -841,45 +843,40 @@ stark* geglättet wird. Seit 4.x entscheidet es, *was* aus dem Diktat wird: Dies
 das verhindert. Die anderen Schutzschichten laufen weiter.
 
 Ein „Formeln“-Ausgabeformat gab es bis 5.10.2 in der Liste, aber ohne jeden Codepfad —
-Formeln laufen seit 3.0.0 ausschließlich global über die Einstellungen (seit 6.5.0
-*KI & Text → Mehr Optionen*), nie über
-ein Profil. Es ist entfallen; das Profil **Mathe** bleibt als reines
-Eingriffsgrad-Profil mit fester violetter Farbe erhalten.
+Formeln laufen seit 3.0.0 ausschließlich global (Station *Wörter*), nie über ein Format. Es ist entfallen; das Format **Mathe** bleibt als reines
+Eingriffsgrad-Format mit fester violetter Farbe erhalten.
 
 Mitgeliefert sind: **Standard** (Fallback für alle nicht zugewiesenen Apps),
 **Geschäftlich**, **Privat**, **Coding**, **Mathe**, **Stichpunkte**, **E-Mail** und
-**KI-Prompt**. Die umformulierenden Vorlagen werden nur dann ergänzt, wenn kein Profil
-dieses Format trägt — wer sie gelöscht oder umbenannt hat, bekommt sie nicht wieder
-aufgedrängt.
+**KI-Prompt**. Wer eines löscht, bekommt es nicht wieder aufgedrängt (seit 7.7.0; vorher kamen die
+umformulierenden Vorlagen beim nächsten Öffnen der Seite zurück).
 
-**Jetzt aktiv.** Oben auf der Profilseite lässt sich das von Hand gewählte Profil auch
-**ohne laufende Aufnahme und ohne Hotkey** setzen — bis 5.10.4 ging das nur über den
-Pillen-Punkt (nimmt Klicks nur während einer Aufnahme an) oder den Profil-Hotkey (von
-Haus aus unbelegt). Die Zeile schreibt dieselbe Auswahl wie die anderen beiden Wege und
-lässt Ring und Kapsel an der Pille nachziehen.
+**Das nächste Diktat.** Die Fußzeile des Fensters nennt das Format, das für das nächste Diktat
+gilt, und den Grund. Dort lässt es sich auch **ohne laufende Aufnahme und ohne Hotkey** umstellen;
+Ring und Kapsel an der Pille ziehen nach.
 
 ### Schnellwechsel und „App-Standard“
 
-Neben der automatischen Zuordnung lässt sich ein Profil **von Hand** wählen: über den
-Punkt in der Pille, den Profil-Hotkey oder die Zeile „Jetzt aktiv“ auf der Profilseite.
-Diese Wahl ist persistent — wer im E-Mail-Profil arbeitet, will nach einem Neustart
+Neben der automatischen Zuordnung lässt sich ein Format **von Hand** wählen: über den
+Punkt in der Pille, den Format-Hotkey oder die Fußzeile des Fensters.
+Diese Wahl ist persistent — wer im E-Mail-Format arbeitet, will nach einem Neustart
 nicht stillschweigend wieder normal diktieren; genau das fällt erst am fertigen Text
 auf. Zurück zur Automatik geht es über den Eintrag **„App-Standard“**.
 
-**Das Standardprofil läuft im Schnellwechsel nicht mit** — weder im Zyklus des
-Pillen-Punkts noch in der Auswahlliste des Profil-Hotkeys noch in „Jetzt aktiv“. Von
+**Das Standardformat läuft im Schnellwechsel nicht mit** — weder im Zyklus des
+Pillen-Punkts noch in der Auswahlliste des Format-Hotkeys. Von
 Hand gewählt sah es genauso aus wie „App-Standard“ (gleicher Name, gleiche Farbe), legte
 dabei aber die gesamte App-Zuordnung still und dauerhaft — bis der Fehler bemerkt wurde.
 „App-Standard“ am Ende des Zyklus leistet dasselbe und lässt die Zuordnung zu.
 
 Zwei weitere Feinheiten, die aus dem Alltag kamen:
 
-- **Nicht jedes Profil gehört in den Schnellwechsel.** Wer acht Profile pflegt, aber
+- **Nicht jedes Format gehört in den Schnellwechsel.** Wer acht Formate pflegt, aber
   nur zwei umschaltet, blendet den Rest aus — sonst wird Durchschalten zur Zumutung,
-  und daran scheitert die Idee „eine Taste, ein Profil“.
+  und daran scheitert die Idee „eine Taste, ein Format“.
 - **Der Schnellwechsel lässt sich pro App belegen.** In einem KI-Chat will man zwischen
   „KI-Prompt“ und „Stichpunkte“ wechseln, nicht durch „E-Mail“ und „Mathe“ hindurch.
-  Fehlt eine App-Belegung (Normalfall), gelten die global freigegebenen Profile.
+  Fehlt eine App-Belegung (Normalfall), gelten die global freigegebenen Formate.
 
 Seit 4.10.2 folgt die Anzeige der App **sofort**: Vorher hing sie an einem 3-Sekunden-
 Takt, was im Hotkey-Pfad zu träge war — man drückte, und das eben gewechselte Fenster
@@ -889,24 +886,24 @@ Stil-Tags werden dem System-Prompt als eigener Block angehängt — mit der ausd
 Auflage, **den Inhalt nicht zu verändern und keine neuen Aussagen zu erfinden**. Sie
 steuern den Ton, nicht die Substanz.
 
-Ordnet man ein umformulierendes Profil einer App zu, laufen Diktate dorthin
+Ordnet man ein umformulierendes Format einer App zu, laufen Diktate dorthin
 automatisch als E-Mail, Stichpunkte oder KI-Prompt — ohne jedes Umschalten. Die
-mitgelieferten Profile E-Mail, KI-Prompt und Stichpunkte sind bewusst **keiner** App
-zugeordnet: Ob dieses Diktat eine Mail wird, weiß nur der Sprecher. In der Profilliste
-steht vor jedem Namen ein Punkt in der Profilfarbe — dieselbe Farbe wie der Ring an
+mitgelieferten Formate E-Mail, KI-Prompt und Stichpunkte sind bewusst **keiner** App
+zugeordnet: Ob dieses Diktat eine Mail wird, weiß nur der Sprecher. In der Formatliste
+steht vor jedem Namen ein Punkt in der Formatfarbe — dieselbe Farbe wie der Ring an
 der Pille.
 
-**Profile sichern und zurückholen.** Zwei Knöpfe unter der Profilliste schreiben
-Profile und Schnellwechsel-Zuordnungen in eine JSON-Datei und lesen sie wieder ein.
+**Formate sichern und zurückholen.** Zwei Knöpfe an der Station *Format* schreiben
+Formate und Schnellwechsel-Zuordnungen in eine JSON-Datei und lesen sie wieder ein.
 Bewusst NUR das — kein Mikrofonpfad, kein Anzeigename —, damit sich die Datei auch
-weitergeben lässt. Import ist additiv: Unbekannte Profile kommen dazu, gleichnamige nur
+weitergeben lässt. Import ist additiv: Unbekannte Formate kommen dazu, gleichnamige nur
 nach Rückfrage, gelöscht wird nie etwas.
 
 ### Zuordnung über den Fenstertitel
 
 Ein Prozessname allein ist oft zu grob: Derselbe Editor trägt mal Code, mal Notizen.
 Jede zugewiesene App lässt sich deshalb optional auf einen **Fenstertitel** eingrenzen —
-in der Detailspalte über das Feld „Titel enthält“. Intern steht das als eine Zeile
+unter „Außerdem“ am aufgeklappten Format. Intern steht das als eine Zeile
 `Code.exe :: Tagebuch` in der App-Liste; bestehende Einträge ohne `::` verhalten sich
 unverändert, es gibt keine Migration.
 
@@ -916,8 +913,8 @@ Zwei Festlegungen dazu:
   vor sich sieht. Ein halbfertiger Regex würde still nie oder immer greifen — beides
   fällt im Alltag erst spät auf.
 - **Spezifisch schlägt allgemein.** Einträge *mit* Titel-Bedingung werden zuerst
-  geprüft, unabhängig von der Reihenfolge der Profile. Sonst würde ein schlichtes
-  `Code.exe` in Profil A das genauere `Code.exe :: Tagebuch` in Profil B je nach
+  geprüft, unabhängig von der Reihenfolge der Formate. Sonst würde ein schlichtes
+  `Code.exe` in Format A das genauere `Code.exe :: Tagebuch` in Format B je nach
   Listenposition verdecken, ohne dass man etwas dagegen tun kann. Passen zwei
   Titel-Bedingungen auf dasselbe Fenster, gewinnt die **längere** — auch das
   unabhängig von der Listenposition.
@@ -925,15 +922,11 @@ Zwei Festlegungen dazu:
 Ist ein zugewiesener Prozess weder gerade sichtbar noch in den letzten 30 Tagen
 Diktat-Ziel gewesen, steht das hinter dem Eintrag („seit 80 Tagen nicht gesehen“,
 „noch nie gesehen“). Das ist fast immer ein Tippfehler oder ein umbenanntes Programm —
-und fällt sonst nie auf, weil das Profil einfach stumm nie greift. Auf der Seite „Apps“
-ist die Anwendungsliste nach diktierten Wörtern sortiert (die meistgenutzte App vorn),
-und solche Einträge stehen farbig ganz oben — davor, statt zwischen den anderen
-unterzugehen.
+und fällt sonst nie auf, weil das Format einfach stumm nie greift.
 
-**„Wenn du jetzt diktierst“ — die Live-Zeile.** Oben auf der Apps-Seite steht
-mitlaufend ein Satz, was ein Diktat *jetzt* ergäbe: Ziel-Anwendung, Fenstertitel, das
-daraus aufgelöste Profil samt Fundstelle der Regel, Ausgabeformat, Eingriffsgrad und
-Sprache. Vorher ließ sich nur durch Ausprobieren herausfinden, ob und welche Regel
+**„Wenn du jetzt diktierst“ — die Live-Zeile.** Oben an der Station *Format* steht
+mitlaufend ein Satz, was ein Diktat *jetzt* ergäbe: die Ziel-App, das Format und warum es
+gilt. Vorher ließ sich nur durch Ausprobieren herausfinden, ob und welche Regel
 gerade greift.
 
 **Titel per Knopf übernehmen.** Beim Anlegen einer Titel-Bedingung trägt „Aktuellen
@@ -944,17 +937,17 @@ bleibt editierbar. Dazu Segment-Knöpfe für den stabilen Teil eines Titels (z. 
 genauen Titels), gespeist aus den zuletzt gesehenen Fenstern und den von `kontext.db`
 gelernten Titelsegmenten der Anwendung.
 
-**Zuordnungsvorschläge aus dem eigenen Verlauf.** Oben auf der Apps-Seite kann eine
+**Zuordnungsvorschläge aus dem eigenen Verlauf.** Auf der bisherigen Seite „Apps“ kann eine
 Karte stehen, etwa: „In notepad.exe hast du 120 Diktate gemacht (40 % aller). Kein
-Profil zugewiesen.“ (Zahlen erfunden) mit Knöpfen zum Zuweisen oder dauerhaften
+Format zugewiesen.“ (Zahlen erfunden) mit Knöpfen zum Zuweisen oder dauerhaften
 Ignorieren („Nicht mehr fragen“). Die Regel dahinter:
 mindestens 25 Diktate in dieser Anwendung, keine bestehende Zuordnung (auch eine reine
 Titel-Ausnahme zählt) und nicht ignoriert; höchstens zwei Karten gleichzeitig.
-Vorbelegt wird — in dieser Reihenfolge — mit dem dort häufig von Hand gewählten Profil
+Vorbelegt wird — in dieser Reihenfolge — mit dem dort häufig von Hand gewählten Format
 (mindestens 8 Diktate und mindestens 70 %), sonst mit dem dort tatsächlich gelaufenen
-Ausgabeformat, sonst mit dem Standardprofil. Zugewiesen wird **nie automatisch**.
+Ausgabeformat, sonst mit dem Standardformat. Zugewiesen wird **nie automatisch**.
 
-Profile lassen sich global abschalten; dann gilt überall die Grundeinstellung.
+Formate lassen sich global abschalten; dann gilt überall die Grundeinstellung.
 
 ---
 
@@ -1022,7 +1015,7 @@ gewöhnlichem Text („# oder“). „Raute“, „Unterstrich“, „Schrägstr
 Diktaten waren beide gemessenen Fehltreffer genau von dieser Art
 („zeichne eine Raute darunter“ wurde sonst zu „zeichne eine #darunter“).
 
-Die Vorschlagskarte in den Insights, die aus wiederholten Korrekturen eine
+Die Vorschlagskarte in der Statistik, die aus wiederholten Korrekturen eine
 Wörterbuch-Regel macht, und das dabei ebenfalls einzeln vergessbare gelernte Vokabular
 des Projekt-Gedächtnisses sind in [9](#9-verlauf-und-statistiken) bzw.
 [20](#20-projekt-gedächtnis-seit-510) beschrieben.
@@ -1032,7 +1025,7 @@ des Projekt-Gedächtnisses sind in [9](#9-verlauf-und-statistiken) bzw.
 ## 8a. Text-Bausteine — entfernt in 5.11.0, neu seit 6.5.0
 
 **Seit 6.5.0 wieder da, anders gebaut** (`fleech/textbausteine.py`). Zeilen
-„Kürzel => Text“ auf der Seite *Wörterbuch*; „\n“ wird zum Zeilenumbruch. Ohne
+„Kürzel => Text“, gepflegt an der Station *Wörter*; „\n“ wird zum Zeilenumbruch. Ohne
 Signalwort: Das Kürzel selbst löst aus, nur als ganze Wörter, Groß-/Kleinschreibung
 und Whisper-Satzzeichen zwischen den Wörtern egal, längere Kürzel zuerst.
 Statt Platzhalter durch das Modell zu schleusen, wird das Diktat an den Kürzeln
@@ -1068,40 +1061,41 @@ Jedes Diktat wird lokal in einer SQLite-Datei gespeichert (abschaltbar, jederzei
 löschbar). Gespeichert werden Zeitpunkt, Rohtranskript, eingefügter Text, Wortzahl,
 Anzahl korrigierter Wörter, Sprechdauer, Ziel-App, Modus, Modell-Stufe, Status, die
 beiden Latenzen — und seit 5.10.4 der **erklärende Teil**: `reason` (Grund, falls das
-Diktat nicht glatt lief), `profile` (welches Profil galt), `title` (gekürzter
+Diktat nicht glatt lief), `profile` (welches Format galt), `title` (gekürzter
 Fenstertitel) und `dropped` (Text, den die Roh-Guards am Ende des Transkripts
-verworfen haben). Ein Diktat mit `reason` trägt in der Home-Zeitleiste einen kleinen
-ambernen Punkt; ein Klick öffnet den Detail-Dialog, der alle vier Felder zeigt — bei
-`dropped` lässt sich ein Fehlgriff der Filter so zurückholen. Ältere Einträge bleiben
+verworfen haben). Am offenen Diktat steht der Grund, unter
+*Mehr* auch Verworfenes, Format und Fenster — ein Fehlgriff der Filter lässt sich so
+zurückholen. Ältere Einträge bleiben
 vollständig erhalten, die vier Spalten sind bei ihnen leer. Seit 5.13.2 steht auch ein
 Diktat im Verlauf, das nicht eingefügt wurde, sondern nur in der Zwischenablage landete
 (Grund „Nicht eingefügt — lag nur in der Zwischenablage“, siehe 12.1) — genau dort
 sucht man es später.
 
-Daraus berechnet Fleech die Insights:
+Daraus berechnet Fleech die Statistik:
 
 | Kennzahl | Berechnung |
 |---|---|
-| **Wörter/Minute** | Wörter geteilt durch **Sprechzeit** (nicht Wanduhrzeit) |
-| **Korrekturen** | Wort-Diff Roh → bereinigt, **nur** Diktate im Modus `cleanup`; umformulierte Diktate (Stichpunkte/E-Mail/KI-Prompt) zählen als eigene Zeile darunter |
-| **Wörter gesamt** | Summe aller eingefügten Wörter |
-| **App-Nutzung** | Wortanteil je Ziel-App |
+| **Diktate, Wörter** | Anzahl und Summe im gewählten Zeitraum |
+| **Gespart** | Tippzeit für dieselben Wörter (Vorgabe 40 Wörter pro Minute, einstellbar) gegenüber der tatsächlichen Zeit |
+| **Wartezeit** | vom Loslassen der Taste bis zum Text: **Median** und der Wert, unter dem neun von zehn Diktaten lagen (kein Mittelwert — der wird von Kaltstarts verzerrt); als Diagramm je Tag |
+| **Wörter pro Minute** | Wörter geteilt durch **Sprechzeit** (nicht Wanduhrzeit) |
+| **Korrigiert oder entfernt** | Wort-Diff Roh → bereinigt, **nur** Diktate im Modus `cleanup` |
+| **Formate, Apps** | Diktate je Format, Wortanteil je Ziel-App |
+| **Tempo je KI-Modell** | Median der KI-Zeit, ohne Diktate, bei denen sie nicht gebraucht wurde |
+| **Wo es hakte** | wie oft ein Diktat nicht glatt lief, und warum |
 | **Serie** | aufeinanderfolgende Tage mit Diktat; heute noch nichts diktiert bricht die Serie **nicht** sofort |
-| **Häufigste Wörter** | ohne deutsche Füllwörter; Balkenlänge relativ zum häufigsten Wort |
-| **Deine Muster** | produktivste Tageszeit und Wochentag — erst ab **5 Diktaten**; Befehlsarten stehen hier als eigene Zeile |
-| **Verarbeitung** | **Median und p90** der Latenzen (kein Mittelwert — der wird von Kaltstarts verzerrt), Verteilung der Modell-Stufen, Fallback-Quote samt Gründen („Rückfälle: 2× Ollama · 1× Sinnumkehr“) |
+| **Deine Muster** | häufigste Tageszeit und Wochentag — erst ab **5 Diktaten**; Befehlsarten stehen hier als eigene Zeile |
 
 Große Zahlen tragen einen Tausenderpunkt. Die Tageszeit-Einteilung ist bewusst grob
 (morgens 5–11, mittags 11–14, nachmittags 14–18, abends 18–23, sonst nachts), damit
 sich schon bei kleiner Historie ein stabiles Muster zeigt.
 
-**Der Buchvergleich** („das 2,3-Fache von Goethes Faust“) bezieht sich immer auf
+**Der Buchvergleich** („noch 16.028 Wörter bis …“) bezieht sich immer auf
 **alle** je diktierten Wörter (`Stats.lifetime_words`), nicht auf den gewählten
 Zeitraum, und ist deterministisch — er wechselt nicht mehr bei jedem einzelnen Diktat
 den Titel.
 
-**Verlauf durchsuchen und ausgeben.** Home zeigte bis 5.10.4 nur die letzten 40
-Einträge, alles Ältere war praktisch unerreichbar. Eine Suche filtert jetzt nach Wort
+**Verlauf durchsuchen und ausgeben.** Die Station *Text* filtert nach Wort
 (auch nach Wörtern, die die Bereinigung entfernt hat — gesucht wird über Roh- **und**
 bereinigten Text), Anwendung und Zeitraum; die Treffer lassen sich als Markdown-Datei
 speichern. Der Knopf dafür sagt, dass darin der volle Wortlaut unverschlüsselt steht.
@@ -1140,8 +1134,8 @@ taucht der Vorschlag zu Recht erneut auf.
 
 **Ignorieren** trägt das Paar dauerhaft in die Ignorier-Liste ein — dieselbe Liste, in
 der auch abgelehnte Wörterbuch-Rückfragen landen. Dauerhaft ist vertretbar, *weil* die
-Liste sichtbar ist: Sie steht als Editor unter **Einstellungen → Wörterbuch → Mehr Optionen**
-(„Ignoriert“), und eine Zeile dort zu löschen holt den Vorschlag zurück. Ein Fehlklick
+Liste sichtbar ist: Sie steht an der Station **Wörter** unter „Außerdem“
+(„Nie vorschlagen“), und eine Zeile dort zu löschen holt den Vorschlag zurück. Ein Fehlklick
 ist damit jederzeit korrigierbar, ohne dass die Vorschläge je von selbst wiederkommen.
 Bei einer Schreibvarianten-Frage gilt „Ignorieren“ für **beide** Richtungen — es steht
 ja noch nicht fest, welche Seite die falsche ist.
@@ -1173,29 +1167,29 @@ Bilddateien) und zeigt den Zustand über die Farbe:
 | Fehler | dunkelrot | „Fleech — Fehler (Log prüfen)“ |
 
 Linksklick öffnet das Hauptfenster, Rechtsklick das Menü: *Aufnahme starten/stoppen*,
-*Overlay ein/aus*, *Letzte Aufnahme noch einmal erkennen* und *Letzte Aufnahme als WAV
+*Pille ein/aus*, *Letzte Aufnahme noch einmal erkennen* und *Letzte Aufnahme als WAV
 sichern …* (beide immer anklickbar — ob eine Aufnahme im Speicher liegt, meldet die
-Pille beim Klick), dann *Einstellungen …*, *Update installieren …* (nur sichtbar, wenn
+Pille beim Klick), dann *Einstellungen …* (öffnet *Allgemein*), *Update installieren …* (nur sichtbar, wenn
 eine neue Version bereitliegt — der Weg, der auch ohne Benachrichtigungen funktioniert),
 *Neu laden* und *Beenden*.
 
-### 10.2 Die Pille (Overlay)
+### 10.2 Die Pille
 
 Die wichtigste Fläche: ein kleines Element am Bildschirmrand, das während der Aufnahme
 Rückmeldung gibt und die zentralen Aktionen anbietet. Im Auslieferungszustand ist sie
 nur während Aufnahme und Verarbeitung zu sehen; die fertige Text-Blase bleibt danach
 noch kurz stehen.
 
-![Die Pille in sechs Zuständen: Aufnahme, Verarbeitung, Profilfarbe, Pause, kein Ton, Hinweis zur Zwischenablage](media/pill-states.de.png)
+![Die Pille in sechs Zuständen: Aufnahme, Verarbeitung, Formatfarbe, Pause, kein Ton, Hinweis zur Zwischenablage](media/pill-states.de.png)
 
-*Von links nach rechts bzw. oben nach unten: Aufnahme · Verarbeitung · Profilfarbe am
+*Von links nach rechts bzw. oben nach unten: Aufnahme · Verarbeitung · Formatfarbe am
 Punkt · Pause · kein Ton vom Mikrofon · Hinweis „liegt in der Zwischenablage“.*
 
 Die Pille besteht aus drei Inseln — die mittlere Kapsel ist bewusst symmetrisch:
 
 | Element | Funktion |
 |---|---|
-| **Profil-Punkt** (linke Insel) | zeigt das Profil, das für das Diktat gilt (Ring in der Profilfarbe, grau ohne Profilfarbe). Ein Klick wechselt reihum zum nächsten Profil des Schnellwechsels — **nur während einer laufenden Aufnahme**; außerhalb nimmt der Punkt keine Klicks an, damit ein beiläufiger Treffer am Bildschirmrand nichts umstellt (vorher wählen: Profil-Hotkey oder „Jetzt aktiv“ auf der Profilseite) |
+| **Format-Punkt** (linke Insel) | zeigt das Format, das für das Diktat gilt (Ring in der Formatfarbe, grau ohne Formatfarbe). Ein Klick wechselt reihum zum nächsten Format des Schnellwechsels — **nur während einer laufenden Aufnahme**; außerhalb nimmt der Punkt keine Klicks an, damit ein beiläufiger Treffer am Bildschirmrand nichts umstellt (vorher wählen: Format-Hotkey oder Fußzeile des Fensters) |
 | **✕** | Aufnahme verwerfen — keine Verarbeitung, kein Einfügen |
 | **Wellenform** | Live-Pegel: Punktreihe bei Stille, Balken beim Sprechen (automatisch an das Mikrofon angepasst, rein optisch), ruhige Sinuswelle während der Verarbeitung |
 | **✓** | Aufnahme beenden und Text einfügen. Kam der Text als **Rohtext** (Modell nicht erreichbar oder Ausgabe verworfen), wird der Haken drei Sekunden lang amber statt cyan — zusammen mit einer amber gerahmten Text-Blase |
@@ -1205,8 +1199,8 @@ Die Pille besteht aus drei Inseln — die mittlere Kapsel ist bewusst symmetrisc
 
 **Was der Punkt sonst noch sagt.** Er trägt mehrere, bewusst getrennte Aussagen:
 
-- **Ring in Profilfarbe** — welches Profil greift, und zwar das der App, in die gerade
-  diktiert wird, nicht nur ein von Hand gewähltes. Wechselt das Profil, erscheint sein
+- **Ring in Formatfarbe** — welches Format greift, und zwar das der App, in die gerade
+  diktiert wird, nicht nur ein von Hand gewähltes. Wechselt das Format, erscheint sein
   Name für 1,8 Sekunden in einer Kapsel **unter** der Pille.
 - **Amber gefüllt** — KI-Prompting ist für dieses eine Diktat eingerastet
   (`Strg+Alt+P`, 4.4); die linke Insel bekommt dazu einen amber Rahmen.
@@ -1219,20 +1213,20 @@ Die Pille besteht aus drei Inseln — die mittlere Kapsel ist bewusst symmetrisc
 **Weitere Zustände der ganzen Pille:**
 
 - **Befehl erkannt** — mit eingeschalteter Live-Transkription färbt sich die Pille
-  dunkel-cyan mit cyan Rahmen und cyan Balken, sobald das Safe-Word in der Vorschau
+  dunkel-cyan mit cyan Rahmen und cyan Balken, sobald das Rufwort in der Vorschau
   auftaucht: „verstanden, das ist ein Befehl“, noch bevor die Verarbeitung beginnt.
 - **Pause** — matte Pille mit grauem Rahmen, ▶ statt ⏸, ruhende Wellenform und die
   Blase „Pause — es wird nichts aufgenommen“. Eine Kein-Ton-Warnung ist in der Pause
   abgeschaltet: Dort kommt absichtlich nichts an.
 
 **Kein-Ton-Wache.** Ab vier Sekunden Aufnahmedauer prüft Fleech den lautesten rohen
-Pegel der letzten fünf Sekunden. Liegt er unter RMS 0,002, füllt sich der Punkt rot
+Pegel der letzten fünf Sekunden. Liegt er unter RMS 0,0001, füllt sich der Punkt rot
 und eine rot gerahmte Blase sagt „Kein Ton vom Mikrofon — zu leise oder Gerät prüfen“ —
 noch während man spricht, statt erst am leeren Ergebnis. Die Warnung stoppt nichts und
-verschwindet, sobald wieder Ton ankommt oder die Aufnahme endet. Die Schwelle ist an
-einem echten Mikrofon geprüft (normal, leiser, noch leiser, stumm): Sie löste genau dort
-aus, wo auch die Erkennung nichts mehr verstand — Grenzen siehe
-[25](#25-grenzen-und-bewusste-kompromisse).
+verschwindet, sobald wieder Ton ankommt oder die Aufnahme endet. War in der
+Aufnahme schon Ton da, wartet die Wache 20 Sekunden, denn manche Mikrofone liefern in Sprechpausen
+fast genau null. Bis 6.6.5 lag die Schwelle bei 0,002 und schlug in Denkpausen Fehlalarm — Grenzen
+siehe [25](#25-grenzen-und-bewusste-kompromisse).
 
 **Die Blasen.** Sprechblasen ergänzen die Pille, alle exakt auf sie zentriert:
 
@@ -1246,9 +1240,10 @@ aus, wo auch die Erkennung nichts mehr verstand — Grenzen siehe
   „Strg+V“), und „Dauert länger als üblich … 0:42“ mit laufender Uhr, wenn die
   Verarbeitung ungewöhnlich lange braucht (ab 12 s plus 0,05 s je Sekunde Aufnahme).
 - **unterhalb** — die Hover-Erklärung eines Bedienelements, gespiegelt im selben
-  Abstand, und die Profil-Kapsel.
+  Abstand, und die Format-Kapsel.
 
-Die Pille lässt sich frei positionieren (vier Presets — rechts, links, oben, unten —
+Wer die Pille **während eines Diktats** beiseitezieht, verschiebt sie nur für dieses; danach steht sie
+wieder an ihrem Platz (seit 7.1.1). Der Platz selbst ist frei wählbar (vier Presets — rechts, links, oben, unten —
 oder per Maus ziehen, mit Einrasten an Bildschirmmitte und Standardrand), in der Größe
 skalieren, in der Deckkraft regeln, klick-durchlässig schalten und folgt auf Wunsch dem
 Monitor des Mauszeigers. Zwei Darstellungsvarianten sind Einstellungssache: getrennte
@@ -1258,386 +1253,226 @@ ins Leere.
 
 ### 10.3 Hauptfenster
 
-Rahmenloses Fenster mit dunkler Titelleiste, links eine schmale Navigation, rechts der
-Inhalt auf einer abgesetzten Fläche mit abgerundeter oberer Ecke.
+Seit 7.2.0 folgt das Fenster dem Weg eines Diktats. Oben liegt das **Band** mit vier
+Stationen: *Stimme*, *Wörter*, *Format* und *Text*. Es zeigt das gewählte Diktat: wie lange
+gesprochen wurde (mit der Lautstärke, wenn der Ton vorliegt), wie viele Wörter gehört und
+gestrichen wurden, welches Format galt und wohin der Text ging. Ein Klick auf eine Station
+öffnet die Einstellungen zu diesem Schritt; *Text* ist der Verlauf.
 
-#### Home
+- **Kopfzeile:** ein Diktat zurück oder vor, das Suchfeld, *Statistik* und *Allgemein*.
+- **Fußzeile:** der Zustand (Bereit, Aufnahme, KI ruht …), das Format des nächsten Diktats
+  samt Grund („weil Thunderbird vorn ist“, dort auch umstellbar) und die Diktiertaste. Nach
+  einem Abbruch steht hier *Doch erkennen*: Die verworfene Aufnahme bleibt bis zum nächsten
+  Diktat im Arbeitsspeicher; ihr Text geht in den Verlauf und in die Zwischenablage.
+- **Tastatur:** `Alt+1` bis `Alt+4` wechseln die Station, `Strg+K` oder `Strg+F` springt in die
+  Suche.
 
-![Home](media/main-window.png)
+Das Fenster ist bis hinunter auf 720 × 520 bedienbar; das Band wird dabei flacher und zeigt
+weniger.
 
-Begrüßung, darunter der **Verlauf** als flache Zeitleiste, gruppiert nach Tag (HEUTE /
-GESTERN / Datum), darüber Suche, App-Filter und Zeitraum (Kapitel 9). Jede Zeile zeigt
-Uhrzeit und Text; beim Überfahren erscheint der Löschen-Knopf. Ein Klick öffnet den
-vollen Text mit **bereinigter und roher** Fassung nebeneinander — nützlich, um ein
-Diktat nachzuholen, das im Zielfeld nicht angekommen ist. Rechtsklick bietet „Neu
-bereinigen als …“, „Text kopieren“, „Rohtext kopieren“ und „Eintrag löschen“. Rechts
-die Kurz-Statistik.
+#### Text (der Verlauf)
 
-#### Insights
+![Station Text](media/main-window.de.png)
 
-![Insights](media/insights.png)
+Alle Diktate, nach Tag gruppiert, gefiltert über einen Satz („Zeigt alle aus allen Apps“) und
+ein Suchfeld. Genau eines ist offen: mit *Kopieren*, *Neu formen als …*, *Rohtext kopieren*,
+*Anhören* (wenn der Ton aufgehoben wurde), *Löschen* (mit Rückgängig) und *Mehr*. Unter *Mehr*
+stehen der gesprochene Text mit den gestrichenen Wörtern, Verworfenes, Wartezeit, Modelle,
+Format, Fenster und das Gespräch mit der KI.
 
-Kopfzeile mit dem Zeitraum (Heute / 7 Tage / 30 Tage / Alle), darunter ein
-Karten-Raster: oben die drei Kennzahlen (Sprechtempo als Halbkreis-Tacho, Korrekturen,
-Wörter gesamt), dann App-Nutzung und die Serie mit Aktivitäts-Kalender, dann häufigste
-Wörter und „Deine Muster“, darunter über die volle Breite „Vorschläge“ und
-„Verarbeitung“. **Jede Karte lässt sich per Rechtsklick einzeln ausblenden**; das
-Layout rückt dann zusammen.
+**Wort verbessern (seit 7.3.0).** Ein Klick auf ein falsches Wort öffnet ein Feld für die richtige
+Schreibweise. *Merken* ändert den Text im Verlauf und legt eine Wörterbuch-Regel an, *Nur an
+dieser Stelle* ändert nur den Text. Steht das Wort auch in vielen anderen Diktaten, warnt Fleech,
+dass die Regel es überall ersetzen würde. Beides lässt sich rückgängig machen.
 
-#### Profile
+#### Stimme, Wörter, Format und Allgemein
 
-![Profile](media/profiles.png)
+![Station Stimme](media/settings-recording.de.png)
 
-Oben die Zeile „Jetzt aktiv“ zum Profilwechsel ohne laufende Aufnahme, darunter zwei
-Spalten: links die Profilliste (Punkt in der Profilfarbe) mit Suche,
-Hinzufügen/Löschen und Export-/Import-Knöpfen für Profile und Schnellwechsel, rechts
-das Detail des gewählten Profils — Name (zum Umbenennen anklicken), Ausgabeformat samt
-„Prompt ansehen …“, Farbe, „Im Schnellwechsel zeigen“ und, hinter „Erweiterte
-Einstellungen“, Eingriffsgrad, Sprache, Safe-Word und „Diktat direkt abschicken“. Der
-große Schalter oben rechts deaktiviert Profile insgesamt. Welche App welches Profil
-bekommt, steht seit 4.7.0 nicht mehr hier, sondern auf der Seite „Apps“.
+Die Einstellungen stehen als **Sätze** da, etwa „Andere Apps werden *leiser*, auf *25 %*.“ Die
+unterstrichenen Wörter sind die Bedienelemente. Selteneres liegt zugeklappt unter
+„Außerdem“; dort steht, was es enthält. Einen Speichern-Knopf gibt es nicht, jede Änderung gilt
+sofort. Gelingt das Speichern nicht, sagt Fleech das. Was wo steht, zählt
+[Kapitel 11](#11-einstellungs-referenz) auf.
 
-#### Apps
+An der Station *Format* klappt ein Format auf, wenn man es anklickt: was daraus wird, in welchen
+Apps es von selbst gilt, Sprache und Übersetzung:
 
-Eigene Seite neben „Profile“: Oben die Live-Zeile „Wenn du jetzt diktierst“ (siehe
-[7](#7-profile)), darunter die Anwendungsliste — nach diktierten Wörtern sortiert,
-zugewiesene Programme ohne Nachweis in der eigenen Historie farbig oben, samt
-Zuordnungsvorschlagskarten und dem Titel-Übernehmen-Knopf beim Anlegen einer
-Titel-Bedingung.
+![Station Format](media/profiles.de.png)
 
-#### Einstellungen
+Die bisherigen Seiten (Einstellungen, Formate und Apps) sind bis auf Weiteres unten auf
+*Allgemein* erreichbar.
 
-![Einstellungen](media/settings-recording.png)
+#### Suche (seit 7.7.0)
 
-Sechs Seiten links (Allgemein, KI & Text, Wörterbuch, Pille & Töne, Ruhe,
-Datenschutz), das Formular rechts; jede Seite zeigt oben das Nötige, der Rest liegt
-hinter dem aufklappbaren Bereich „Mehr Optionen“ (Kapitel 11). Das Bedienmuster ist überall gleich:
-**Beschriftung links, Steuerelement rechts, dahinter ein „?“-Badge**, dessen Erklärung
-beim Überfahren als Blase *unterhalb* erscheint. Bei Auswahllisten erklärt das Badge
-**alle** Optionen, nicht nur die gerade gewählte — vorher musste man einen Bedienmodus
-erst einschalten, um zu erfahren, was er überhaupt tut. Unten ein Trenner, der Hinweis
-„Änderungen werden sofort übernommen“ und ein Speichern-Knopf, der offene Eingabefelder
-verbindlich übernimmt und kurz „Gespeichert ✓“ zurückmeldet.
+![Suche](media/search.de.png)
+
+`Strg+K` öffnet von überall ein Feld für Diktate, Einstellungen, Formate, Wörter und
+Textbausteine; auf der Station *Text* genügt es, loszutippen. Enter springt zum Treffer. Auch
+frühere Namen wie „Hotkey“ oder „Overlay“ führen zum Ziel. Der Suchtext steht nie im Protokoll.
+
+#### Statistik
+
+![Statistik](media/insights.de.png)
+
+Zeitraum (Heute / 7 Tage / 30 Tage / Alle), darunter die Kennzahlen in einer Reihe: Diktate,
+Wörter, gesparte Zeit gegenüber Tippen (das Tipptempo ist einstellbar), Wartezeit, Sprechtempo
+und korrigierte Wörter. Es folgen Vorschläge, die Wartezeit je Tag, Formate, Apps, Tempo je
+KI-Modell, „Wo es hakte“, die Serie und „Deine Muster“. Einzelne Bereiche lassen sich per
+Rechtsklick ausblenden.
 
 ### 10.4 Dialoge
 
-- **Transkript-Detail** (aus dem Verlauf) — bereinigte und rohe Fassung, Metazeile,
-  Kopieren. Nicht-modal: ein Klick daneben schließt ihn. Lief das Diktat nicht glatt
-  oder wurde etwas verworfen, stehen zusätzlich Profil, Fenster, Grund und der
-  verworfene Rohtext-Schwanz (siehe [9](#9-verlauf-und-statistiken)) — leere Felder
-  erzeugen keine Zeile.
-- **Alle Wörter** — die vollständige Wort-Rangliste.
 - **Wörterbuch-Rückfrage** — „Meintest du …?“ mit hervorgehobenem Fund im Satz.
 - **Verlauf löschen** — verlangt das getippte Wort „Delete“ als Bestätigung.
 - **Hotkey aufnehmen** — wartet auf einen Tastendruck; Esc/Entf/Backspace *löschen*
   die Bindung (das steht auch am Feld selbst), ein sichtbarer „Abbrechen“-Knopf
   schließt den Dialog dagegen ohne jede Änderung — für den Fall, dass man ihn aus
   Versehen geöffnet hat.
-- **Neu bereinigen** (seit 5.12.1) — öffnet sich sofort beim Klick auf „Neu bereinigen
+- **Neu formen** (seit 5.12.1) — öffnet sich sofort beim Klick auf „Neu formen
   als …“: oben ein laufender Balken an der Stelle des Ergebnisses, darunter der
   Rohtext, aus dem gearbeitet wird; danach der neue Text mit dem Hinweis, dass er schon
   in der Zwischenablage liegt — oder der Grund, warum es nicht ging (Kapitel 23).
-- **Prompt ansehen** — der System-Prompt hinter einem Ausgabeformat, editierbar, mit
+- **Anweisung ansehen** — der System-Prompt hinter einem Ausgabeformat, editierbar, mit
   Rücksetzen auf den Werkszustand (Kapitel 23).
 - **Update** — Version, Notizen, Download-Fortschritt und „Installieren“ (Kapitel 24).
 - **Einführung** (seit v2.0.0) — beim Erststart: Willkommen, falls nötig die
   Einrichtung (Ollama und Modelle laden, mit Fortschritt), Mikrofon (mit
   Live-Pegelbalken), Bedienung (Halten/Umschalten/Anstupsen, wirkt sofort), die Modi
-  samt Safe-Word, „Was Fleech sich merkt“ (Verlauf an oder aus — eine bewusste
+  samt Rufwort, „Was Fleech sich merkt“ (Verlauf an oder aus — eine bewusste
   Entscheidung, weil der volle Wortlaut auf der Platte bleibt, seit 6.3.0 verschlüsselt) und ein
   Probediktat. Bei einem Cloud-Anbieter oder „Ohne KI“ richtet sie nur die
   Spracherkennung ein. Jederzeit abbrechbar; jeder Weg hinaus (auch das X)
   merkt sich das dauerhaft — der Wizard wird nie zum Wiedergänger. Erneut aufrufbar
-  unter Einstellungen → Allgemein → Mehr Optionen. Bewusst eine Abkürzung, kein zweiter
+  unter *Allgemein*. Bewusst eine Abkürzung, kein zweiter
   Einstellungs-Dialog: alles darin ist auch regulär änderbar.
 
 ### 10.5 Design-Sprache
 
-Durchgehend dunkel, keine helle Variante. Drei Flächenstufen (Fenster `#1A1D22` →
-Inhalt `#16181C` → Karte `#22262E`), ein Marken-Akzent in Cyan `#35C0D8`. Die
-**Signalfarben sind bedeutungstragend und überall gleich**:
+**Hell und dunkel (seit 7.1.2).** Fleech liest beim Start den App-Modus von Windows
+(`fleech/ui/themenwahl.py`); ein Wechsel wirkt nach dem Neustart. Unter Linux bleibt das Fenster
+dunkel. Jeder Farb-Token in `theme.py` nennt beide Werte. Pille, Schnellwechsel und Tray sehen in
+beiden Themen gleich aus.
+
+Der Marken-Akzent ist ein Blau (`#35C0D8`, auf Hell `#0A6172`), das Band trägt es als Fläche. Die
+**Signalfarben der Pille sind bedeutungstragend und überall gleich**:
 
 | Farbe | Bedeutung |
 |---|---|
-| **Cyan** `#35C0D8` | Marke; Befehls-Modus scharf; Session-Satellit an der Pille |
-| **Amber** `#E8A13C` | KI-Prompting; Warnungen, die man ansehen sollte (Rohtext-Rückfall, geratene Formel, Zwischenablage) |
+| **Blau** `#35C0D8` | Marke; Befehl erkannt; Session-Satellit an der Pille |
+| **Amber** | KI-Prompt; Warnungen, die man ansehen sollte (Rohtext-Rückfall, geratene Formel, Zwischenablage) |
 | **Rot** `#E26058` | kein Ton vom Mikrofon |
 
-Dazu kommen acht wählbare **Profilfarben** (Violett `#AA78F0` für Mathe, Amber für
-KI-Prompt, Blau für E-Mail, Grün für Stichpunkte als Vorgaben, außerdem Limette, Rot,
-Pink, Grau) — sie färben nur den Ring am Punkt der Pille und den Punkt in der
-Profilliste, nie eine Fläche.
+Dazu kommen acht wählbare **Formatfarben** (Violett für Mathe, Amber für KI-Prompt, Blau für
+E-Mail, Grün für Stichpunkte als Vorgaben, außerdem Hellgrün, Rot, Rosa, Grau). Sie färben nur
+den Ring am Punkt der Pille und den Punkt in der Formatliste, nie eine Fläche.
 
-Icons werden als Strichzeichnungen zur Laufzeit gemalt (keine Icon-Fonts, keine
-Assets), Radien folgen 8 px für Bedienelemente und 10 px für Karten, Animationen sind
-kurz und zurückhaltend. Die einzige Dauerbewegung ist die Wellenform.
+Schriftgrößen, Radien und Farben kommen nur als Token aus `theme.py`
+(`tests/test_design_token.py`); die Schriften Inter und Geist Mono bringt Fleech mit. Icons werden als
+Strichzeichnungen zur Laufzeit gemalt. Animationen sind kurz und zurückhaltend. Die einzige Dauerbewegung ist die Wellenform.
 
 ---
 
 ## 11. Einstellungs-Referenz
 
-Alle Einstellungen greifen **sofort** und werden unmittelbar gespeichert. Die wenigen
-Ausnahmen stehen jeweils dabei (Debug-Logging ab dem nächsten Start, ein neues Mikrofon
-ab der nächsten Aufnahme).
+Alle Einstellungen greifen **sofort** und werden unmittelbar gespeichert. Die wenigen Ausnahmen
+stehen jeweils dabei. Welche Einstellung wo steht, hält `fleech/ui/weg/verzeichnis.py` fest; daraus
+speist sich auch die Suche (`Strg+K`), der schnellste Weg zu jeder Zeile hier.
 
-**Seit 6.5.0 sechs Seiten statt zehn.** Jede Seite zeigt oben nur das Nötige (zusammen
-24 Zeilen); alles andere steht darunter hinter „Mehr Optionen“. Die Abschnitte unten
-folgen diesen sechs Seiten:
+Seit 7.6.0 stehen die Einstellungen an den Stationen, zu denen sie gehören. Die früheren Seiten
+(*KI & Text*, *Wörterbuch*, *Pille & Töne* …) gibt es bis auf Weiteres noch unten auf *Allgemein*;
+sie bearbeiten dieselben Werte.
 
-| Seite | oben | unter „Mehr Optionen“ |
+### Stimme
+
+| Einstellung | Bedeutung | Standard |
 |---|---|---|
-| Allgemein | Sprache, Bedienmodus (+ Sprechpause), Diktiertaste, Mikrofon, Autostart, unter Wayland ein Hinweis | übrige Hotkeys, gesperrte Geräte, Anzeigename, Einführung, Karten, Version und Updates |
-| KI & Text | Anbieter (+ Schlüssel, Adresse, Modell, Test), Eingriffsgrad | Neuere Modelle, Cloud-Ausweiche, Formel-Erkennung, Safe-Word, gesprochene Zeichen, Cursor-Rückkehr, Spracherkennung, GPU, Warmhaltung |
-| Wörterbuch | Wörterbuch, Einsprech-Test, Textbausteine, Gedächtnis | Ignorier-Liste, gelernte Begriffe vergessen |
-| Pille & Töne | Sichtbarkeit (+ Auto-Hide), Größe, Position, Bearbeiten, Töne an/aus, Lautstärke | Pillen-Rand, Rand-Buttons, Transparenz, Pegel, Click-Through, Maus-Bildschirm, Live-Transkription, Transkript über der Pille, Klangstil, einzelne Töne |
-| Ruhe | Audio-Fokus, „Nicht stören“, Windows-Banner, Spiel-Erkennung | Restlautstärke, Töne bei „Nicht stören“, Akzent-Ton, Pille im Spiel, Töne im Spiel, Ausnahmen, Testen |
-| Datenschutz | Verlauf speichern, Aufbewahrung, Wiederherstellungscode, Verlauf löschen | Debug-Logging, Diktattexte ins Protokoll |
+| Diktiertaste | Taste, Kombination oder Maustaste 4/5/Mitte | F9 |
+| Bedienmodus | **halten** · **umschalten** (drücken/drücken) · **anstupsen** (drücken, endet von selbst) | halten |
+| Pause | hält die laufende Aufnahme an und setzt sie fort (auch als Knopf in der Pille) | Strg+Alt+Leertaste |
+| Sprechpause | beim Anstupsen: so lange still = fertig (1–4 s) | 2 s |
+| Mikrofon | Gerätewahl; wirkt ab der nächsten Aufnahme | Standard des Systems |
+| Gesperrte Geräte | Namensteile, die nie als Mikrofon gelten sollen | leer |
+| Andere Apps beim Diktieren | *unverändert* / *leiser* / *viel leiser*, dazu die Restlautstärke. „Viel leiser“ senkt auf ein Drittel dieses Werts | leiser, 25 % |
+| Pille | wann sie erscheint, wo, wie groß; unter „Außerdem“: selbst hinziehen, Bildschirm der Maus, Text über der Pille, Durchklicken, Deckkraft, Innenabstand, Knöpfe, Pegelanzeige | nur beim Diktieren, rechts, normal |
+| Töne | an/aus, Lautstärke, Klang (**Warm** aus Kenneys „Interface Sounds“, CC0; dazu zwei synthetische), einzelne Töne | an, 40 %, warm |
+| Spiele und Vollbild erkennen | wie sich Pille und Töne dann verhalten; dazu Programme, die nie als Spiel gelten | an, Töne 50 % |
+| „Nicht stören“ von Windows beachten | dann zeigt Fleech nur Wichtiges; auf Wunsch auch keine Töne | an |
+
+Zu den gesperrten Geräten: Fleech erkennt gängige Loopback-Geräte („Stereomix“, „CABLE Output“,
+Monitor-Quellen) selbst; sie würden Systemton statt Stimme aufnehmen. Unter Linux ist das eine
+**strukturelle** Prüfung (`monitor_of_sink`), die keine Namensliste braucht. Unter Windows ist
+„Stereomix“ dagegen ein ganz regulärer Capture-Endpunkt und nicht von einem Mikrofon zu
+unterscheiden. Dort bleiben Wortliste und Sperrliste die einzigen Mittel. Geprüft wird auch bei
+jedem **Gerätewechsel**.
+
+**Fehlt das gewählte Mikrofon** (Interface aus, Rechner aus dem Standby), nimmt Windows still den
+Systemstandard. Fleech sagt das in der Pille und nennt das Gerät, über das tatsächlich aufgenommen
+wird; einmal je Gerätewechsel.
+
+### Wörter
+
+| Einstellung | Bedeutung | Standard |
+|---|---|---|
+| Diktiersprache | Deutsch, Englisch oder mehrere Sprachen (automatisch) | Deutsch |
+| Spracherkennung | *Whisper* / *Nano* / *Whisper für Deutsch*, siehe [13.1](#131-spracherkennung) | Whisper |
+| Auf der Grafikkarte erkennen | aus = der Prozessor rechnet, deutlich langsamer | an |
+| Vorschau beim Sprechen | zeigt schon während der Aufnahme grob, was ankommt; mit Whisper über ein zweites kleines Modell (rund 0,5 GB Grafikspeicher), mit Nano ohne. Voraussetzung für die blaue „Befehl erkannt“-Optik der Pille | aus |
+| Deine Wörter | das Wörterbuch ([Kapitel 8](#8-das-persönliche-wörterbuch)), je Eintrag die richtige Schreibweise und auf Wunsch, was Fleech stattdessen hört; dazu „Eintrag einsprechen“ | leer |
+| Fachbegriffe merken | das Projekt-Gedächtnis ([Kapitel 20](#20-projekt-gedächtnis-seit-510)); Gelerntes lässt sich einzeln oder ganz vergessen | an |
+| Abgelehnte Vorschläge | Ersetzungen, die Fleech nicht mehr vorschlägt; eine entfernen holt den Vorschlag zurück | leer |
+| Textbausteine | gesprochenes Kürzel → fester Text ([Kapitel 8a](#8a-text-bausteine--entfernt-in-5110-neu-seit-650)) | leer |
+| Gesprochene Zeichen | „Slash Hunter“ → „/Hunter“; nur Slash, Backslash, Hashtag, Klammeraffe | an |
+| Befehle und Rufwort | Befehle nach dem Rufwort ausführen ([4.2](#42-rufwort-befehle)); das Wort ist frei wählbar | an, Kimono |
+| Formeln | als LaTeX oder als normaler Text ([4.3](#43-formel-erkennung-mathematik-als-latex)) | als normaler Text |
+
+### Format
+
+| Einstellung | Bedeutung | Standard |
+|---|---|---|
+| Formate | anlegen, ändern, zuordnen, löschen ([Kapitel 7](#7-formate)) | acht mitgelieferte |
+| Wer den Text formt | **die KI auf diesem Rechner** (Ollama) · OpenAI · Anthropic (Claude) · Google Gemini · Mistral · Groq · OpenRouter · eigener Server (OpenAI-kompatibel) · **niemand** (nur Spracherkennung) | die KI auf diesem Rechner |
+| Eingriffsgrad | wie stark die KI eingreift: *gar nicht* / *behutsam* / *stark* ([4.1](#41-bereinigung-standard)) | behutsam |
+| Schlüssel | nur bei Cloud-Anbietern: Er landet im Schlüsselbund des Systems, angezeigt wird nur eine Maske; lässt sich dort auch wieder entfernen | — |
+| Server | nur beim eigenen Server: Basis-Adresse (LM Studio, vLLM, llama.cpp …), meist mit `/v1` am Ende | leer |
+| Modell | „Vorschlag“ oder ein anderes. „Liste laden“ fragt, was zur Wahl steht (bei Ollama: die installierten) | Vorschlag, lokal `gemma3:4b-text` |
+| Verbindung testen | ein Testaufruf mit der aktuellen Wahl; meldet Modell und Antwortzeit oder den Grund | — |
+| Wenn die KI auf diesem Rechner nicht rechtzeitig antwortet | den Text unbereinigt einfügen oder für dieses Diktat einen Cloud-Anbieter nehmen | unbereinigt |
+| Einmal in der Woche nach besseren Modellen sehen | Fleech schlägt nur vor, umgestellt wird nie von selbst | an |
+| Taste zum Wechseln | kurz drücken = nächstes Format, halten = Auswahlliste am Mauszeiger; gedacht für eine Maus-Zusatztaste | unbelegt |
+| Taste für den KI-Prompt | **nur während einer Aufnahme**: dieses eine Diktat wird zum Prompt | Strg+Alt+P |
+| Schnellwechsel je App | welche Formate in einer App zur Wahl stehen | alle freigegebenen |
+| Formate verwenden | aus = für jedes Diktat gilt, was unter „KI“ und bei *Wörter* steht | an |
+| Sichern und einlesen | Formate, ihre Apps und den Schnellwechsel als Datei | — |
+
+Unter der Wahl der KI steht **ein Satz, wohin der Text geht**: lokal „Alles bleibt auf diesem
+Rechner“, bei einem Cloud-Anbieter, dass der diktierte Text (nicht die Tonaufnahme) dorthin geht.
+Der Wechsel greift ohne Neustart; wer auf einen Cloud-Anbieter umstellt, bekommt den
+Grafikspeicher des lokalen Modells sofort zurück. Details in [13.2](#132-der-llm-zugang).
 
 ### Allgemein
 
-#### Sprache, Autostart, Anzeigename
-
-Oben Sprache und Autostart (dazu die Aufnahme-Zeilen unten); Anzeigename, Einführung
-und Karten stehen unter „Mehr Optionen“. Verlauf speichern und löschen liegen seit
-6.5.0 auf **Datenschutz**.
-
 | Einstellung | Bedeutung | Standard |
 |---|---|---|
-| Autostart mit Windows | startet Fleech beim Anmelden im Tray | aus |
-| Sprache | Erkennungssprache: Deutsch, Englisch oder automatisch (mehrsprachig) | Deutsch |
-| Anzeigename | Name in der Begrüßung auf Home — und die Unterschrift unter Diktaten im Profil „E-Mail“; leer = Systembenutzername in der Begrüßung, Mail ohne Namen | leer |
-| Einführung | den Erststart-Rundgang erneut zeigen | — |
-| Karten | „Alle Karten wieder einblenden“ (siehe unten) | — |
-
-#### Aufnahme und Hotkeys
-
-Bis 6.4 eine eigene Seite „Aufnahme“. Bedienmodus, Sprechpause, Diktiertaste und
-Mikrofon stehen oben auf *Allgemein*; die übrigen Hotkeys (KI-Prompting, Rohtext,
-Profil, Pause) und „Gesperrte Geräte“ unter „Mehr Optionen“.
-
-| Einstellung | Bedeutung | Standard |
-|---|---|---|
-| Bedienmodus | **Hold** (halten) · **Toggle** (drücken/drücken) · **Anstupsen** (drücken, endet von selbst) | Hold |
-| Sprechpause bis Ende | nur bei *Anstupsen* sichtbar: so lange still = fertig (1–4 s) | 2,0 s |
-| Diktiertaste | Taste, Kombination oder Maustaste 4/5/Mitte | F9 |
-| KI-Prompting | **nur während einer Aufnahme**: dieses Diktat wird zum Prompt (dauerhaft: Profil „KI-Prompt“ wählen) | Strg+Alt+P |
-| Rohtext einsetzen | ersetzt die zuletzt eingefügte Fassung durch das wörtliche Transkript — einmal je Ausgabe, nur innerhalb von zwei Minuten und nur, solange das Fenster nicht gewechselt wurde | Strg+Alt+Z |
-| Profil wechseln | kurz drücken = nächstes Profil, gedrückt halten = Auswahlliste am Mauszeiger; gedacht für eine Maus-Zusatztaste | unbelegt |
-| Pause | hält die laufende Aufnahme an und setzt sie fort (auch als Knopf in der Pille) | Strg+Alt+Leertaste |
-| Mikrofon | Gerätewahl; wirkt ab der nächsten Aufnahme | Systemstandard |
-| Gesperrte Geräte | Namensteile, die nie als Mikrofon gelten sollen | leer |
-
-Die Freihand-Zeilen (Ein-Schalter, Startwörter samt Probe-Knopf, Genauigkeit,
-Abbruchwort, Fehlersuche, „Nicht lauschen in“) sind in **5.11.0 entfernt**. Bis 5.10.x
-standen sie ausgegraut da; ein ausgegrautes Feld erklärt aber nichts, und vier davon
-waren zwischenzeitlich sogar bedienbar, ohne etwas zu bewirken. Der Code bleibt
-eingefroren (Abschnitt 21) — was der Nutzer sehen kann, muss wahr sein. Der Regler
-„Sprechpause bis Ende“ ist geblieben: Er gehört zum Bedienmodus *Anstupsen* und steht
-deshalb dort oben.
-
-Zu den gesperrten Geräten: Fleech erkennt gängige Loopback-Geräte („Stereomix“,
-„CABLE Output“, Monitor-Quellen) selbst — sie würden Systemton statt Stimme
-transkribieren. Unter Linux ist das eine **strukturelle** Prüfung (`monitor_of_sink`),
-die keine Namensliste braucht. Unter Windows gibt es kein Gegenstück: „Stereomix“ ist
-dort ein ganz regulärer Capture-Endpunkt und für das Betriebssystem nicht von einem
-Mikrofon zu unterscheiden. Dort bleiben Wortliste und diese Sperrliste die einzigen
-Mittel — das ehrlich zu benennen ist besser, als eine Heuristik als Gewissheit
-auszugeben. Die Prüfung läuft seit v1.10.0 auch bei jedem **Gerätewechsel** neu, nicht
-mehr nur beim App-Start.
-
-**Fehlt das gewählte Mikrofon** (Interface aus, Rechner aus dem Standby, USB-Hub neu
-enumeriert), fällt Windows/PortAudio still auf den Systemstandard zurück — bisher stand
-das nur als `log.warning` im Protokoll, unbemerkt bis zur schlechten Erkennung. Fleech
-sagt es jetzt in der Pille und nennt das Gerät, über das tatsächlich aufgenommen wird;
-gemeldet wird einmal je Gerätewechsel, nicht bei jedem einzelnen Diktat.
-
-Der KI-Prompting-Hotkey wirkt bewusst **nur während einer laufenden Aufnahme** —
-außerhalb bleibt die Taste für andere Programme frei nutzbar. Das ist besonders für
-Makro-/G-Tasten relevant.
-
-#### Version und Updates
-
-Bis 6.4 auf „Advanced“. Alles unter „Mehr Optionen“ — bis auf den Wayland-Hinweis
-(„Sitzung“), der oben auf *Allgemein* steht.
-
-| Einstellung | Bedeutung | Standard |
-|---|---|---|
-| Version | aktuelle Version und Build-Stempel | — |
-| Updates | „Nach Updates suchen“ — manuelle Prüfung | — |
-| Automatisch nach Updates suchen | beim Start und danach täglich; installiert wird nie ohne Klick | an |
-| Updates im Hintergrund laden | lädt eine gefundene Version gleich herunter (mit Prüfsummen-Kontrolle) | an |
-| Update-Quelle | leer = GitHub-Releases des Projekts; sonst die HTTPS-Adresse eines JSON-Feeds mit `version`, `url`, `sha256` | leer |
-| Sitzung | nur unter Wayland: welche Funktionen dort eingeschränkt sind (Kapitel 17) | — |
-
-#### Karten ein- und ausblenden
-
-Seit v2.2.0 gibt es dafür **keine eigene Seite** mehr. Jede Karte auf Home und
-Insights lässt sich per **Rechtsklick → Ausblenden** entfernen — dort, wo man sie
-gerade sieht, statt in einer Liste mit einem Dutzend Checkboxen. Zurückholen sammelt
-der Knopf „Alle Karten wieder einblenden“ unter **Allgemein → Mehr Optionen**.
-
-### KI & Text
-
-#### Anbieter und Modell
-
-Oben auf *KI & Text*; der Hinweis auf neuere Modelle und die Cloud-Ausweiche stehen
-unter „Mehr Optionen“. Bis 6.4 die Seite „KI“.
-
-Seit 6.1.0: Wer bereinigt den Text? (`fleech/ui/settings/ki.py`, Anbieterliste in
-`fleech/llm/providers.py`, Schlüsselablage in `fleech/llm/apikeys.py`.)
-
-| Einstellung | Bedeutung | Standard |
-|---|---|---|
-| Anbieter | **Lokal (Ollama) — empfohlen** · OpenAI · Anthropic (Claude) · Google Gemini · Mistral · Groq · OpenRouter · Eigener Server (OpenAI-kompatibel) · **Ohne KI — nur Spracherkennung** | Lokal (Ollama) |
-| API-Schlüssel | nur bei Cloud-Anbietern sichtbar: einfügen, Enter — der Schlüssel landet im Schlüsselbund des Systems, angezeigt wird danach nur eine Maske (Anfang und Ende); ohne Schlüssel ein Link „Schlüssel bei … anlegen“ | — |
-| Server-Adresse | nur bei „Eigener Server“: Basis-Adresse eines OpenAI-kompatiblen Servers (LM Studio, vLLM, llama.cpp …), meist mit `/v1` am Ende | leer |
-| Modell | frei eintragbar; leer = Vorschlag des Anbieters. „Liste laden“ fragt den Anbieter, welche Modelle der Schlüssel nutzen darf (bei Ollama: die installierten) | leer |
-| Verbindung testen | ein Testaufruf mit der aktuellen Wahl; meldet Modell und Antwortzeit oder den Grund (Schlüssel abgelehnt, Kontingent erschöpft, nicht gefunden, keine Verbindung) | — |
-
-Unter der Auswahl steht bei jeder Wahl **ein Satz, wohin der Text geht** — eine
-Datenschutz-Entscheidung gehört nicht in einen Tooltip: lokal „Alles bleibt auf diesem
-Rechner“, bei einem Cloud-Anbieter, dass der diktierte Text (nicht die Tonaufnahme)
-dorthin geht und über den eigenen Schlüssel abgerechnet wird, bei „Ohne KI“, dass
-Füllwörter weiterhin entfernt werden, Befehle und Formate aber ruhen. Der Wechsel
-greift ohne Neustart; wer auf einen Cloud-Anbieter umstellt, bekommt den Grafikspeicher
-des lokalen Modells sofort zurück. Netzwerkaufrufe (Modellliste, Test) laufen im
-Hintergrund. Details zum Zugang in [13.2](#132-der-llm-zugang).
-
-#### Ausgabe
-
-Bis 6.4 die Seite „Ausgabe“. Der Eingriffsgrad steht oben auf *KI & Text*,
-Formel-Erkennung, Safe-Word, gesprochene Zeichen und Cursor-Rückkehr unter „Mehr Optionen“.
-
-Seit dem Wegfall der eigenen Mathe-Seite sitzt die Formel-Erkennung bei der Ausgabe, **eine**
-Auswahl statt der frühere drei Schalter:
-
-| Stufe | Bedeutung |
-|---|---|
-| **Automatisch** | erkennt gesprochene Formeln im Fließtext und schreibt sie als LaTeX — ohne Umschalten. Für gemischte Arbeit (Text, Code und Mathe im selben Programm). |
-| **Aus** | keine Formel-Erkennung |
-
-Intern setzt die Stufe die beiden Felder `enabled`/`auto_latex`
-(`usersettings.MATH_LEVELS = ("off", "auto")`) — eine eigene Umschalt-Taste oder
-gesprochene Delimiter gibt es seit v3.0.0 nicht mehr.
-
-| Einstellung | Bedeutung | Standard |
-|---|---|---|
-| Formel-Erkennung | Automatisch / Aus (siehe oben) | Aus |
-| Eingriffsgrad | Minimal / Standard / Strong | Standard |
-| Safe-Word-Befehle aktiv | Befehlsmodus insgesamt an/aus | an |
-| Gesprochene Zeichen schreiben | „Slash Hunter“ → „/Hunter“; nur Slash, Backslash, Hashtag, Klammeraffe (Kapitel 8) | an |
+| Sprache der Oberfläche | Deutsch, Englisch oder wie das System; wirkt nach einem Neustart von Fleech | wie das System |
+| Autostart | startet Fleech beim Anmelden im Tray | aus |
+| Name unter E-Mails | Unterschrift im Format „E-Mail“ | leer |
+| Einführung | den Rundgang vom ersten Start erneut zeigen | — |
+| Ausgeblendetes | in Verlauf und Statistik ausgeblendete Bereiche zurückholen | — |
+| Bereitschaft der KI | wie lange die lokale KI nach einem Diktat geladen bleibt: *dauerhaft* / *30 Minuten* / *3 Minuten* ([13.3](#133-warmhaltung-und-arbeitsspeicher)); dazu, wie viel Speicher sie gerade belegt | 30 Minuten |
+| Taste für den Rohtext | ersetzt das zuletzt Eingefügte durch das wörtliche Transkript: einmal je Ausgabe, innerhalb von zwei Minuten und nur, solange das Fenster nicht gewechselt wurde | Strg+Alt+Z |
 | Cursor-Rückkehr | fügt den Text dort ein, wo das Diktat begann | an |
-| Safe-Word | Auslösewort für Befehle; leeres Feld zeigt als Platzhalter den tatsächlich wirksamen Wert aus `config.yaml` (statt nur „leer = Wert aus config.yaml“ zu behaupten, ohne ihn zu nennen) | Kimono |
-
-#### Spracherkennung und Modelle
-
-Bis 6.4 auf „Advanced“, seit 6.5.0 unter „Mehr Optionen“ von *KI & Text*.
-
-| Einstellung | Bedeutung | Standard |
-|---|---|---|
-| GPU-Beschleunigung bevorzugen (STT) | Erkennung auf der Grafikkarte; aus = CPU erzwingen | an |
-| Spracherkennung | *Standard* (Whisper turbo) / *Deutsch-optimiert* (dasselbe Modell, auf Deutsch nachtrainiert; einmaliger Download, 1,6 GB) — siehe 13.1 | Standard |
-| Modell-Warmhaltung | nur bei lokaler KI: *Nach Nutzung* / *Dauerhaft* (~3,5 GB dauerhaft belegt) / *Aus* | Nach Nutzung |
-| Im Leerlauf entladen nach | 3 / 10 / 30 / 45 Minuten | 30 Minuten (bis 6.6.5: 10) |
-
-### Wörterbuch
-
-Hieß bis 6.4 „Textersetzung“. Oben Wörterbuch (mit dem Einsprech-Test), Textbausteine
-(Kapitel 8a) und Gedächtnis; die Ignorier-Liste und das Vergessen gelernter Begriffe
-stehen unter „Mehr Optionen“:
-
-- **Wörterbuch** (Format siehe [Kapitel 8](#8-das-persönliche-wörterbuch)) und
-  **Ignoriert** — zwei mehrzeilige Editoren, je eine Zeile pro Eintrag, automatisch
-  gespeichert (800 ms nach der letzten Eingabe). „Ignoriert“ sind die Paare
-  `falsch => richtig`, die nie mehr vorgeschlagen werden — gespeist aus abgelehnten
-  Rückfragen und dem „Ignorieren“-Knopf der Insights-Vorschläge; eine Zeile löschen
-  holt den jeweiligen Vorschlag zurück.
-- **Gedächtnis** (Projekt-Gedächtnis, Kapitel 20) — ein Schalter (Standard: an; aus =
-  weder lernen noch verwenden), darunter eine Auswahlliste der in der aktuellen App
-  gelernten Begriffe, häufigste zuerst, mit „Begriff vergessen“ für genau einen und
-  „Gelerntes vergessen“ für alles. Bis 5.10.5 ließ sich dort nur alles auf einmal löschen — ein einzelner
-  Hörfehler im Gedächtnis (`Cloud-Code`, `FLEACH`) bedeutete also entweder ihn zu
-  behalten oder das gesamte gelernte Vokabular zu verlieren.
-
-### Pille & Töne
-
-Bis 6.4 die Seiten „Overlay“ und „Sounds“. Oben Sichtbarkeit (samt Auto-Hide), Größe,
-Position und Bearbeiten, dazu Töne an/aus und Lautstärke; alles andere unter „Mehr Optionen“.
-
-#### Pille
-
-| Einstellung | Bedeutung | Standard |
-|---|---|---|
-| Sichtbarkeit | *Nur während Aufnahme/Verarbeitung* / *Immer sichtbar* / *Automatisch ausblenden* / *Deaktiviert* | Nur während Aufnahme/Verarbeitung |
-| Auto-Hide nach | nur bei Sichtbarkeit „Automatisch ausblenden“ sichtbar: Wartezeit vor dem Ausblenden (0,5–60 s) | 4 s |
-| Größe | Kompakt / Standard / Groß | Standard |
-| Pillen-Rand | *Eng* / *Standard* / *Luftig* — Innenabstand des Pillen-Hintergrunds | Standard |
-| Rand-Buttons | Profil-Punkt und Pause-Knopf als getrennte Inseln oder alles in einer durchgehenden Pille | getrennte Inseln |
-| Transparenz | Deckkraft (20–100 %) | 90 % |
-| Pegel-Empfindlichkeit | wie stark die Wellenform ausschlägt (20–300 %) | 100 % |
-| Click-Through | Mausklicks gehen durch die Pille hindurch — dabei auch durch ihre eigenen Knöpfe (✕, ✓, Pause, Ziehen); Rückweg über „Pille bearbeiten“ | aus |
-| Folgt dem Maus-Bildschirm | Pille erscheint auf dem Monitor des Zeigers | an |
-| Live-Transkription (experimentell) | Echtzeit-Vorschau beim Sprechen über ein eigenes kleines Whisper-Modell (~0,5 GB VRAM extra); Voraussetzung für die cyan „Befehl erkannt“-Optik | aus |
-| Erkannten Text über Overlay zeigen | fertigen Text kurz über der Pille einblenden | an |
-| Position | vier Presets, freies Ziehen im Bearbeiten-Modus („Pille bearbeiten“), Zurücksetzen | rechts |
-
-#### Töne
-
-An/Aus, Lautstärke, Klangstil (**Warm** = Standard seit 6.6.0, weiche Wischer und ein
-runder Doppelton aus Kenneys „Interface Sounds“, CC0, in `assets/sounds/warm/`;
-**Klassisch** = die früheren synthetischen Zwei-Ton-Chimes; **Click** = trockene,
-synthetische Ticks) sowie vier Einzelschalter für Start, Stopp, „Text eingefügt“ und
-Fehler. Fehlen die Klangdateien, spielt Fleech die Chimes.
-
-### Ruhe
-
-Bis 6.4 die Seiten „Audio-Fokus“ und „Benachrichtigungen“. Oben Fokus-Modus,
-„Nicht stören“ respektieren, Windows-Banner und Spiel-Erkennung; die Feineinstellungen
-unter „Mehr Optionen“.
-
-#### Audio-Fokus
-
-| Einstellung | Bedeutung | Standard |
-|---|---|---|
-| Fokus-Modus | *Aus* / *Leiser stellen* / *Stark absenken* | Leiser stellen |
-| Restlautstärke anderer Apps | 0 % = stumm bis 100 % = unverändert | 25 % |
-
-Der Regler gilt für **beide** Absenk-Modi: Die Oberfläche legt seinen Wert auf
-`duck_level` und `hard_duck_level` zugleich. Die getrennten Werte aus `config.yaml`
-(25 % / 8 %) wirken nur ohne Oberfläche (CLI) — in der Desktop-App unterscheiden sich
-„Leiser stellen“ und „Stark absenken“ derzeit nicht.
-
-#### Benachrichtigungen und Spiele
-
-| Einstellung | Bedeutung | Standard |
-|---|---|---|
-| „Nicht stören“ respektieren | keine unwichtigen Banner bei aktivem DND | an |
-| Sounds bei DND stumm | zusätzlich alle Fleech-Töne stumm | aus |
-| Windows-Banner | *Nichts* / *Wichtiges* / *Alles* — „Wichtiges“ meldet nur Probleme (kritische Fehler, Anbieter-Quota), „Alles“ zusätzlich Statusmeldungen | Alles |
-| Akzent-Sound bei kritischen Toasts | eigener Ton | aus |
-| Vollbild-/Spiel-Erkennung | erkennt Spiele und Vollbild-Apps | an |
-| Overlay im Gaming-Modus | *Nur bei Aufnahme* / *Compact* / *Versteckt* / *Unverändert* | Nur bei Aufnahme |
-| Fleech-Töne im Spiel | Lautstärkefaktor, 0 % = stumm | 50 % |
-| Ausnahmen (Prozesse) | Programme, die nicht als Spiel gelten | leer |
-
-Die Grundhaltung ist „so wenig Banner wie möglich“: Es gibt einen 90-Sekunden-Cooldown
-je Banner-Art, und im Spiel oder bei „Nicht stören“ bleiben unkritische Meldungen ganz
-aus.
-
-### Datenschutz
-
-Seit 6.5.0 eine eigene Seite; bis 6.4 standen diese Zeilen auf „Allgemein“ und
-„Advanced“. Debug-Logging und „Diktattexte ins Protokoll“ stehen unter „Mehr Optionen“.
-
-| Einstellung | Bedeutung | Standard |
-|---|---|---|
-| Diktat-Verlauf speichern | lokale Historie für Home und Insights | an |
-| Verlauf löschen | endgültiges Löschen, bestätigt durch getipptes „Delete“ | — |
-| Verlauf aufbewahren | ältere Diktate löscht Fleech automatisch; die Zahlen für Insights bleiben | 90 Tage |
-| Tonaufnahmen speichern | hebt zu jedem Diktat im Verlauf den Ton auf (FLAC, verschlüsselt, höchstens 5 GB); geht mit dem Diktat | aus |
-| Verschlüsselung | „Wiederherstellungscode …“ — öffnet die Daten, falls das Windows-Konto verloren geht | — |
-| Debug-Logging | wirkt **ab dem nächsten Start** (Log-Level DEBUG statt INFO) — bis 5.10.2 wurde der Haken zwar gespeichert, aber von nichts gelesen | aus |
+| Benachrichtigungen | *nie* / *nur bei Problemen* / *bei allem* | bei allem |
+| Verlauf | Diktate speichern und wie lange; Älteres löscht Fleech, die Zahlen der Statistik bleiben | an, 90 Tage |
+| Wiederherstellungscode | öffnet die Daten, falls das Windows-Konto verloren geht | — |
+| Verlauf löschen | endgültig, bestätigt durch getipptes „Delete“ | — |
+| Tonaufnahmen | hebt zu jedem Diktat im Verlauf den Ton auf (verschlüsselt, höchstens 5 GB); geht mit dem Diktat | aus |
+| Updates | nach neuen Versionen suchen (beim Start und danach täglich), gleich herunterladen; installiert wird nie ohne Klick. Dazu die Update-Quelle: leer = GitHub-Releases, sonst die HTTPS-Adresse eines JSON-Feeds mit `version`, `url`, `sha256` | an, an, GitHub |
+| Ausführliches Protokoll | wirkt ab dem nächsten Start | aus |
 | Diktattexte ins Protokoll | nur zur Fehlersuche: erkannter und eingefügter Text unverschlüsselt in `fleech.log` | aus |
+
+Unter einer Wayland-Sitzung steht oben zusätzlich, welche Funktionen dort eingeschränkt sind
+(Kapitel 17).
 
 ---
 
@@ -1777,7 +1612,7 @@ Die Schonfrist ist **hergeleitet, nicht geraten**: Sie war lange fest auf 0,4 s 
 — UNTER der Windows-Verzögerung bis zur ersten Auto-Wiederholung (bei diesem Nutzer real
 500 ms). Das allererste Wiederholungsereignis einer normal gehaltenen Taste wurde damit
 selbst als „Release fehlte“ gedeutet, 53-mal im Protokoll, und löste Pause,
-KI-Prompting oder Profilwechsel ein zweites Mal aus. Fleech liest deshalb
+KI-Prompting oder Formatwechsel ein zweites Mal aus. Fleech liest deshalb
 `SPI_GETKEYBOARDDELAY` (250–1000 ms, vier Windows-Stufen) und legt 0,3 s Aufschlag
 drauf — der Hook sieht das Wiederholungsereignis nie exakt zum eingestellten Zeitpunkt.
 Untergrenze 0,6 s, und ohne Auskunft (Linux, oder die Abfrage schlägt fehl) 1,1 s —
@@ -1802,10 +1637,10 @@ laufendes Video nicht ins Mikrofon rückkoppelt.
 Mikrofon. Es existiert kein Codepfad, der Systemaudio, Loopback oder „Stereo Mix“ in die
 Transkription mischt. Das Ducking betrifft nur die *Wiedergabe* fremder Programme.
 
-Drei Modi: **Aus**, **Leiser stellen** und **Stark absenken**. Wie leise, bestimmt der
+Drei Stufen: **unverändert**, **leiser** und **viel leiser**. Wie leise, bestimmt der
 Regler „Restlautstärke anderer Apps“ (Standard 25 % der jeweiligen
-Originallautstärke); er gilt in der Desktop-App für beide Absenk-Modi (siehe Kapitel
-11, Ruhe → Audio-Fokus). Die Absenkung ist **relativ** — leise Apps bleiben leise. Der
+Originallautstärke); „viel leiser“ senkt auf ein Drittel dieses Werts (seit 6.4.0; vorher
+wirkten beide Stufen gleich). Die Absenkung ist **relativ** — leise Apps bleiben leise. Der
 Übergang läuft als weiche Rampe in 8 Schritten über 250 ms, kein harter Schnitt. Beim
 Beenden fährt Fleech vom aktuellen Ist-Pegel zurück auf die gemerkten Originalwerte.
 
@@ -1847,8 +1682,10 @@ daraus ab, ob es sich zurückhalten soll:
   das nicht allgemein abfragbar.
 
 Daraus folgen drei Wirkungen: Banner werden unterdrückt, Töne leiser gestellt oder
-stummgeschaltet, die Pille verhält sich zurückhaltender — **und die Sprachmodelle werden
-aus dem Speicher entladen** (siehe 13.3).
+stummgeschaltet, die Pille verhält sich zurückhaltender — **und bei einem Spiel im Vordergrund wird
+das Sprachmodell aus dem Speicher entladen** (siehe 13.3). Fürs Entladen zählt seit 6.6.1 nur ein
+Vollbild, das nach Spiel aussieht: Video-Vollbild im Browser, Alt+Tab und Overlays lösen es nicht
+mehr aus.
 
 ### 12.7 Autostart
 
@@ -1900,7 +1737,7 @@ Für die Diagnose-Modi (`--cli`, Selbsttests) gilt die Sperre bewusst nicht.
 - **„Lokale KI läuft nicht.“** Wer die Einführung übersprungen und damit auch Ollama
   nie eingerichtet hat, bekam bisher nur „eingefügt (Fallback — Log prüfen)“ zu jedem
   einzelnen Diktat. Einmal je Sitzung meldet die Pille jetzt den eigentlichen Grund
-  und den Weg zurück (Einstellungen → Allgemein → Mehr Optionen → „Einführung erneut zeigen“). Gemeldet
+  und den Weg zurück (*Allgemein* → „Einführung erneut zeigen“). Gemeldet
   wird das nur, wenn der lokale Dienst die Verbindung wirklich ablehnt — eine
   Zeitüberschreitung heißt „läuft, war nur zu langsam“ und zählt seit 5.13.0 nicht mehr
   dazu. Bei einem Cloud-Anbieter nennen ein Windows-Banner (Stufe „Wichtiges“) und der
@@ -1928,14 +1765,25 @@ erste Diktat nicht auf das Laden wartet. Auf der Grafikkarte rechnet es seit 5.1
 schnell, nicht mehr Fehler — ein Gigabyte mehr Luft neben einem Spiel oder
 Stimmwandler, und eine volle Karte macht die Erkennung um ein Vielfaches langsamer.
 
-**Deutsch-optimiert (seit 5.15.0, wählbar).** Unter *Einstellungen → KI & Text → Mehr Optionen →
-Spracherkennung* gibt es neben „Standard“ ein auf deutsche Sprache nachtrainiertes
+**Nano (seit 7.1.0, wählbar).** An der Station *Wörter* steht neben Whisper die zweite Erkennung
+**Nano** zur Wahl: Cohere Transcribe 2 Nano über transcribe.cpp (`fleech/stt/cohere_stt.py`), auf der
+Grafikkarte per Vulkan oder auf dem Prozessor. An 311 echten Diktaten gemessen und an 24 strittigen
+Stellen blind angehört, lag sie an den 21 entschiedenen Stellen 14-mal richtig, Whisper turbo
+5-mal. Sie braucht rund 0,6 GB Grafikspeicher und rechnet 9 s Ton in 0,08 s (RTX 4070) bzw. 0,34 s ohne
+Grafikkarte. Das Modell wird beim ersten Umschalten einmalig geladen (0,5 GB), bis dahin erkennt das
+bisherige weiter; ein Neustart ist nicht nötig. Der Preis: Nano nimmt keinen `initial_prompt`.
+Wörterbuch, Gedächtnis und Rufwort helfen beim Zuhören also nicht; es wirken nur Einträge mit
+`=>`. Zwei Eigenheiten fängt Fleech vor jedem Lauf ab: Auf exakt stillem Ton erfindet das Modell
+Text (dagegen unhörbar leises Rauschen), und nach langen Pausen lässt es den nächsten Satz weg
+(deshalb werden Pausen über 4 s gekürzt).
+
+**Whisper für Deutsch (seit 5.15.0, wählbar).** Ebenfalls dort gibt es ein auf deutsche Sprache nachtrainiertes
 Turbo-Modell (`jimmymeister/whisper-large-v3-turbo-german-ct2`, eine CTranslate2-Fassung
 von `primeline/whisper-large-v3-turbo-german`). An den Test-Aufnahmen (5–120 s,
 Computerstimme) machte es 4 statt 11 Fehler und erfand bei Rauschen hinter dem letzten
 Wort keinen Schlusssatz; Tempo und Größe sind gleich. Beim ersten Umschalten lädt
 Fleech es einmalig herunter (1,6 GB); bis dahin erkennt das bisherige Modell weiter.
-Für englische Diktate bleibt „Standard“ die bessere Wahl (`fleech/stt/modellwahl.py`).
+Für englische Diktate bleibt „Whisper“ die bessere Wahl (`fleech/stt/modellwahl.py`).
 
 **Erkennen, während man spricht (seit 5.14.0).** Früher begann die Erkennung erst nach
 dem Loslassen — bei einer Minute Diktat wartete man danach 1,5 s nur auf Whisper, bei
@@ -1955,7 +1803,7 @@ Robustheit über zwei Stufen: Schlägt die GPU-Initialisierung fehl, wird automa
 CPU mit int8-Quantisierung umgeschaltet. Tritt ein CUDA-Fehler erst *während* der
 Transkription auf (das passiert, weil die Erkennung intern erst beim Auslesen läuft),
 wird ebenfalls auf CPU gewechselt und der Lauf **wiederholt**. Die GPU-Nutzung lässt
-sich in den Einstellungen (*KI & Text → Mehr Optionen*) ganz abschalten — praktisch, um Grafikspeicher fürs Spielen
+sich an der Station *Wörter* ganz abschalten — praktisch, um Grafikspeicher fürs Spielen
 freizuhalten.
 
 Die CUDA-Bibliotheken kommen aus Python-Paketen und liegen an Orten, die die
@@ -1971,13 +1819,13 @@ entscheiden und eignet sich für gemischtsprachiges Diktat.
 aber lokal. Der Ton verlässt den Rechner nie, auch nicht bei einem Cloud-Anbieter für
 die Bereinigung (13.2).
 
-**Sprache je Profil.** Seit 5.4.0 gilt die Diktiersprache nicht mehr nur global,
-sondern lässt sich pro Profil festlegen; siehe [22](#22-sprachen-seit-540).
+**Sprache je Format.** Seit 5.4.0 gilt die Diktiersprache nicht mehr nur global,
+sondern lässt sich pro Format festlegen; siehe [22](#22-sprachen-seit-540).
 
 ### 13.2 Der LLM-Zugang
 
 Standard ist ein **lokales Ollama** — kein Konto, keine Kosten, kein Text verlässt den
-Rechner. Seit 6.1.0 lässt sich unter *Einstellungen → KI & Text* stattdessen ein
+Rechner. Seit 6.1.0 lässt sich an der Station *Format* stattdessen ein
 Cloud-Anbieter mit **eigenem API-Schlüssel** wählen (OpenAI, Anthropic, Google Gemini,
 Mistral, Groq, OpenRouter oder ein eigener OpenAI-kompatibler Server) — oder „Ohne
 KI“, dann wird nur erkannt und nicht bereinigt. Ein Abo (ChatGPT Plus, Claude Pro)
@@ -2016,7 +1864,7 @@ Protokoll.
 
 **„Ohne KI“.** Fleech fügt das Transkript ein, ohne dass ein Modell den Text sieht —
 und ohne das als Fehler zu melden. Füllwörter („äh“, „ähm“) entfernt der Code weiterhin,
-das Wörterbuch greift; Safe-Word-Befehle und die umformulierenden Formate ruhen, weil
+das Wörterbuch greift; Rufwort-Befehle und die umformulierenden Formate ruhen, weil
 sie ein Modell brauchen. Ein Sprachmodell muss dafür nicht einmal heruntergeladen
 werden.
 
@@ -2027,17 +1875,26 @@ kleine Modell für kurze Sätze ist ersatzlos entfallen: Es brachte 0,1 Sekunden
 Treue und belegte dauerhaft 8,5 GB Grafikspeicher — der Hauptgrund für die ständigen
 Entladungen.
 
-**Thinking-Modelle.** Wer lokal auf ein Reasoning-Modell zurückwechselt (`qwen3.5:9b`
-& Co.), **muss** in `config.yaml` `reasoning_effort: none` setzen — dann schickt Fleech
-Ollama `think: false`. Ohne das denkt das Modell 30–50 Sekunden pro Diktat nach und
-liefert teils leeren Inhalt; auch `low` ist unbrauchbar. Schreibt ein Modell seine
+Seit 6.4.0 nimmt Fleech davon die Fassung `gemma3:4b-text` ohne Bildteil, die es selbst baut
+(`fleech/llm/schlank.py`): gleiche Ergebnisse, rund 0,8 GB weniger Speicher.
+
+**Zur Wahl: `gemma4:e2b` (seit 6.6.7).** An 258 echten Diktaten gemessen fast dreimal so schnell
+wie `gemma3:4b`, mindestens so wortgetreu und besser beim Auflösen von Selbstkorrekturen; rund 3 GB
+Grafikspeicher, 4,6 GB auf der Platte. Es bekommt einen eigenen Prompt
+(`prompts/cleanup-gemma4.md`, Zuordnung in `fleech/llm/modellprompt.py`). Rein englische Sätze deutscht
+es teils ein; dafür die Diktiersprache auf Englisch stellen. Vorgabe bleibt `gemma3:4b-text`.
+
+**Thinking-Modelle.** Für ein lokales Reasoning-Modell (`qwen3.5`, `gemma4` & Co.) schickt Fleech
+seit 6.2.0 von sich aus `think: false`, solange `reasoning_effort` in `config.yaml` leer oder `none` ist.
+Ohne das denkt so ein Modell 10–50 Sekunden pro Diktat nach; auch `low` ist unbrauchbar. Schreibt ein Modell seine
 Denkblöcke trotzdem in die Antwort (`<think>`, `<reasoning>` …), entfernt Fleech sie
 im Code.
 
 **`num_ctx` ist Pflicht, nicht Feinschliff.** Ollama lädt Modelle immer mit 4096 Token
 Kontext, egal was das Modell könnte — und der OpenAI-Aufsatz ignoriert jede Option
-dagegen (gemessen). Allein `prompts/cleanup.md` belegt ~3000 Token; lange Diktate
-brachen dadurch mitten im Satz ab. Deshalb spricht der Client lokal Ollamas eigene
+dagegen (gemessen). `prompts/cleanup.md` belegt seit 6.4.0 rund 1000 Token (vorher
+~3000), die umformenden Formate bekommen aber ganze Diktate am Stück; mit 4096 Token brachen lange
+Diktate mitten im Satz ab. Deshalb spricht der Client lokal Ollamas eigene
 `/api/chat` mit `options.num_ctx` (8192) an; Cloud-Anbieter laufen über
 `/chat/completions` bzw. Anthropics `/messages`. Bricht eine Antwort doch am Fenster
 ab (Ollama `done_reason`, OpenAI-Form `finish_reason` „length“, Anthropic
@@ -2059,19 +1916,19 @@ Verbindungsfehler die übrigen Blöcke gar nicht erst.
 
 Ein geladenes Sprachmodell antwortet sofort; ein kaltes kostet beim ersten Diktat rund
 acht Sekunden Ladezeit — aber geladen belegt es Speicher. Fleech balanciert das über
-drei Einstellungen (nur bei lokaler KI; bei einem Cloud-Anbieter oder „Ohne KI“ gibt es
+eine Einstellung auf der Seite *Allgemein* (nur bei lokaler KI; bei einem Cloud-Anbieter oder „Ohne KI“ gibt es
 nichts warmzuhalten):
 
 | Modus | Verhalten |
 |---|---|
-| **Dauerhaft** | Modell bleibt immer geladen (~3,5 GB), schnellste Antwort |
-| **Nach Nutzung** (Standard) | warm bis X Minuten nach dem letzten Diktat, dann **aktiv entladen** |
-| **Aus** | nie aktiv warmhalten |
+| **dauerhaft** | Modell bleibt immer geladen (rund 3 GB), auch im Spiel; jedes Diktat ist gleich schnell |
+| **30 Minuten** (Standard) | so lange nach dem letzten Diktat warm, dann **aktiv entladen** |
+| **3 Minuten** | spart Speicher; kurze Diktate nach einer Pause warten oft einige Sekunden |
 
 Der Clou am Standardmodus: Fleech **entlädt aktiv**, statt nur auslaufen zu lassen. Zwei
 Auslöser:
 
-1. **Leerlauf** — nach der eingestellten Zeit (3/10/30/45 Minuten, Standard 10).
+1. **Leerlauf** — nach der eingestellten Zeit (Standard 30 Minuten, bis 6.6.5 zehn).
 2. **Ein Spiel startet** — dann werden die Modelle innerhalb von ~3 Sekunden entladen
    (Takt der Spielerkennung), unabhängig vom Leerlauf-Fenster.
 
@@ -2100,7 +1957,7 @@ Sprechen** geladen, was die Ladezeit größtenteils verdeckt.
 
 ### 14.1 Modulkarte
 
-121 Dateien, rund 29.100 Zeilen. Der Kern ist bewusst klein geschnitten; die
+Rund 250 Dateien, rund 50.000 Zeilen. Der Kern ist bewusst klein geschnitten; die
 Oberfläche ist der größte Block, weil sie am meisten Fälle abdecken muss.
 
 > **Zur Dateizahl:** Sie ist zwischen 5.4.0 und 5.9.1 von 70 auf 101 gestiegen, ohne
@@ -2147,7 +2004,9 @@ fleech/
 ├── dictionary.py        persönliches Wörterbuch (Priming, Ersetzung, Vorschläge)
 ├── varianten.py         Schreibvarianten desselben Begriffs finden („Cloud-Code"/„Claude Code")
 ├── profiles.py          App-Profile: Regeln, Farben, Schnellwechsel
-├── profilexport.py      Profile + Schnellwechsel sichern/zurückholen (JSON)
+├── profilexport.py      Formate + Schnellwechsel sichern/zurückholen (JSON)
+├── formatpflege.py      Formate anlegen, umbenennen, löschen
+├── appzuordnung.py      Apps, Titel-Ausnahmen und Schnellwechsel zuordnen
 ├── document.py          was habe ich selbst eingefügt?
 ├── kontext.py           Projekt-Gedächtnis: Fachbegriffe je App und Titel
 ├── prompts.py           Prompt-Dateien laden (Nutzerfassung bevorzugt)
@@ -2156,6 +2015,11 @@ fleech/
 ├── clipboard.py         Zwischenablage — eine Nahtstelle für beide Systeme
 ├── audiofocus.py        Ducking, Loopback-Erkennung
 ├── history.py           SQLite-Verlauf und Statistiken
+├── kennzahlen.py        Kennzahlen je Zeitraum, Wartezeit je Tag, Tempo je Modell
+├── wortvergleich.py     welche Wörter sind gestrichen oder geändert?
+├── tonarchiv.py         Tonaufnahmen, verschlüsselt (Vorgabe: aus)
+├── tresor/              Verschlüsselung der Daten, Schlüssel, Wiederherstellung
+├── i18n/                Sprache der Oberfläche: Deutsch im Code, Englisch in en/*.json
 ├── gruende.py           feste Texte: warum ein Diktat nicht glatt lief
 ├── overlay.py           Live-Vorschau (Streaming)
 ├── milestones.py        „das 2,3-Fache von Goethes Faust"
@@ -2172,15 +2036,22 @@ fleech/
 │
 ├── stt/
 │   ├── base.py               gemeinsame Schnittstelle der Erkenner
-│   ├── faster_whisper_stt.py lokal, einziger Weg; GPU/CPU-Rückfall, Rechenart
+│   ├── faster_whisper_stt.py Whisper (Vorgabe); GPU/CPU-Rückfall, Rechenart
 │   ├── abschnitte.py         erkennen, während man spricht (Abschnitte an Pausen)
 │   ├── nachlauf.py           Segmente ohne Ton am Ende streichen
-│   └── modellwahl.py         Standard oder Deutsch-optimiert
+│   ├── cohere_stt.py         zweite Erkennung „Nano“ (transcribe.cpp)
+│   ├── lokal.py              Whisper offline aus dem Zwischenspeicher laden
+│   └── modellwahl.py         Whisper, Nano oder Whisper für Deutsch
 ├── llm/
 │   ├── client.py        Chat-Aufrufe: Ollama (/api/chat, num_ctx), OpenAI-Form,
 │   │                      Anthropic; Ollama vorladen, entladen, Modelle ziehen
 │   ├── providers.py     die Anbieterliste (lokal, Cloud, „Ohne KI"), Modellliste abrufen
-│   └── apikeys.py       API-Schlüssel im Schlüsselbund des Systems ablegen und lesen
+│   ├── apikeys.py       API-Schlüssel im Schlüsselbund des Systems ablegen und lesen
+│   ├── kiwahl.py        Anbieter umstellen, Modelle erfragen, Verbindung testen
+│   ├── modellprompt.py  eigener Prompt je Modell (gemma4:e2b)
+│   ├── modellberater.py gibt es ein besseres Modell? (Katalog: modelle.json)
+│   ├── schlank.py       gemma3 ohne Bildteil bauen
+│   └── frist.py, messung.py, mitschnitt.py, ausfall.py  Zeitgrenze, Messwerte, Gespräch, Ausfälle
 └── ui/
     ├── desktop.py       ▶ DesktopApp: Aufbau, Aufnahme-Lebenszyklus, Verdrahtung
     ├── desktopapp/      die Teilgebiete von DesktopApp als Mixins
@@ -2192,17 +2063,31 @@ fleech/
     │   ├── wachhund.py       „Dauert länger als üblich …" bei langer Verarbeitung
     │   ├── modelle.py        Warmhaltung, Entladen bei Spielstart, KI-Wechsel
     │   ├── nachbereitung.py  neu bereinigen, Rohtext, Vorschläge, letzte Aufnahme
+    │   ├── erkennungswahl.py Spracherkennung umstellen, ohne Neustart
+    │   ├── modellpruefung.py wöchentlich nach besseren Modellen sehen
+    │   ├── status.py         Zustand für Fußzeile und Startfenster
+    │   ├── verworfen.py      „Doch erkennen“ nach einem Abbruch
+    │   ├── datenschutz.py    Verlauf und Ton löschen, Fristen
     │   ├── updatepruefung.py Update-Prüfung im Hintergrund, Update-Dialog
     │   └── lebenszyklus.py   Start, IPC, Beenden
     ├── theme.py         Design-Token, Seitenmaße, Button-Stile — unterste Schicht
     ├── widgets.py       wiederverwendbare Bausteine (Karten, Suchfeld, Gauge)
-    ├── dialogs.py       Prompt, Transkript-Detail, Wort-Detail, Wörterbuch
-    ├── nachbearbeitungdialog.py  Fortschritt und Ergebnis von „Neu bereinigen als …"
-    ├── main_window.py   das Fenstergerüst: Sidebar, Seitenwechsel, Geometrie
+    ├── dialogs.py       Anweisung an die KI, Wörterbuch-Rückfrage, Einsprech-Probe
+    ├── nachbearbeitungdialog.py  Fortschritt und Ergebnis von „Neu formen als …"
+    ├── main_window.py   das Fenstergerüst: Seitenwechsel, Geometrie
+    ├── themenwahl.py    hell oder dunkel, beim Start gelesen
+    ├── startfenster.py  kleines Fenster, solange die Modelle laden
+    ├── weg/             das Fenster seit 7.2: der Weg eines Diktats
+    │   ├── kopfzeile, band, fusszeile   der Rahmen
+    │   ├── station_text, diktatliste, eintrag, worttext, besser   Verlauf, „Wort verbessern“
+    │   ├── station_stimme, station_woerter, station_format, seite_allgemein   Einstellungen
+    │   ├── satz, wort, haken, eingabe, ausserdem, bindung   Bausteine der Sätze
+    │   ├── verzeichnis      welche Einstellung steht wo, mit Suchwörtern
+    │   └── suchquelle, suche, suchliste, sprung   die Suche
     ├── fensterlage.py   liegt die gespeicherte Fensterlage auf einem Bildschirm? ohne Qt
-    ├── pages/           je Seite eine Datei, dazu Qt-freie Helfer je Thema
-    │   ├── home.py          Begrüßung, Verlauf, Kurz-Statistik
-    │   ├── insights.py      Kennzahlen aus der eigenen Historie
+    ├── pages/           Statistik und die bisherigen Seiten, dazu Qt-freie Helfer
+    │   ├── home.py          der frühere Verlauf (abgelöst durch weg/station_text)
+    │   ├── insights.py      die Statistik
     │   ├── verlauffilter.py Verlaufssuche (Wort/App/Zeitraum) + Markdown-Export, ohne Qt
     │   ├── apps.py          welches Profil greift in welchem Programm
     │   ├── jetztzeile.py    „Wenn du jetzt diktierst" als Satz, ohne Qt
@@ -2210,10 +2095,8 @@ fleech/
     │   ├── appsvorschlaege.py Zuordnungsvorschläge aus dem Verlauf, ohne Qt
     │   └── profiles.py      Format, Farbe, Sprache, Schnellwechsel, Export/Import
     ├── settings_window.py  Panel-Gerüst + Widget-Bauer
-    ├── settings/       sechs Einstellungsseiten + Bausteine, „Mehr Optionen“ (mehr.py)
-    │                   (allgemein, ki, aufnahme, audiofokus, overlay, sounds,
-    │                    benachrichtigungen, ausgabe, textersetzung, advanced),
-    │                   dazu common (geteilte Hilfetexte) und wortprobe (Einsprech-Probe)
+    ├── settings/       die bisherigen Einstellungsseiten + Bausteine, dazu common
+    │                   (geteilte Hilfetexte) und wortprobe (Einsprech-Probe)
     ├── overlay_qt.py    die Pille: Aufbau, Hintergrund, Qt-Ereignisse
     ├── overlaypille/    ihre Teile
     │   ├── konstanten.py     Maße, Farben, Zeiten
@@ -2223,8 +2106,8 @@ fleech/
     │   └── zustand.py        Aufnahme, Profil, Pause, Kein Ton (Mixin)
     ├── state.py         StateBus (thread-sichere Signale)
     ├── tray.py          Tray-Icon und -Menü
-    ├── sounds.py        synthetisierte Töne
-    ├── notifications.py Banner-/Ton-/Overlay-Politik
+    ├── sounds.py        Töne: Klangdateien oder synthetisch
+    ├── notifications.py wann Benachrichtigungen, Töne und Pille sich zurückhalten
     ├── onboarding.py    Einführung beim Erststart
     ├── setuppage.py     Einrichtungs-Seite der Einführung
     ├── updatedialog.py  Update-Dialog
@@ -2246,7 +2129,7 @@ Stelle, an der die Reihenfolge wirklich zählt:
 theme (Farben, ohne jede Abhängigkeit)
   └─ widgets (Bausteine)
        └─ dialogs
-            └─ pages/ (die vier Seiten)
+            └─ pages/ und weg/ (die Seiten)
                  └─ main_window (Gerüst)
                       └─ desktop (verdrahtet alles)
 ```
@@ -2291,7 +2174,7 @@ einen Signal-Bus. Worker senden Signale, UI-Elemente empfangen sie — Qt stellt
 Thread-Sicherheit her. Kein Worker fasst je direkt ein Widget an. Zwei real behobene
 Verstöße dagegen: Bis 5.10.3 färbte der KI-Prompting-Hotkey (pynput-Thread) die Pille
 direkt um, statt über den Bus zu gehen (`prompt_latch_changed`); dasselbe galt, wenn
-ein gewähltes Profil beim Auflösen im Verarbeitungs-Thread nicht mehr existierte
+ein gewähltes Format beim Auflösen im Verarbeitungs-Thread nicht mehr existierte
 (`profil_zuruecksetzen`). Beides ist derselbe Fehler wie ein Referenzzyklus-Crash — nur
 leiser, weil er nicht sofort eine Ausnahme wirft, sondern sporadisch verhält.
 
@@ -2322,10 +2205,12 @@ Fehlersuche nicht pro Plattform verzweigen:
 
 | Datei | Inhalt |
 |---|---|
-| `settings.json` | alle Einstellungen aus der Oberfläche (der API-Schlüssel eines Cloud-Anbieters steht **nicht** darin) |
-| `history.db` | Diktat-Verlauf (SQLite) |
+| `settings.json` | alle Einstellungen aus der Oberfläche, verschlüsselt mit AES-256-GCM (der API-Schlüssel eines Cloud-Anbieters steht **nicht** darin) |
+| `history.db` | Diktat-Verlauf (SQLite, verschlüsselt mit SQLCipher) |
+| `ton/` | *nur auf Wunsch* — Tonaufnahmen, verschlüsselt, höchstens 5 GB |
+| `schluessel.dpapi` | der Hauptschlüssel, geschützt durch das Windows-Konto (Linux: Secret Service) |
 | `fleech.log` | Protokoll, rotiert als `fleech.log.1`–`.3` |
-| `kontext.db` | Projekt-Gedächtnis: gelernte Fachbegriffe (SQLite) |
+| `kontext.db` | Projekt-Gedächtnis: gelernte Fachbegriffe (SQLite, verschlüsselt) |
 | `prompts/` | *optional* — eigene Fassungen der System-Prompts |
 | `settings.json.bak` | Sicherung der zuletzt funktionierenden Einstellungen |
 | `sicherungen/` | datierte Kopien der `settings.json`, angelegt beim ersten Start einer neuen Version, bevor irgendetwas geschrieben wird; die zwölf jüngsten bleiben |
@@ -2364,12 +2249,12 @@ Datei zur „letzten guten Fassung“ gemacht und die Rettung wäre mit ihr weg 
 
 `load()` erkennt zusätzlich einen **Rücksetzer, der wie eine gültige Datei aussieht**:
 Steht die `settings.json` auf allen „wertvollen“ Feldern (Onboarding, Wörterbuch,
-Schnellwechsel, Profilliste, Hotkeys) auf Werkszustand, während die `.bak` in
+Schnellwechsel, Formatliste, Hotkeys) auf Werkszustand, während die `.bak` in
 mindestens zweien davon abweicht, gilt die Datei als zurückgesetzt. Sie wird dann
 nicht geladen, sondern als `settings.json.zurueckgesetzt` beiseitegelegt, und Fleech
 lädt stattdessen die `.bak`. Die Kriterien sind bewusst eng: Einzelne Werte darf man
 zurücksetzen, erst wenn *alles auf einmal* auf Werk steht, war es kein Mensch. Beim
-Start steht außerdem eine Zeile im Protokoll, wie viele Profile, App-Zuordnungen,
+Start steht außerdem eine Zeile im Protokoll, wie viele Formate, App-Zuordnungen,
 Schnellwechsel-Einträge und Wörterbuchzeilen geladen wurden —
 ein Verlust fällt damit beim nächsten Blick ins Log auf, statt erst am fehlenden
 Hotkey.
@@ -2387,13 +2272,15 @@ einigen Megabyte nur noch über Zeilennummern durchsuchbar.
 | Formel-Erkennung | **nichts** (deterministischer Parser, seit 3.0.0) |
 | Freihand-Lauscher | **nichts** — beide Stufen laufen lokal (ohnehin stillgelegt) |
 | Projekt-Gedächtnis | **nichts** — `kontext.db` bleibt auf dem Rechner und geht auch nie an ein Sprachmodell |
-| Einrichtung | Ollama-Installation per `winget` (nur auf Klick), Download des Sprachmodells über Ollama und des Erkennungsmodells (beim Umschalten auch des deutsch-optimierten) |
-| Seite KI & Text | „Liste laden“ und „Verbindung testen“ — nur auf Klick, nur an den gewählten Anbieter |
-| Update-Prüfung | GitHub-Releases des Projekts (oder der eigene Feed): 45 s nach dem Start und danach täglich, eine gefundene Version wird im Hintergrund geladen — beides abschaltbar unter *Allgemein → Mehr Optionen*; installiert wird nur auf Klick |
+| Einrichtung | Ollama-Installation per `winget` (nur auf Klick), Download des Sprachmodells über Ollama und des Erkennungsmodells (beim Umschalten auch von Nano oder Whisper für Deutsch; für die Vorschau beim Sprechen das kleine Whisper-Modell) |
+| Modellprüfung | einmal pro Woche: Fleechs Modellliste auf GitHub und die Ollama-Bibliothek oder die Modellliste des gewählten Anbieters; abschaltbar an der Station *Format* |
+| Station Format | „Liste laden“ und „Verbindung testen“ — nur auf Klick, nur an den gewählten Anbieter |
+| Update-Prüfung | GitHub-Releases des Projekts (oder der eigene Feed): 45 s nach dem Start und danach täglich, eine gefundene Version wird im Hintergrund geladen — beides abschaltbar auf der Seite *Allgemein*; installiert wird nur auf Klick |
 
 Im Auslieferungszustand verlässt damit **kein diktierter Inhalt** den Rechner. Der
-Netzverkehr beschränkt sich auf Einrichtung und Update-Prüfung. Das ändert sich nur,
-wenn man unter *Einstellungen → KI & Text* bewusst einen Cloud-Anbieter wählt — und auch dann
+Netzverkehr beschränkt sich auf Einrichtung, Update- und Modellprüfung. Das ändert sich nur,
+wenn man an der Station *Format* bewusst einen Cloud-Anbieter wählt (auch als Ausweiche, falls die
+lokale KI nicht rechtzeitig antwortet) — und auch dann
 nur für die Bereinigung, nie für den Ton.
 
 **Zum Freihand-Lauscher im Besonderen:** Im Speicher liegen immer nur die letzten zwei
@@ -2423,8 +2310,8 @@ Programmordner anzufassen. Umgebungsvariablen gibt es genau acht: `FLEECH_HOTKEY
 
 In der Desktop-App legt `UserSettings.apply_to` danach die Werte der Oberfläche
 darüber: KI-Anbieter und -Modell, Diktat-Hotkey, Mikrofon, Erkennungssprache,
-GPU/CPU, das deutsch-optimierte Erkennungsmodell, Audio-Fokus und ein eingetragenes
-Safe-Word. Für diese Punkte ist `settings.json` maßgeblich — `FLEECH_HOTKEY`,
+GPU/CPU, das gewählte Erkennungsmodell, Audio-Fokus und ein eingetragenes
+Rufwort. Für diese Punkte ist `settings.json` maßgeblich — `FLEECH_HOTKEY`,
 `FLEECH_STT_LANGUAGE` und `FLEECH_STT_DEVICE` wirken dort nicht.
 
 **Vererbung der Modell-Endpunkte.** Nur der Bereinigungs-Endpunkt wird vollständig
@@ -2442,19 +2329,18 @@ anderen Ollama-Server um, etwa einen zweiten Rechner im Netz.
 > `num_ctx` setzen, und ohne das brechen lange Diktate mitten im Satz ab (siehe
 > [13.2](#132-der-llm-zugang)).
 
-**Anbieter wechseln** geht seit 6.1.0 über *Einstellungen → KI & Text*, ohne Neustart und
-ohne Datei. Beispiel DeepSeek statt lokalem Ollama: Anbieter „Eigener Server
-(OpenAI-kompatibel)“, Server-Adresse `https://api.deepseek.com/v1`, Modell
+**Anbieter wechseln** geht seit 6.1.0 in der Oberfläche (Station *Format*), ohne Neustart und
+ohne Datei. Beispiel DeepSeek statt lokalem Ollama: „ein eigener Server“, Adresse `https://api.deepseek.com/v1`, Modell
 `deepseek-chat`, Schlüssel einfügen und Enter — er landet im Schlüsselbund.
 „Verbindung testen“ zeigt, ob alles stimmt. Bei einem Cloud-Anbieter gelten die
 Ollama-Eigenheiten aus `config.yaml` (`num_ctx`, `reasoning_effort`) nicht; wer zurück
 auf „Lokal“ wechselt, bekommt sie wieder.
 
 **Prompts anpassen.** Die System-Prompts liegen als lesbare Markdown-Dateien in
-`prompts/`: `cleanup.md`, `cleanup-en.md`, `cleanup-strong.md` (Zusatz für den
+`prompts/`: `cleanup.md`, `cleanup-en.md`, `cleanup-gemma4.md` (für `gemma4:e2b`), `cleanup-strong.md` (Zusatz für den
 Eingriffsgrad „Strong“), `command.md`, `prompt_engineer.md` (KI-Prompt), `email.md`
 und `summary.md` (Stichpunkte). Sie sind das eigentliche „Verhalten“ der App. Seit 5.2.0 lassen sie sich **direkt in der Oberfläche** ansehen und ändern
-(Profilseite → „Prompt ansehen …“); eigene Fassungen landen im Benutzerordner und
+(am aufgeklappten Format: „Anweisung ansehen“); eigene Fassungen landen im Benutzerordner und
 überleben damit jedes Update. Der Werkszustand bleibt als Rücksetzpunkt erhalten —
 siehe [23](#23-nachbearbeiten-und-offene-prompts-seit-520).
 
@@ -2484,7 +2370,7 @@ verstreute Plattform-Abfragen im ganzen Code.
 
 Fehlt eine Fähigkeit (etwa X11 unter Wayland), liefern die betroffenen Funktionen
 neutrale Werte — die App läuft weiter, nur die jeweilige Zusatzfunktion entfällt.
-Unter einer Wayland-Sitzung nennt *Einstellungen → Allgemein* oben die Einschränkungen
+Unter einer Wayland-Sitzung nennt die Seite *Allgemein* oben die Einschränkungen
 ausdrücklich: Die Cursor-Rückkehr springt nur zum Fenster, nicht ins genaue Textfeld;
 die Vollbild- und Spielerkennung greift nicht; gebundene Maustasten lösen zusätzlich
 ihre normale Funktion aus.
@@ -2519,7 +2405,7 @@ Die Installation legt zusätzlich einen Menüeintrag und ein Symbol an.
 
 **Version und Build-Stempel** stehen an einer Stelle (`fleech/version.py`); der
 Build-Stempel wird beim Bauen erzeugt und ins Paket gelegt. Die Oberfläche zeigt beides
-unter *Allgemein → Mehr Optionen*.
+unter *Allgemein*.
 
 Veröffentlicht wird mit `packaging/release.py`: Es baut EXE und Setup, bildet die
 SHA-256 und legt ein GitHub-Release mit den Notizen aus dem CHANGELOG an. Wie die App
@@ -2548,7 +2434,9 @@ Die Zahlen, die das Verhalten bestimmen — alle mit Begründung im Quellcode.
 | **400 ms / 6–28 s** | Sprechpause als Schnittstelle / Länge eines Abschnitts beim Erkennen während des Sprechens |
 | **600 Zeichen** | Kontextfenster für Befehle |
 | **60 Begriffe** | Obergrenze für das Vokabular-Priming |
-| **0,002** (`KEIN_TON_SCHWELLE`) | roher RMS-Pegel, unter dem „da kommt nichts“ gilt — eine Zehnerpotenz unter dem leisesten real gemessenen Mikrofon; an einem Mikrofon geprüft (normal / leiser / noch leiser / stumm) |
+| **0,002** (`KEIN_TON_SCHWELLE`) | roher RMS-Pegel, unter dem ein Segment am Ende als tonlos gilt (Nachlauf-Filter) |
+| **0,0001** (`TOTES_MIKRO_SCHWELLE`) | roher RMS-Pegel, unter dem die Kein-Ton-Wache warnt |
+| **20 s** (`KEIN_TON_NACH_TON_S`) | so lange wartet die Wache, wenn in der Aufnahme schon Ton da war |
 | **4,0 s** (`KEIN_TON_AB_S`) | Aufnahmedauer, ab der die Kein-Ton-Wache überhaupt prüft |
 | **5,0 s** (`KEIN_TON_FENSTER_S`) | Fenster, über das der lauteste Rohpegel zählt |
 | **10 s** (`_ROHPEGEL_VORRAT_S`) | wie weit `Recorder` den Rohpegel-Verlauf zurückhält — großzügig über dem 5-s-Fenster der Wache |
@@ -2570,7 +2458,7 @@ Die Zahlen, die das Verhalten bestimmen — alle mit Begründung im Quellcode.
 | **+0,3 s / min 0,6 s / 1,1 s ohne Auskunft** (`repeat_grace_s`) | daraus abgeleitete Schonfrist der Hotkey-Selbstheilung — Aufschlag auf die Systemverzögerung, Untergrenze, und der Wert ohne Windows-Auskunft (über der größtmöglichen Verzögerung) |
 | **3 s** | Takt der Fokus-/Spielerkennung |
 | **60 s** | Takt der Modell-Warmhaltung |
-| **10 Min** | Standard-Leerlauf bis zum Entladen |
+| **30 Min** | Standard-Leerlauf bis zum Entladen |
 | **5 Min** (`SPIELPAUSE_S`) | so lange nach einem Spielende wird das Modell nicht im Hintergrund zurückgeholt |
 | **20 ms / 400 ms** | Poll-Takt und Obergrenze der Clipboard-Bestätigung |
 | **150 ms** | Wartezeit nach dem Einfügen (einstellbar) |
@@ -2580,7 +2468,7 @@ Die Zahlen, die das Verhalten bestimmen — alle mit Begründung im Quellcode.
 | **4 ms** | Abstand zwischen Rücktasten beim Ersetzen |
 | **60 ms** | Wartezeit vor der Fokus-Verifikation |
 | **250 ms / 8 Schritte** | Ducking-Rampe |
-| **25 %** | Standard der Restlautstärke anderer Apps (in der Desktop-App für beide Absenk-Modi; `config.yaml` kennt ohne Oberfläche 25 % / 8 %) |
+| **25 %** | Standard der Restlautstärke anderer Apps („viel leiser“: ein Drittel davon; ohne Oberfläche gelten 25 % / 8 % aus `config.py`) |
 | **90 s** | Cooldown je Banner-Art |
 | **30 min** | `keep_alive`, das Fleech Ollama bei jedem Diktat und jedem Vorladen mitschickt |
 | **8192 Token** | `num_ctx` für lokales Ollama |
@@ -2651,8 +2539,8 @@ verschwindet neben den 810 ms der Erkennung.
 Die Kontexte entstehen aus App **und** Fenstertitel: Derselbe Editor trägt mal das eine,
 mal das andere Projekt. Gespeichert wird in `kontext.db` neben dem Verlauf — kein
 Diktattext, nur die Begriffe und wie oft sie vorkamen. Löschen lässt sich das wie der
-Verlauf — komplett, oder seit 5.10.5 auch **ein einzelner Begriff** (Einstellungen →
-Wörterbuch → Mehr Optionen → „Begriff vergessen“): In `kontext.db` stehen auch echte Hörfehler
+Verlauf — komplett, oder seit 5.10.5 auch **ein einzelner Begriff** (Station
+*Wörter* → „Außerdem“): In `kontext.db` stehen auch echte Hörfehler
 (`Cloud-Code`, `FLEACH`), die sich über den `initial_prompt` selbst weiter primen; bis
 5.10.5 ließ sich dagegen nur alles auf einmal löschen. Dieselbe Funktion nutzt die
 Schreibvarianten-Vorschlagskarte ([9](#9-verlauf-und-statistiken)): Übernimmt man dort
@@ -2674,7 +2562,7 @@ eine Regel, vergisst Fleech die als falsch erkannte Form auch hier.
 > **Anstupsen** (Kapitel 4a): einmal drücken, reden, es hört von selbst auf —
 > auslösen kann dort nur, wer die Taste drückt. Sein Regler „Sprechpause bis Ende“
 > teilt sich das Settings-Feld `freihand.stille_s` und steht deshalb weiter beim
-> Bedienmodus (seit 6.5.0 auf der Seite *Allgemein*).
+> Bedienmodus (heute an der Station *Stimme*).
 
 Startwort sagen, sprechen, aufhören. Kommt **zusätzlich** zum Hotkey und ist
 standardmäßig **aus**: Eine App, die ungefragt dauerhaft mithört, wäre ein
@@ -2859,7 +2747,7 @@ ein Diktat — vollständig ohne Mikrofon prüfbar.
 
 ## 22. Sprachen (seit 5.4.0)
 
-Die Diktiersprache lässt sich **pro Profil** festlegen: Deutsch, Englisch oder
+Die Diktiersprache lässt sich **pro Format** festlegen: Deutsch, Englisch oder
 automatisch erkennen.
 
 **Der eigentliche Fund saß im Kauderwelsch-Guard** ([5.2](#52-halluzinationen-der-spracherkennung)).
@@ -2885,12 +2773,12 @@ einzelne Fachwort. Umgekehrt bleiben deutsche Begriffe in englischen Diktaten st
 Bei `auto` erkennt Whisper die Sprache selbst; für die Guards gilt dann Deutsch — ein
 falsch geratener Guard schneidet lieber nichts als zu viel.
 
-Die **Oberfläche bleibt deutsch**. Sie zu übersetzen würde die Pflege jeder künftigen
-Zeile verdoppeln, ohne dass ein Diktat dadurch besser wird.
+Die **Oberfläche** gibt es seit 6.6.0 auf Deutsch und Englisch, unabhängig von der Diktiersprache
+(Seite *Allgemein*).
 
 ### Zielsprache (seit 6.5.0)
 
-Ein Profil kann den fertigen Text übersetzen („Übersetzen in“, `zielsprache` in der
+Ein Format kann den fertigen Text übersetzen („Übersetzen in“, `zielsprache` in der
 `settings.json`): Englisch, Französisch, Spanisch, Italienisch, Niederländisch,
 Portugiesisch, Polnisch, Deutsch. Diktiersprache und Zielsprache sind getrennt, die
 Erkennung bleibt bei der Sprache, die gesprochen wird.
@@ -2919,7 +2807,7 @@ solange die Grenze nicht schon gerissen ist. Live gegen `gemma3:4b-text` gemesse
 eine als Bitte formulierte Anweisung (übersetzt, nicht ausgeführt). Englisch,
 Spanisch und Deutsch waren sauber, im Französischen erfand das Modell ein Wort.
 Steht die Diktiersprache schon auf der Zielsprache, entfällt der Aufruf; bei
-„Automatisch erkennen“ läuft er immer. „Neu bereinigen als …“ im Verlauf
+„Automatisch erkennen“ läuft er immer. „Neu formen als …“ im Verlauf
 bleibt in der Diktiersprache.
 
 ---
@@ -2932,14 +2820,14 @@ langen Diktat in Blöcken auch mal etliche Sekunden. Man liest bereits, während
 gearbeitet wird. Die Statusmeldungen darunter („Bereinige …“, „Füge ein …“) hängen an
 den echten Schritten der Pipeline, nicht an einem geschätzten Balken.
 
-**Nachträglich anderes Format.** Falsches Profil erwischt? Rechtsklick auf den
-Verlaufseintrag → „Neu bereinigen als …“. Das schickt das gespeicherte
+**Nachträglich anderes Format.** Falsches Format erwischt? Am
+Diktat im Verlauf → „Neu formen als …“. Das schickt das gespeicherte
 **Rohtranskript** noch einmal durch dieselbe Pipeline, inklusive aller Guards — nicht
 die bereits bereinigte Fassung, sonst triebe jeder Durchlauf den Text weiter vom
 Gesprochenen weg.
 
 Das Ergebnis landet in der **Zwischenablage**, nicht im ursprünglichen Feld: Wer im
-Verlauf rechtsklickt, steht im Fleech-Fenster; blind ins zuletzt benutzte Feld zu
+Verlauf klickt, steht im Fleech-Fenster; blind ins zuletzt benutzte Feld zu
 schreiben ist genau die Fehlerklasse, aus der die Cursor-Regeln in
 [12.3](#123-cursor-rückkehr) stammen.
 
@@ -2952,7 +2840,7 @@ gespeichert (das hebt der Verlauf erst seit 5.10.4 auf). Vorher lief die Rückme
 an die Pille, und die zeigt Zwischenschritte nur während eines echten Diktats — jeder
 Klick endete in sichtbarem Nichts, während das Protokoll „erfolgreich“ meldete.
 
-**Die Prompts sind offen.** Auf der Profilseite zeigt „Prompt ansehen …“, welche
+**Die Prompts sind offen.** Am aufgeklappten Format zeigt „Anweisung ansehen“, welche
 Anweisung das Modell tatsächlich bekommt, und lässt sie ändern. Eigene Fassungen liegen
 im **Benutzerordner** unter `prompts/` — nicht im Programmordner, der bei jedem Update
 gespiegelt wird. Der Werkszustand bleibt als Rücksetzpunkt. Die Sicherheitsregel zu den
@@ -2979,14 +2867,14 @@ ist beides entfallen: Es gibt nur noch das eine, öffentliche Repository
 Start und danach täglich nach (abschaltbar), lädt im Hintergrund und **installiert nur
 auf Klick**. Die SHA-256 aus den Release-Notizen muss zur Datei passen, geladen wird nur
 über HTTPS von GitHub-Hosts — auch nach Weiterleitungen. Zugangsdaten braucht die
-Prüfung keine; ein eigener JSON-Feed lässt sich unter *Allgemein → Mehr Optionen* eintragen.
+Prüfung keine; ein eigener JSON-Feed lässt sich auf der Seite *Allgemein* eintragen.
 
 **Nutzerdaten bleiben grundsätzlich draußen.** Verlauf, Transkripte, `settings.json`,
 `kontext.db` und Logs sind nicht versioniert. Ein Wächter-Test prüft bei jedem Lauf,
 dass keine Zugangsdaten und keine Schlüsseldateien im Repository liegen.
 
 > **Wie ein Update Einstellungen zerstörte — und was daraus folgte.** Mehrfach standen
-> nach einem Update Hotkeys, Profile und Wörterbuch auf Vorgabe. Ursache war
+> nach einem Update Hotkeys, Formate und Wörterbuch auf Vorgabe. Ursache war
 > eine Kette: `write_text` kürzt die Datei erst auf 0 und schreibt dann neu; wird der
 > Prozess in genau diesem Moment hart beendet, bleibt eine leere Datei zurück — und das
 > Laden zementierte die Vorgaben stillschweigend. Ausgelöst wurde es durch das harte
@@ -3023,11 +2911,9 @@ dauernd — dafür gibt es die Ausschlussliste je Programm. Seit 5.10.1 startet 
 gar nicht mehr (`freihand.STILLGELEGT`), unverändert im Auslieferungszustand; Details
 und der Ersatzweg über „Anstupsen“ stehen in Kapitel 21.
 
-**Die Kein-Ton-Wache ist eine Warnung, kein Messgerät.** Die Schwelle (RMS 0,002) ist
-konservativ hergeleitet und an **einem** echten Mikrofon geprüft: In einem
-54-Sekunden-Diktat mit normaler, leiserer, noch leiserer und stummer Stimme blieb sie
-still, solange die Erkennung noch etwas verstand, und löste aus, wo sie nichts mehr
-verstand. An weiteren Geräten ist sie nicht gegengeprüft. Und sie läuft nur, solange
+**Die Kein-Ton-Wache ist eine Warnung, kein Messgerät.** Sie meldet nur ein Mikrofon, von dem
+praktisch nichts kommt (RMS unter 0,0001); ein sehr leises erkennt sie nicht. Fällt der Ton mitten
+im Diktat aus, meldet sie das erst nach 20 Sekunden. An weiteren Geräten ist sie nicht gegengeprüft. Und sie läuft nur, solange
 die Pille **sichtbar** ist: Sie hängt am 50-ms-Waveform-Takt der Pille
 (`level_provider`), bei Sichtbarkeit „Deaktiviert“ oder außerhalb einer laufenden
 Aufnahme prüft niemand.
@@ -3036,7 +2922,7 @@ Aufnahme prüft niemand.
 Cursor-Rückkehr (12.3) hält genau ein Fokusziel als Instanzfeld, gesetzt beim
 Aufnahmestart. Beginnt ein zweites Diktat in einem **anderen** Fenster, während das
 erste noch verarbeitet wird (typisches Zeitfenster: median 2 s, p90 7 s), landet der
-Text des ersten Diktats im Fenster des zweiten — Ausgabeformat, Profil und Vokabular
+Text des ersten Diktats im Fenster des zweiten — Format und Vokabular
 bleiben davon unberührt, und der Text ist über den Verlauf wiederherstellbar.
 Eine Nachprüfung an 1399 protokollierten Diktaten fand **keinen einzigen** Fall (der
 schnellste beobachtete App-Wechsel-Start lag 1,9 s nach dem Ende des vorherigen
@@ -3072,10 +2958,10 @@ Hintergrund vor, aber der Installer startet erst auf Klick. Bewusst: Bei einer A
 tief in Hotkeys, Fokus und Zwischenablage eingreift — und für die Installation neu
 starten muss —, soll ein Update eine bewusste Handlung bleiben.
 
-**Ein Cloud-Anbieter sieht den Text.** Wer unter *Einstellungen → KI & Text* einen Anbieter
+**Ein Cloud-Anbieter sieht den Text.** Wer an der Station *Format* einen Anbieter
 wählt, schickt jedes Diktat (als Text, nicht als Ton) dorthin, wo es nach dessen
-Bedingungen verarbeitet wird — auch Verlaufseinträge, die man über „Neu bereinigen als
-…“ erneut bereinigt. Fleech sagt das auf der Seite in einem Satz, kann es aber nicht
+Bedingungen verarbeitet wird — auch Verlaufseinträge, die man über „Neu formen als
+…“ noch einmal verarbeitet. Fleech sagt das dort in einem Satz, kann es aber nicht
 abschwächen. Lokal bleibt deshalb der Standard und die Empfehlung.
 
 **Bei automatischer Formel-Erkennung ist die Wortgetreue-Prüfung ausgesetzt** — im
@@ -3107,8 +2993,8 @@ gestellt wurde.
 
 ---
 
-*Diese Datei beschreibt den Stand von Version 6.1.0 — rund 29.100 Zeilen Programm in
-121 Dateien, dazu die Testsuite mit rund 1.600 Tests. Bei Verhaltensfragen ist der Quellcode
+*Diese Datei beschreibt den Stand von Version 7.7.0 — rund 50.000 Zeilen Programm in rund
+250 Dateien, dazu die Testsuite mit rund 2.500 Tests. Bei Verhaltensfragen ist der Quellcode
 maßgeblich: Die Kommentare dort dokumentieren zu fast jeder Konstante auch den Grund
 ihres Werts, meist mit dem konkret aufgetretenen Fehlerbild. Was sich Version für
 Version geändert hat, steht in [CHANGELOG.md](../CHANGELOG.md).*

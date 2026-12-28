@@ -1,8 +1,9 @@
 # Benachrichtigungen und Fokus
 
-Stand: 6.5.0 · Code: `fleech/ui/notifications.py` (Policy), `fleech/ui/windowsfocus.py`
-(Fokus-Signale), Einstellungen `fleech/ui/settings/benachrichtigungen.py` (Baustein der
-Seite „Ruhe“, `fleech/ui/settings/ruhe.py`).
+Stand: 7.7.0 · Code: `fleech/ui/notifications.py` (Policy), `fleech/ui/windowsfocus.py`
+(Fokus-Signale), Einstellungen `fleech/ui/weg/station_stimme.py` (Spiele und Ruhe) und
+`fleech/ui/weg/seite_allgemein.py` (Benachrichtigungen). „Toast“ meint hier die
+Windows-Benachrichtigung; in der Oberfläche heißt sie „Benachrichtigung“.
 
 ## Kanal-Strategie
 
@@ -30,15 +31,15 @@ Kritische Toasts hängen an einem eigenen Feld (`toast_critical_always`) und set
 über „Nicht stören“, Spiel und den globalen Schalter hinweg. Ein eigener
 Akzent-Sound für kritische Toasts ist opt-in.
 
-In der Oberfläche gibt es dafür nur noch einen Regler, „Windows-Banner“:
+In der Oberfläche gibt es dafür nur eine Auswahl (*Allgemein*, „Benachrichtigungen zeigt Fleech …“):
 
 | Stufe | Wirkung |
 |---|---|
-| Nichts | keine Toasts, auch keine kritischen |
-| Wichtiges | kritische Fehler und Anbieter-Probleme |
-| Alles | zusätzlich die Statusmeldungen (`background_info`, `long_processing`) |
+| nie | keine Toasts, auch keine kritischen |
+| nur bei Problemen | kritische Fehler und Anbieter-Probleme |
+| bei allem | zusätzlich die Statusmeldungen (`background_info`, `long_processing`) |
 
-Ausgeliefert sind alle Arten außer `long_processing` an; der Regler zeigt dann „Alles“.
+Ausgeliefert sind alle Arten außer `long_processing` an; die Auswahl steht dann auf „bei allem“.
 
 Einige Rückmeldungen auf eine eigene Aktion gehen ohne Policy direkt an den Tray: „Verlauf
 gelöscht“, ein gelernter Wörterbuch-Eintrag und die Warnung nach dem Wechsel auf ein
@@ -55,6 +56,8 @@ Loopback-Gerät.
 3. **Vollbild-Heuristik**: Das Vordergrundfenster deckt seinen Monitor vollständig ab und
    ist nicht Desktop oder Shell (`Progman`, `WorkerW`). Ergänzt Signal 1 um randlose
    Vollbild-Apps. Der Prozessname (psutil) speist die Ausnahmeliste.
+   Fürs Entladen des KI-Modells gilt seit 6.6.1 ein engeres Signal (`spiel_vollbild`): Browser und
+   Electron-Apps, maximierte Fenster mit Titelleiste, Overlays, Alt+Tab und Videoplayer zählen nicht.
 
 **Linux (X11):** Vollbild und Prozessname kommen über EWMH (`fleech/ui/x11tools.py`).
 „Nicht stören“ ist dort nicht allgemein abfragbar und bleibt None. Unter Wayland
@@ -68,32 +71,30 @@ Win32 und Qt und vollständig unit-getestet (`tests/test_notifications.py`).
 ## Verhalten im Spiel oder Vollbild
 
 - keine nicht-kritischen Toasts
-- Pille nach der Einstellung „Overlay im Gaming-Modus“:
-  - „Nur bei Aufnahme/Verarbeitung“ (Vorgabe) und „Compact“ wirken gleich: Eine
+- Pille nach der Einstellung an der Station *Stimme*:
+  - `activity_only` („nur beim Diktieren“, Vorgabe) und `compact` wirken gleich: Eine
     dauerhaft sichtbare Pille erscheint nur noch während Aufnahme und Verarbeitung.
-  - „Versteckt“ blendet die Pille aus, auch während der Aufnahme.
-  - „Unverändert“ lässt alles, wie es ist.
-- Fleech-eigene Töne mit dem Regler „Fleech-eigene Töne im Spiel“ (Vorgabe 50 %, 0 % = stumm)
-- Bei „Modell-Warmhaltung: Nach Nutzung“ (Vorgabe, Einstellungen → KI & Text → Mehr Optionen) entlädt
+  - `hidden` blendet die Pille aus, auch während der Aufnahme.
+  - `unchanged` lässt alles, wie es ist.
+- Fleech-eigene Töne leiser (Vorgabe 50 % ihrer Lautstärke, 0 % = stumm)
+- Außer bei der Bereitschaft „dauerhaft“ (*Allgemein* → „Tempo und Speicher“) entlädt
   Fleech beim Spielstart das lokale KI-Modell und gibt so Grafikspeicher frei.
 - Prozesse auf der Ausnahmeliste gelten nie als Spiel (z. B. ein Videoplayer).
 
 Die Nutzereinstellungen der Pille werden dabei **nie** überschrieben; es ist ein
 vorübergehender Override. Bei „Nicht stören“ ohne Spiel gilt — sofern
-„Windows Do Not Disturb respektieren“ an ist — dasselbe wie „Nur bei
-Aufnahme/Verarbeitung“.
+„‚Nicht stören‘ von Windows beachten“ an ist — dasselbe wie `activity_only`.
 
-## Einstellungen (Seite „Ruhe“)
+## Einstellungen
 
-Bis 6.4 eine eigene Seite „Benachrichtigungen“, seit 6.5.0 zusammen mit dem Audio-Fokus
-auf „Ruhe“. Oben: „Nicht stören“ von Windows beachten · Windows-Banner
-(Nichts/Wichtiges/Alles) · Vollbild-/Spiel-Erkennung. Unter „Mehr Optionen“: Töne bei
-„Nicht stören“ stumm · Ton bei wichtigen Benachrichtigungen · Pille im Spiel ·
-Fleech-eigene Töne im Spiel · Ausnahmen (Prozesse) · Testen (Test-Benachrichtigung, Ton testen).
+An der Station *Stimme*, Abschnitt „Spiele und Ruhe“: Spiele und Vollbild erkennen (samt Pille und
+Tönen im Spiel) · Programme, die nie als Spiel gelten · „Nicht stören“ von Windows beachten · dabei
+auch keine Töne · Ton bei wichtigen Benachrichtigungen. Auf der Seite *Allgemein*: wann Fleech
+Benachrichtigungen zeigt, und eine Test-Benachrichtigung.
 
 Die Test-Benachrichtigung läuft absichtlich durch die echte Policy: Unter „Nicht stören“ oder im
 Spiel wird sie unterdrückt, und das Protokoll vermerkt das. Sie zählt als Statusmeldung —
-bei der Stufe „Wichtiges“ erscheint sie deshalb nicht.
+bei der Stufe „nur bei Problemen“ erscheint sie deshalb nicht.
 
 ## Vorgaben in `settings.json`
 

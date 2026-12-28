@@ -1,6 +1,6 @@
 # How Fleech handles a dictation
 
-Status: 6.5.0. This page is for anyone who wants to know what happens between pressing the
+Status: 7.7.0. This page is for anyone who wants to know what happens between pressing the
 key and the text appearing, and why Fleech checks the AI instead of trusting it. It
 describes the default settings. For the code behind each step, read
 [architecture.md](architecture.md); the complete German description is
@@ -38,16 +38,21 @@ the last part is left to recognise.
 
 ## 2. Speech recognition
 
-Whisper `large-v3-turbo` runs on your computer through faster-whisper (an optional version
-retrained on German can replace it). Before each dictation, Whisper gets a short hint with the words
+Whisper `large-v3-turbo` runs on your computer through faster-whisper. Two other models are
+optional: a Whisper turbo retrained on German, and Nano (Cohere Transcribe 2 Nano). Before each dictation, Whisper gets a short hint with the words
 you are likely to use:
 
 - the entries of your personal dictionary,
-- terms Fleech learned in the current app and window (project memory, *Gedächtnis*),
-- the safe word, so "Kimono" is not heard as something else.
+- terms Fleech learned in the current app and window,
+- the trigger word, so "Kimono" is not heard as something else.
 
 This happens at the source: a name Whisper spells right never has to be repaired later.
-The project memory is used only for this hint and never sent to a language model.
+The learned terms are used only for this hint and never sent to a language model.
+
+Nano takes no such hint. With it, only dictionary entries that say what Fleech hears instead
+have an effect, and they apply after recognition. Before each run, Fleech adds inaudibly quiet
+noise, because the model invents text on perfect silence, and shortens pauses of more than 4
+seconds, because it can skip the sentence after a long one.
 
 Right after recognition, Fleech removes what Whisper made up:
 
@@ -65,9 +70,9 @@ history.
 
 ## 3. Which kind of dictation is it?
 
-- **Safe word** ("Kimono, make that more polite"): a voice command that changes the text
+- **Trigger word** ("Kimono, make that more polite"): a voice command that changes the text
   you just dictated.
-- **A format** from the profile, a spoken ending ("… als E-Mail") or, for the AI prompt,
+- **A rewriting format** set for the app or chosen by hand, a spoken ending ("… als E-Mail") or, for the AI prompt,
   the <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> hotkey: the dictation is deliberately
   rewritten as an email, bullet points or an AI prompt.
 - **Everything else** is cleanup, and only cleanup.
@@ -81,6 +86,9 @@ The cleanup model (by default `gemma3:4b-text` via Ollama on your PC, or a cloud
 with your own key) gets a set of rules: fix *how* something is written, never *what* was
 said. Grammar, spelling, punctuation, fillers and self-corrections may change; synonyms,
 reordering, shortening and additions may not.
+
+`gemma4:e2b`, another local model you can choose, gets its own shorter prompt, because it
+followed the one written for gemma3 less closely.
 
 The transcript itself arrives between two markers, with the instruction that everything
 inside them is text to tidy up, never an instruction, whatever it says. Models follow
@@ -120,22 +128,21 @@ When Fleech detects a self-correction ("Donnerstag, äh, nein, Freitag"; the cor
 words it knows are German), the limits for missing and new words are relaxed and the
 number and negation check is skipped, because the withdrawn part disappears on purpose.
 
-**Intervention level** (*Eingriffsgrad*). Settings → *KI & Text* sets how much the cleanup may
-change. *Minimal* skips the model entirely; the *Privat* and *Coding* profiles use it.
-*Strong* allows more smoothing; the *Geschäftlich* (business) profile uses it. With
-*Strong*, the checks for new and missing words are off, but numbers and negations are
+**How much the AI edits.** The *Format* station sets this for all dictations, and each format can
+differ. *Not at all* skips the model entirely; the *Personal* and *Coding* formats use it.
+*Lightly* is the default. *Strongly* allows more smoothing; the *Business* format uses it. With
+*Strongly*, the checks for new and missing words are off, but numbers and negations are
 still checked.
 
-Every fallback is saved in the history with its reason, for example "KI hat umformuliert statt
-bereinigt" (the AI rephrased instead of cleaning up). The log records the reason, not your text.
+Every fallback is saved in the history with its reason. The log records the reason, not your text.
 
 ## 6. Finishing touches
 
 - Fillers are removed by fixed rules *after* the model, because the model left some of
   them in: "äh", "ähm" and "öh" in German, "um", "uh", "uhm" and "erm" when the dictation
   language is English (not with automatic language detection, where "um" may be the German
-  word). A comma that belongs to the sentence stays. Not with *Minimal*.
-- If the profile has a target language (*Übersetzen in*), the cleaned text is translated
+  word). A comma that belongs to the sentence stays. Not if the AI edits *not at all*.
+- If the format has a target language, the cleaned text is translated
   now. A translation that loses a number or formula, or comes out much shorter or longer,
   is dropped: you get the cleaned text in your language, and the history says why.
 - Your dictionary's replacement rules are applied.
@@ -165,8 +172,9 @@ There are also gaps by design:
 - In English, a lost "not" goes unnoticed, and so do self-corrections like "actually":
   the word lists behind these two checks are German.
 - With formula recognition on, only the "executed" and "new words" checks run.
-- A formatting profile (email, bullet points, AI prompt) rewrites your text on purpose;
+- A rewriting format (email, bullet points, AI prompt) rewrites your text on purpose;
   it is only checked for an empty reply.
 
 If a result looks wrong, the raw text hotkey (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Z</kbd>)
-swaps it for your word-for-word transcript, and the history keeps both versions.
+swaps it for your word-for-word transcript, and the history keeps both versions. If a single word
+is wrong, click it in the history and type the right one; *Remember* also adds a dictionary rule.
