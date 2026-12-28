@@ -13,9 +13,26 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ## 7.7.0 — 2026-12-28
 
-*Noch nicht veröffentlicht. Siebter Schritt zur neuen Oberfläche.*
+**Die neue Oberfläche ist da.** Seit 6.6.0 hat sich viel getan, hier das Wichtigste. Deine
+Einstellungen, Diktate, Formate und Wörter werden übernommen.
 
-**Ein Suchfeld für alles.** Strg+K oder Strg+F findet Diktate, Einstellungen, Formate, Wörter und
+- **Der Weg deiner Worte:** Oben zeigt ein blaues Band dein letztes Diktat in vier Stationen:
+  Stimme, Wörter, Format und Text. Ein Klick darauf öffnet, was dazugehört.
+- **Einstellungen als Sätze:** zum Beispiel „Zum Diktieren F9 halten“. Was unterstrichen ist,
+  klickst du an und änderst es.
+- **Wort falsch? Anklicken:** Fleech verbessert es im Verlauf und merkt es sich fürs nächste Mal.
+- **Hell und dunkel:** Fleech folgt der Einstellung von Windows. Dazu ein Startfenster und ein
+  neues Logo.
+- **Zweite Spracherkennung zur Wahl:** Nano ist schneller, braucht weniger Grafikspeicher und läuft
+  auch ohne Grafikkarte. Whisper bleibt die Vorgabe.
+- **Schnelleres KI-Modell zur Wahl:** gemma4:e2b war im Test mit echten Diktaten fast dreimal so
+  schnell wie gemma3:4b.
+- **Verworfene Aufnahme zurückholen:** „Doch erkennen“ steht bis zum nächsten Diktat unten im Fenster.
+
+Die Statistik zeigt noch das bisherige Aussehen, sie folgt als Nächstes. Alle Einzelheiten stehen
+in den Abschnitten 6.6.1 bis 7.6.0 im Changelog.
+
+**Neu in 7.7.0: Ein Suchfeld für alles.** Strg+K oder Strg+F findet Diktate, Einstellungen, Formate, Wörter und
 Textbausteine. Ein Treffer springt direkt an die richtige Stelle. Einstellungen findest du auch
 unter ihrem früheren Namen. Was du suchst, wird nirgends gespeichert.
 
@@ -24,7 +41,7 @@ nächsten Start wieder, wenn kein anderes Format dieselbe Ausgabeform hatte.
 
 ## 7.6.0 — 2026-12-28
 
-*Noch nicht veröffentlicht. Sechster Schritt zur neuen Oberfläche.*
+*Nicht einzeln veröffentlicht. Sechster Schritt zur neuen Oberfläche.*
 
 **„Format“: Formate, Apps und KI an einem Ort.** Deine Formate stehen untereinander, jedes mit den
 Apps, in denen es gilt. Ein Klick klappt es auf, geändert wird in einfachen Sätzen: was aus dem
@@ -41,7 +58,7 @@ Seiten, die es nicht mehr gibt.
 
 ## 7.5.0 — 2026-12-28
 
-*Noch nicht veröffentlicht. Fünfter Schritt zur neuen Oberfläche.*
+*Nicht einzeln veröffentlicht. Fünfter Schritt zur neuen Oberfläche.*
 
 **„Wörter“: dein Wörterbuch als Liste.** Eintrag anklicken, ändern, fertig. Entferntes holst du an
 derselben Stelle mit „Rückgängig“ oder Strg+Z zurück. Textbausteine funktionieren genauso. Auch
@@ -60,7 +77,7 @@ Fleech vorher die Zahl der Diktate, die dadurch gelöscht würden.
 
 ## 7.4.0 — 2026-12-28
 
-*Noch nicht veröffentlicht. Vierter Schritt zur neuen Oberfläche.*
+*Nicht einzeln veröffentlicht. Vierter Schritt zur neuen Oberfläche.*
 
 **Einstellungen als Sätze: „Stimme“.** Ein Klick auf „Stimme“ in der Leiste oben zeigt alles rund
 um Taste, Mikrofon, Pille, Töne und Ruhe in einfachen Sätzen, zum Beispiel „Zum Diktieren F9
@@ -73,7 +90,7 @@ halten“. Was unterstrichen ist, lässt sich anklicken und ändern. Selteneres 
 
 ## 7.3.0 — 2026-12-28
 
-*Noch nicht veröffentlicht. Dritter Schritt zur neuen Oberfläche.*
+*Nicht einzeln veröffentlicht. Dritter Schritt zur neuen Oberfläche.*
 
 **Neuer Verlauf.** Das neueste Diktat steht oben, groß und ganz zu lesen, die älteren darunter.
 Ein Klick öffnet jedes an Ort und Stelle. Hinter „Mehr“ steht, was du gesprochen hast und was
@@ -90,7 +107,7 @@ du wirklich gesagt hast, bleibt immer gespeichert.
 
 ## 7.2.0 — 2026-12-28
 
-*Noch nicht veröffentlicht. Zweiter Schritt zur neuen Oberfläche.*
+*Nicht einzeln veröffentlicht. Zweiter Schritt zur neuen Oberfläche.*
 
 **Das Fenster zeigt den Weg deiner Worte.** Oben steht statt der Seitenleiste ein blaues Band
 mit vier Stationen: Stimme, Wörter, Format und Text. Es zeigt dein letztes Diktat, vom Ton bis
@@ -140,6 +157,8 @@ Platz wählst du weiterhin in den Einstellungen unter „Position“ oder mit �
 
 ## 7.1.0 — 2026-12-27
 
+*Nicht einzeln veröffentlicht.*
+
 **Zweite Spracherkennung zur Wahl: Nano.** Einstellungen → Diktieren → Mehr Optionen →
 „Spracherkennung“. Im Test mit echten Diktaten erkannte Nano (Cohere Transcribe 2) strittige
 Stellen häufiger richtig als Whisper. Es ist schneller, braucht weniger Grafikspeicher und
@@ -155,6 +174,8 @@ nicht. Dort wirken nur Ersetzungen wie „falsch => richtig“.
 Jetzt steht dort nur, wie viele Wörter es waren.
 
 ## 7.0.0 — 2026-12-23
+
+*Nicht einzeln veröffentlicht.*
 
 **Eine neue Oberfläche.** Ruhiger, dichter, mit eigener Schrift und klaren Spalten. Links
 steht jetzt immer, ob Fleech bereit ist, ob die KI geladen ist (und wenn nicht, warum),
