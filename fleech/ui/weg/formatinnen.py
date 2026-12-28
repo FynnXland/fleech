@@ -19,6 +19,7 @@ from ...profiles import (
     anzeigename, profile_color, profile_command_mode, profile_in_quickswitch, profile_mode,
     profile_sprache, profile_zielsprache, profile_zielsprachen, weise_app_zu,
 )
+from ...prompts import user_prompt_path
 from ..theme import style_button
 from ..widgets import RueckgaengigLeiste
 from .ausserdem import Ausserdem
@@ -85,7 +86,7 @@ class Formatinnen(QWidget):
         self.form = self._wahl("mode", tr("Was daraus wird"), [
             ("", tr("normaler Text")), ("summary", tr("eine gegliederte Liste")),
             ("email", tr("eine E-Mail")), ("prompt", tr("ein Auftrag an eine KI"))])
-        self.ansehen = style_button(QPushButton(tr("Anweisung ansehen")))
+        self.ansehen = style_button(QPushButton())
         self.ansehen.clicked.connect(self._zeige_anweisung)
         # Apps und Ausnahmen: eine wechselnde Zahl von Bedienelementen.
         self.zuordnung = QWidget()
@@ -153,7 +154,11 @@ class Formatinnen(QWidget):
         p = self.profil
         form = profile_mode(p)
         self.form.setze(form)
-        self.ansehen.setHidden(form not in pflege.PROMPT_DATEIEN)
+        datei = pflege.PROMPT_DATEIEN.get(form)
+        self.ansehen.setHidden(datei is None)
+        self.ansehen.setText(tr("Eigene Anweisung ansehen")
+                             if datei and user_prompt_path(datei).is_file()
+                             else tr("Anweisung ansehen"))
         self.sprache.setze(profile_sprache(p))
         grad = str(p.get("intervention") or "")
         self.eingriff.setze(grad)
@@ -312,7 +317,10 @@ class Formatinnen(QWidget):
 
 
 def eingriffe() -> list[tuple[str, str, str]]:
-    from ..settings.common import INTERVENTION_HELP
-
-    worte = {"minimal": tr("gar nicht"), "standard": tr("behutsam"), "strong": tr("stark")}
-    return [(wert, wort, tr(INTERVENTION_HELP[wert])) for wert, wort in worte.items()]
+    return [("minimal", tr("gar nicht"), tr("Fast Rohtext, keine KI — am schnellsten.")),
+            ("standard", tr("behutsam"),
+             tr("Füllwörter weg, saubere Zeichensetzung. (Empfohlen)")),
+            ("strong", tr("stark"), tr(
+                "Stärkere Glättung mit Absätzen und Aufzählungen. Die Prüfungen "
+                "auf Umformulieren und Ausschmücken sind dabei ausgesetzt — Zahlen "
+                "und Verneinungen werden weiterhin geprüft."))]

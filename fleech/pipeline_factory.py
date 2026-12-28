@@ -55,7 +55,7 @@ def build_pipeline(config: AppConfig, settings: UserSettings, injector=None,
     # Weitere Ausgabeformate: eine Prompt-Datei je Format. Fehlt sie, faellt genau
     # dieses Format auf normales Cleanup zurueck — kein Startfehler.
     pipeline.format_prompts = _load_format_prompts(config)
-    # Absendername fuer die E-Mail-Signatur (Einstellungen → Allgemein).
+    # Absendername fuer die E-Mail-Signatur (`general.display_name`).
     pipeline.author_name = settings.general.display_name
     # Englischer Cleanup-Prompt (optional): fehlt er, bleibt es beim deutschen.
     try:

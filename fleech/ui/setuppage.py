@@ -6,7 +6,8 @@ es im Hintergrund-Thread, waehrend die Seite im Design-System darstellt, welcher
 Schritt gerade dran ist und wie weit er ist.
 
 Qt-Regeln, die hier zaehlen:
-- Der Worker ruft NIE Qt an. Er meldet ueber `_Bridge`-Signale (Thread-Wechsel).
+- Der Worker ruft NIE Qt an. Er meldet ueber `_Stand`-Signale (Thread-Wechsel), sein
+  Ergebnis bringt `Hintergrund`.
 - Keine Lambdas, die `self` fangen und in Kind-Widgets liegen (Referenzzyklus →
   Access Violation). Verbunden werden nur gebundene Methoden.
 - Karten per `objectName` scopen, sonst kaskadiert das QFrame-QSS auf jedes Label.
@@ -15,7 +16,6 @@ Qt-Regeln, die hier zaehlen:
 from __future__ import annotations
 
 import logging
-import threading
 
 from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtWidgets import (
@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 
 from ..provisioning import SetupRunner, build_steps
 from ..i18n import tr
+from .hintergrund import Hintergrund
 from .theme import (
     ACCENT, BORDER_HAIRLINE, FEHLER, FS_LESE, FS_TEXT, FS_TITEL, FS_UNTERTITEL, MUTED,
     RADIUS_GROSS, TEXT, WARNUNG, rund, style_button, toenung,
@@ -42,12 +43,12 @@ _GLYPHEN = {
 }
 
 
-class _Bridge(QObject):
-    """Worker-Thread → UI-Thread. Signale sind der einzige erlaubte Weg."""
+class _Stand(QObject):
+    """Worker-Thread → UI-Thread. Signale sind der einzige erlaubte Weg. Ohne Eltern: Der
+    Lauf muss noch melden koennen, wenn die Seite schon geschlossen ist."""
 
     state = Signal(str, str, str)          # key, state, note
     progress = Signal(str, str, int)       # key, text, percent (<0 = unbestimmt)
-    done = Signal(bool)
 
 
 class _StepRow(QFrame):
@@ -66,6 +67,7 @@ class _StepRow(QFrame):
         lay.setSpacing(4)
 
         kopf = QHBoxLayout()
+        lay.addLayout(kopf)
         kopf.setSpacing(10)
         self._glyph = QLabel()
         self._glyph.setFixedWidth(16)
@@ -79,7 +81,6 @@ class _StepRow(QFrame):
         self._note = QLabel(step.note)
         self._note.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
         kopf.addWidget(self._note)
-        lay.addLayout(kopf)
 
         if step.detail:
             detail = QLabel(step.detail)
@@ -156,13 +157,10 @@ class SetupPage(QWidget):
         self._base_url = base_url
         self._on_ready = on_ready
         self._runner = None
-        self._thread = None
         self._rows = {}
 
-        self._bridge = _Bridge(self)
-        self._bridge.state.connect(self._on_state)
-        self._bridge.progress.connect(self._on_progress)
-        self._bridge.done.connect(self._on_done)
+        self._bote = Hintergrund()
+        self._bote.da.connect(self._on_done)
 
         lay = QVBoxLayout(self)
         lay.setSpacing(10)
@@ -185,6 +183,7 @@ class SetupPage(QWidget):
         lay.addLayout(self._rows_box)
 
         knopf_reihe = QHBoxLayout()
+        lay.addLayout(knopf_reihe)
         self._btn = style_button(QPushButton(tr("Jetzt einrichten")), "primary")
         self._btn.clicked.connect(self.start)
         knopf_reihe.addWidget(self._btn)
@@ -192,7 +191,6 @@ class SetupPage(QWidget):
         self._recheck.clicked.connect(self.refresh)
         knopf_reihe.addWidget(self._recheck)
         knopf_reihe.addStretch(1)
-        lay.addLayout(knopf_reihe)
 
         self._status = QLabel("")
         self._status.setWordWrap(True)
@@ -227,7 +225,7 @@ class SetupPage(QWidget):
             self.start()
 
     def laeuft(self) -> bool:
-        return self._thread is not None and self._thread.is_alive()
+        return self._bote.laeuft
 
     def alles_bereit(self) -> bool:
         return all(s.state == "done" for s in getattr(self, "_steps", []))
@@ -236,7 +234,7 @@ class SetupPage(QWidget):
 
     def refresh(self) -> None:
         """Stand neu erheben und die Zeilen aufbauen."""
-        if self._thread is not None and self._thread.is_alive():
+        if self.laeuft():
             return
         try:
             schritte = build_steps(self._endpoints, self._stt_model, self._base_url)
@@ -288,7 +286,7 @@ class SetupPage(QWidget):
     # -- Ausfuehrung --------------------------------------------------------------
 
     def start(self) -> None:
-        if self._thread is not None and self._thread.is_alive():
+        if self.laeuft():
             return
         self._btn.setEnabled(False)
         self._btn.setText(tr("Läuft …"))
@@ -296,13 +294,15 @@ class SetupPage(QWidget):
             "Der Download läuft im Hintergrund — du kannst das Fenster offen "
             "lassen und weiterarbeiten."
         ))
-        bridge = self._bridge          # nur die Bridge fangen, nicht `self`
+        stand = _Stand()               # nur ihn fangen, nicht `self`
+        stand.state.connect(self._on_state)
+        stand.progress.connect(self._on_progress)
 
         def melde_state(key, state, note):
-            bridge.state.emit(key, state, note)
+            stand.state.emit(key, state, note)
 
         def melde_progress(key, text, percent):
-            bridge.progress.emit(key, text, percent)
+            stand.progress.emit(key, text, percent)
 
         runner = SetupRunner(
             endpoints=self._endpoints, stt_model=self._stt_model,
@@ -317,10 +317,9 @@ class SetupPage(QWidget):
                 ok = runner.run()
             except Exception:
                 log.exception("Einrichtung fehlgeschlagen.")
-            bridge.done.emit(bool(ok))
+            return bool(ok)
 
-        self._thread = threading.Thread(target=arbeite, daemon=True, name="fleech-setup")
-        self._thread.start()
+        self._bote.starte(arbeite, "fleech-setup")
 
     def stop(self) -> None:
         """Beim Schliessen aufrufen: laufende Schritte nicht weiter melden."""
@@ -350,7 +349,6 @@ class SetupPage(QWidget):
         self.stand.emit(f"{titel}: {text}" if titel else text)
 
     def _on_done(self, ok: bool) -> None:
-        self._thread = None
         if getattr(self, "_neu_nach_lauf", False):
             # Die KI-Wahl hat sich waehrend des Downloads geaendert: den neuen
             # Plan erheben und — wenn nur Downloads fehlen — gleich weitermachen.

@@ -5,7 +5,7 @@ Browser, ein Editor). Sie war praktisch unbedienbar: Man muss den Titel kennen u
 fehlerfrei abtippen, sieht ihn aber nicht, solange man in Fleech steht.
 """
 
-from fleech.ui.pages.titelvorschlag import MAX_PUFFER, angebot, merke, segmente
+from fleech.ui.weg.titelvorschlag import MAX_PUFFER, angebot, merke, segmente
 
 
 def test_puffer_haelt_die_neuesten_fenster_vorn():

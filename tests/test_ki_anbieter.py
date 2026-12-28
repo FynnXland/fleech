@@ -297,7 +297,7 @@ def test_einrichtung_ohne_lokale_ki_nur_spracherkennung(monkeypatch):
 
 
 def test_datenschutz_satz_je_wahl():
-    from fleech.ui.settings.ki import datenschutz_satz
+    from fleech.ui.kitext import datenschutz_satz
 
     assert "auf diesem Rechner" in datenschutz_satz(OLLAMA)[0]
     assert "Anthropic" in datenschutz_satz("anthropic")[0]
@@ -306,7 +306,7 @@ def test_datenschutz_satz_je_wahl():
 
 
 def test_fehlertexte_sagen_was_zu_tun_ist():
-    from fleech.ui.settings.ki import fehlertext
+    from fleech.llm.kiwahl import fehlertext
 
     def http(code):
         return urllib.error.HTTPError("u", code, "x", {}, None)
@@ -314,27 +314,3 @@ def test_fehlertexte_sagen_was_zu_tun_ist():
     assert "Schlüssel" in fehlertext(http(401))
     assert "Kontingent" in fehlertext(http(429))
     assert "Verbindung" in fehlertext(urllib.error.URLError("weg"))
-
-
-def test_seite_zeigt_schluesselfeld_nur_bei_cloud(qapp, tmp_path, monkeypatch):
-    import fleech.usersettings as us
-    from fleech.ui.settings_window import SettingsPanel
-
-    monkeypatch.setattr(us, "SETTINGS_PATH", tmp_path / "settings.json")
-    geaendert = []
-    panel = SettingsPanel(UserSettings(), geaendert.append, lambda: [])
-    seite = panel._pages.widget(SettingsPanel.PAGES.index("KI & Text"))
-    from PySide6.QtWidgets import QComboBox, QLineEdit
-
-    anbieter_box = next(b for b in seite.findChildren(QComboBox) if b.count() > 5)
-    passwort = next(e for e in seite.findChildren(QLineEdit)
-                    if e.echoMode() == QLineEdit.Password)
-    assert passwort.parentWidget().isHidden()          # lokal: kein Schluessel
-    anbieter_box.setCurrentIndex(anbieter_box.findData("openai"))
-    assert panel.settings.ki.anbieter == "openai"
-    assert geaendert[-1] == "ki"
-    assert not passwort.parentWidget().isHidden()
-    passwort.setText("sk-neu-1234567890")
-    passwort.editingFinished.emit()
-    assert apikeys.lies("openai") == "sk-neu-1234567890"
-    assert passwort.text() == ""                        # Feld leert sich wieder

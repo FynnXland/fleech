@@ -1,5 +1,3 @@
-"""Oberfläche „Weg“: Einstellungen als Sätze, Band, Stationen.
-
-Entsteht Schritt für Schritt neben den bisherigen Seiten und ersetzt sie erst, wenn
-jede Funktion ihren neuen Ort hat.
+"""Oberfläche „Weg“: Kopfzeile, Band und Fußzeile, die vier Stationen (Stimme, Wörter, Format,
+Text), Allgemein, Statistik und die Suche über alles.
 """

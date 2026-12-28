@@ -192,7 +192,7 @@ class LebenszyklusMixin:
         # Overlay nie im Bearbeiten-Modus zurücklassen (sonst bleibt die Pille dauerhaft).
         if self.overlay.is_edit_mode():
             self.overlay.toggle_edit_mode()
-            self.panel.set_overlay_editing(False)
+            self.dienst.setze_pille_in_arbeit(False)
             self.settings.save()
         if not self.settings.window.tray_hint_shown:
             shown = self.notifier.toast(

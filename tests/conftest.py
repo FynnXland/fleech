@@ -1,4 +1,5 @@
 import atexit
+import gc
 import os
 import shutil
 import sys
@@ -93,8 +94,8 @@ def _keine_echten_einstellungen(tmp_path, monkeypatch):
     Am 2026-08-20 hat ein Testlauf `%APPDATA%\\Fleech\\settings.json` mit den
     Vorgabewerten ueberschrieben — Hotkeys, App-Zuordnungen und Woerterbuch
     waren weg. Der Weg dorthin ist kurz und unauffaellig: Ein
-    Test baut ein `SettingsPanel` mit einem frischen `UserSettings()`, tippt auf
-    ein Auswahlfeld, das Panel speichert brav — und speichert eben dorthin, wo
+    Test baut eine Einstellungsseite mit einem frischen `UserSettings()`, tippt auf
+    ein Auswahlfeld, die Seite speichert brav — und speichert eben dorthin, wo
     ohne Pfadangabe gespeichert wird.
 
     Deshalb wird der Pfad hier fuer JEDEN Test umgebogen, nicht in einzelnen
@@ -311,3 +312,16 @@ def zwischenablage(monkeypatch):
     kopiert: list = []
     monkeypatch.setattr(clipboard, "_kopiere_privat", kopiert.append)
     return kopiert
+
+
+def pytest_runtest_logfinish(nodeid, location):
+    """Fenster des letzten Tests hier wegräumen, nicht irgendwann.
+
+    Ein Fenster hält sich über seine eigenen Verbindungen selbst fest und stirbt erst, wenn
+    Python aufräumt. Geschieht das im nächsten Test, während Qt dem alten Fenster gerade ein
+    Ereignis zustellt, stürzt der ganze Lauf ab. An dieser Stelle läuft kein Ereignis, und
+    pytest hat alles losgelassen. In der App gibt es das nicht: Ihr Fenster lebt bis zum Ende."""
+    widgets = sys.modules.get("PySide6.QtWidgets")
+    app = widgets.QApplication.instance() if widgets else None
+    if app is not None and app.topLevelWidgets():
+        gc.collect()

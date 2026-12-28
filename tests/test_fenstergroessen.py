@@ -6,6 +6,7 @@ breiter als sein Platz, und Geschwister in einer Reihe ueberlappen sich nicht.
 
 import pytest
 from PySide6.QtCore import QPoint, QRect
+from PySide6.QtWidgets import QLabel
 
 from fleech.ui.main_window import MINDESTGROESSE
 from uihelpers import make_main_window, warte_statistik
@@ -29,12 +30,13 @@ def _ueberlaeufe(wurzel) -> list[str]:
 
 
 def _ueberlappungen(wurzel) -> list[str]:
-    from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout
+    from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
+
+    from fleech.ui.weg.tabfolge import teile_von
 
     funde = []
     for lay in wurzel.findChildren(QHBoxLayout) + wurzel.findChildren(QVBoxLayout):
-        teile = [(lay.itemAt(i).widget(), lay.itemAt(i).geometry()) for i in range(lay.count())
-                 if lay.itemAt(i).widget() is not None]
+        teile = [(w, w.geometry()) for w in teile_von(lay) if isinstance(w, QWidget)]
         teile = [(w, g) for w, g in teile if w.isVisibleTo(wurzel) and not g.isEmpty()]
         for i, (a, ga) in enumerate(teile):
             for b, gb in teile[i + 1:]:
@@ -45,7 +47,7 @@ def _ueberlappungen(wurzel) -> list[str]:
     return funde
 
 
-SEITEN = ["home", "profiles", "apps", "insights", "stimme", "woerter", "allgemein", "format"]
+SEITEN = ["home", "insights", "stimme", "woerter", "allgemein", "format"]
 
 
 @pytest.fixture(params=["de", "en"])
@@ -112,27 +114,6 @@ def test_geraetename_ohne_das_windows_wort():
     assert taste_text("f9") == "F9" and taste_text("") == ""
 
 
-def test_jede_einstellungsseite_haelt_auch_aufgeklappt(qapp, tmp_path, monkeypatch, sprache):
-    from PySide6.QtWidgets import QPushButton
-
-    fenster, panel, *_ = make_main_window(tmp_path, monkeypatch)
-    fenster.show_page("settings")
-    for knopf in panel.findChildren(QPushButton, "mehrOptionen"):
-        knopf.click()
-    probleme = []
-    for b, h in (MINDESTGROESSE, (1010, 640), (1280, 800)):
-        fenster.resize(b, h)
-        for i, name in enumerate(panel.PAGES):
-            panel._nav.setCurrentRow(i)
-            for _ in range(3):
-                fenster.grab()
-                qapp.processEvents()
-            assert fenster.width() == b
-            for fund in _ueberlaeufe(fenster) + _ueberlappungen(fenster):
-                probleme.append(f"{b}x{h} {name}: {fund}")
-    assert not probleme, "\n".join(probleme[:20])
-
-
 def test_station_stimme_haelt_auch_aufgeklappt(qapp, tmp_path, monkeypatch, sprache):
     """Mit langem Mikrofonnamen und doppelter Taste: das Breiteste, was dort stehen kann."""
     from fleech.ui.weg.ausserdem import Ausserdem
@@ -195,10 +176,10 @@ def test_seite_allgemein_haelt_auch_aufgeklappt(qapp, tmp_path, monkeypatch, spr
     import time
 
     from fleech.ui import autostart
-    from fleech.ui.settings.leistung import Freigaben
     from fleech.ui.weg.ausserdem import Ausserdem
+    from fleech.ui.weg.freigaben import Freigaben
 
-    fenster, panel, _store, s, _ = make_main_window(tmp_path, monkeypatch)
+    fenster, dienst, _store, s, _ = make_main_window(tmp_path, monkeypatch)
     monkeypatch.setattr(autostart, "is_autostart_enabled", lambda: False)
     s.general.autostart, s.general.verlauf_tage = True, 45
     s.general.ui_language = "de" if sprache == "en" else "en"
@@ -206,7 +187,7 @@ def test_seite_allgemein_haelt_auch_aufgeklappt(qapp, tmp_path, monkeypatch, spr
     s.advanced.update_feed_url = "https://updates.beispielhausen.example.org/pfad/fleech.json"
     s.advanced.llm_keep_warm, s.ki.anbieter = "off", "aus"
     s.recording.undo_hotkey = "ctrl+alt+shift+page_down"
-    panel._leistung_hooks = {"freigaben": lambda: [
+    dienst.leistung_hooks = {"freigaben": lambda: [
         (time.time(), "Ein Spiel mit einem sehr langen Namen läuft gerade", "spiel.exe")]}
     seite = fenster.allgemein
     fenster.show_page("allgemein")
@@ -265,28 +246,33 @@ def test_station_format_haelt_auch_voll_und_aufgeklappt(qapp, tmp_path, monkeypa
     assert not probleme, "\n".join(probleme[:20])
 
 
-def test_schmal_wird_die_seitenliste_zur_auswahl(qapp, tmp_path, monkeypatch):
-    fenster, panel, *_ = make_main_window(tmp_path, monkeypatch)
-    fenster.show_page("settings")
-    fenster.resize(760, 600)
-    fenster.grab()
-    assert panel._leiste.isHidden() and not panel._auswahl.isHidden()
-    panel._auswahl_box.setCurrentIndex(5)
-    assert panel._pages.currentIndex() == 5 and panel._nav.currentRow() == 5
-    fenster.resize(1280, 800)
-    fenster.grab()
-    assert not panel._leiste.isHidden() and panel._auswahl.isHidden()
+def test_statistik_haelt_auch_mit_vielen_apps_aufgeklappt(qapp, tmp_path, monkeypatch, sprache):
+    """Vierzehn Apps und Formate, der Rest hinter „weitere“ aufgeklappt, dazu ein langer Name."""
+    import time
 
+    from fleech.history import DictationRecord
+    from fleech.ui.weg.ausserdem import Ausserdem
 
-def test_spaltenkoepfe_passen_in_ihre_spalte(qapp):
-    """Der Kopf wird gemalt, nicht gelayoutet — dort faellt ein zu langes Wort nur im
-    Bild auf („SCHNELLWECHS…", 7.0)."""
-    from PySide6.QtGui import QFont, QFontMetrics
-
-    from fleech.ui.pages import apps, profiles
-    from fleech.ui.spaltenliste import _schrift
-    from fleech.ui.theme import FS_KLEIN
-
-    fm = QFontMetrics(_schrift(FS_KLEIN, gewicht=QFont.DemiBold))
-    for spalte in profiles._spalten() + apps._spalten():
-        assert fm.horizontalAdvance(spalte.titel) <= spalte.breite, spalte.titel
+    fenster, _dienst, store, _s, _ = make_main_window(tmp_path, monkeypatch)
+    for i in range(14):
+        store.add(DictationRecord(
+            ts=time.time() - i * 60, raw="Drei Wörter hier", cleaned="Drei Wörter hier.",
+            audio_seconds=2.0, app=("anwendung-mit-langem-namen-" * 3 if not i else f"app{i}") + ".exe",
+            profile="Sehr langes Format " * 5 if not i else f"Format {i}"))
+    fenster.show_page("insights")
+    warte_statistik(fenster)
+    weitere = [a for a in fenster.insights.findChildren(Ausserdem)]
+    for teil in weitere:
+        teil.oeffne()
+    texte = [w.text() for w in fenster.insights.findChildren(QLabel) if w.isVisibleTo(fenster.insights)]
+    assert {"app13", "Format 13"} <= set(texte)
+    probleme = []
+    for b, h in GROESSEN:
+        fenster.resize(b, h)
+        for _ in range(4):
+            fenster.grab()
+            qapp.processEvents()
+        assert fenster.width() == b
+        probleme += [f"{b}x{h}: {f}" for f in
+                     _ueberlaeufe(fenster.insights) + _ueberlappungen(fenster.insights)]
+    assert not probleme, "\n".join(probleme[:20])

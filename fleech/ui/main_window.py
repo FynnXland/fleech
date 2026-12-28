@@ -1,18 +1,10 @@
 """Das Fenstergeruest: Kopfzeile, Band, Fusszeile, Seitenwechsel, Geometrie.
 
 Das Band (`weg/band.py`) ist die Navigation und zeigt zugleich das gewaehlte Diktat.
-Bis die Stationen eigene Seiten haben, oeffnen sie die bisherigen.
+Statistik und Allgemein erreicht man ueber die Kopfzeile. Die Seiten selbst liegen in
+`ui/weg/`; hier bleibt nur, was das Fenster als Ganzes betrifft.
 
-Die vier Seiten selbst liegen in `ui/pages/`, die Bausteine in `ui/widgets.py`,
-die Dialoge in `ui/dialogs.py`, die Farben in `ui/theme.py`. Hier bleibt nur, was
-das Fenster als Ganzes betrifft.
-
-Schliessen minimiert in den Tray (DesktopApp-Verhalten unveraendert). Geometrie
-persistiert in settings.window.
-
-Der Block „Weiterhin von hier erreichbar" unten ist kein Versehen: Tests und
-andere Module ziehen diese Namen seit jeher aus `main_window`. Der Umzug soll
-aufraeumen, nicht brechen — wer heute laeuft, laeuft weiter.
+Schliessen minimiert in den Tray. Geometrie persistiert in settings.window.
 """
 
 from __future__ import annotations
@@ -28,28 +20,12 @@ from PySide6.QtWidgets import (
 )
 
 from .. import __version__
-from ..i18n import tr
 from ..history import HistoryStore
+from ..protokolltext import inhalt
 from ..usersettings import UserSettings
-from .theme import (  # noqa: F401
-    ACCENT, ACCENT_DIM, AUF_BAND, BAND, BAND_TIEF, BG, BORDER_HAIRLINE, CARD, MUTED, SIDEBAR,
-    TEXT, _STREAK_SHADES,
-    button_qss, style_button,
-)
-
-# -- Weiterhin von hier erreichbar (Re-Export, siehe Modul-Docstring) --------------
-from .dialogs import (  # noqa: F401
-    DictionarySuggestionDialog, PromptDialog,
-)
-from .pages.apps import _STALE_APP_DAYS, AppsPage  # noqa: F401
-from .pages.insights import (  # noqa: F401
-    _DAYPART_LABELS, _RANGE_DAYS, INSIGHT_RANGES, InsightsPage, _processing_summary,
-)
-from .pages.vorschlagskarte import _ADVICE_SCAN, _ADVICE_SHOWN  # noqa: F401
-from .pages.profiles import ProfilesPage  # noqa: F401
-from .widgets import (  # noqa: F401
-    HelpBadge, StreakCalendar, UsageBar, _ElidedLabel, _dauer, _diktierzeit_text, _passt,
-)
+from .einstellungsdienst import Einstellungsdienst
+from .theme import AUF_BAND, BAND, BAND_TIEF, BG
+from .weg import sprung
 from .weg.band import STATIONEN, Band
 from .weg.diktatbild import bild
 from .weg.fusszeile import Fusszeile
@@ -58,13 +34,10 @@ from .weg.masse import stufe
 from .weg.seite_allgemein import SeiteAllgemein
 from .weg.seite_statistik import SeiteStatistik
 from .weg.station_format import StationFormat
-from .weg import sprung
 from .weg.station_stimme import StationStimme
 from .weg.station_text import StationText
 from .weg.station_woerter import StationWoerter
 from .weg.suche import Suche
-from ..protokolltext import inhalt
-
 
 log = logging.getLogger(__name__)
 
@@ -73,15 +46,13 @@ MINDESTGROESSE = (720, 520)
 
 
 class MainWindow(QMainWindow):
-    PAGE_KEYS = ("home", "insights", "profiles", "apps", "settings", "stimme", "woerter",
-                 "allgemein", "format")
-    # Die bisherige Seite „Formate" hat zwei Reiter; ihr Knopf fuehrt zum letzten.
-    _REITER = ("profiles", "apps")
+    PAGE_KEYS = ("home", "insights", "stimme", "woerter", "allgemein", "format")
 
     def __init__(self, settings: UserSettings, store: HistoryStore,
-                 settings_panel: QWidget, on_close_to_tray, on_reprocess=None):
+                 dienst: Einstellungsdienst, on_close_to_tray, on_reprocess=None):
         super().__init__()
         self.settings = settings
+        self._dienst = dienst
         self._on_close_to_tray = on_close_to_tray
 
         self.setWindowTitle(f"Fleech {__version__}")
@@ -168,41 +139,18 @@ class MainWindow(QMainWindow):
                                 on_aufbewahren=self._oeffne_datenschutz)
         self.home.diktat_gewaehlt.connect(self._zeige_diktat)
         self.insights = SeiteStatistik(
-            store, settings, self._add_dictionary_rule, self._reload_dictionary_editor,
-            self._kontext_speicher, partial(sprung.steht_da, self))
+            store, settings, self._add_dictionary_rule, self._kontext_speicher,
+            partial(sprung.steht_da, self))
         self.insights.geaendert.connect(self._zeige_zeitraum)
         self.insights.einstellung_gewuenscht.connect(self._zur_einstellung)
         self.insights.diktate_gewuenscht.connect(self._zu_hakenden)
         self.kopf.nimm_zeitraum(self.insights.wahl)
-        self.profiles = ProfilesPage(
-            settings, store,
-            on_changed=getattr(settings_panel, "_on_changed", None),
-        )
-        self.apps = AppsPage(
-            settings, store,
-            on_changed=getattr(settings_panel, "_on_changed", None),
-            kontext_fn=self._kontext_speicher,
-        )
-        self._formate_reiter = "profiles"
-        for seite in (self.profiles, self.apps):
-            seite.kopf.reiter_gewaehlt.connect(self.show_page)
-        self.settings_panel = settings_panel
-        # Karten per Rechtsklick ausblendbar — ersetzt elf Checkboxen.
-        _notify = getattr(settings_panel, "_on_changed", None)
-        self.home.enable_hiding(settings, _notify)
-        self._stack.addWidget(self.home)
-        self._stack.addWidget(self.insights)
-        self._stack.addWidget(self.profiles)
-        self._stack.addWidget(self.apps)
-        self._stack.addWidget(settings_panel)
-        settings_panel._nav.setCurrentRow(len(settings_panel.PAGES) - 1)
-        self.stimme = StationStimme(settings, settings_panel)
-        self.woerter = StationWoerter(settings, settings_panel)
-        self.allgemein = SeiteAllgemein(settings, settings_panel, store)
-        self.format = StationFormat(settings, settings_panel, store, self._kontext_speicher)
+        self.stimme = StationStimme(settings, dienst)
+        self.woerter = StationWoerter(settings, dienst)
+        self.allgemein = SeiteAllgemein(settings, dienst, store)
+        self.format = StationFormat(settings, dienst, store, self._kontext_speicher)
         self._satzseiten = (self.stimme, self.woerter, self.allgemein, self.format)
-        for seite in self._satzseiten:
-            seite.seite_gewuenscht.connect(self._oeffne_einstellung)
+        for seite in (self.home, self.insights, *self._satzseiten):
             self._stack.addWidget(seite)
         content = QWidget()
         content.setObjectName("content")
@@ -212,12 +160,10 @@ class MainWindow(QMainWindow):
         content_lay.addWidget(self._stack)
         layout.addWidget(content, 1)
         layout.addWidget(self.fuss)
-        self.settings_panel._nav.currentRowChanged.connect(self._markiere_seite)
         self.suche = Suche(self, settings, store, partial(sprung.inhalt, self._satzseiten))
         self.suche.gewaehlt.connect(self._springe)
         self.kopf.nimm_suchfeld(self.suche.feld)
 
-        self.apply_interface()
         self.show_page("home")
         self._ordne_rahmen()
 
@@ -238,7 +184,7 @@ class MainWindow(QMainWindow):
             super().keyPressEvent(event)
 
     def _kontext_speicher(self):
-        """Verbindung zum Projekt-Gedaechtnis fuer die Insights-Seite (V-14)."""
+        """Verbindung zum Projekt-Gedaechtnis fuer Statistik und Formate (V-14)."""
         from ..kontext import oeffne
 
         return oeffne(getattr(self.settings.advanced, "kontext_lernen", True))
@@ -247,30 +193,22 @@ class MainWindow(QMainWindow):
         self.show_page("allgemein")
         self.allgemein.zeige_teil(self.allgemein.daten)
 
-    def _oeffne_einstellung(self, seite: str) -> None:
-        if seite == "formate":
-            self.show_page(seite)
-            return
-        self.show_page("settings")
-        self.settings_panel._nav.setCurrentRow(self.settings_panel.PAGES.index(seite))
-
     def _add_dictionary_rule(self, wrong: str, right: str):
         """Vorschlag aus der Statistik oder „Wort verbessern“ als Woerterbuch-Regel.
 
         Gibt zurueck, womit genau diese Regel wieder verschwindet (fuer „Rueckgaengig“),
         oder None, wenn es sie schon gab.
 
-        Ein Klick statt „Einstellungen oeffnen, Woerterbuch finden, Zeile tippen" —
-        genau die Handlung, auf die die Beobachtung hinauslaeuft."""
+        Speichern allein reicht nicht: Erst `on_changed` zieht die laufende Pipeline nach."""
         line = f"{wrong} => {right}"
         rules = self.settings.output.dictionary
         if any(str(existing).strip().lower() == line.lower() for existing in rules):
             return None
         rules.append(line)
         self.settings.save()
-        log.info("Woerterbuch-Regel aus Insights uebernommen: %s", inhalt(line))
+        log.info("Woerterbuch-Regel uebernommen: %s", inhalt(line))
         self._kontext_vergessen(wrong)
-        self._woerterbuch_geaendert()
+        self._dienst.on_changed("dictionary")
         return partial(self._entferne_regel, line)
 
     def _entferne_regel(self, zeile: str) -> None:
@@ -279,15 +217,7 @@ class MainWindow(QMainWindow):
             regeln.remove(zeile)
             self.settings.save()
             log.info("Woerterbuch-Regel zurueckgenommen: %s", inhalt(zeile))
-            self._woerterbuch_geaendert()
-
-    def _woerterbuch_geaendert(self) -> None:
-        """Settings-Seite und laufende Pipeline nachziehen (dieselbe Nahtstelle, die auch
-        der Editor nutzt) — sonst greift die Aenderung erst nach einem Neustart."""
-        notify = getattr(self.settings_panel, "_on_changed", None)
-        if callable(notify):
-            notify("dictionary")
-        self._reload_dictionary_editor()
+            self._dienst.on_changed("dictionary")
 
     def _kontext_vergessen(self, falsch: str) -> None:
         """Die falsche Schreibweise auch aus dem Gedaechtnis nehmen (V-14/H-B3).
@@ -303,56 +233,29 @@ class MainWindow(QMainWindow):
         anzahl = speicher.vergiss(begriff=falsch)
         if anzahl:
             log.info("Gedaechtnis: %s vergessen (%d Eintraege).", inhalt(falsch), anzahl)
-        panel_refresh = getattr(self.settings_panel, "_refresh_kontext_zeile", None)
-        if callable(panel_refresh):
-            panel_refresh()
-
-    def _reload_dictionary_editor(self) -> None:
-        """Woerterbuch-Seite (inkl. Ignorier-Liste) nachziehen, wenn sich die Daten
-        ausserhalb des Editors geaendert haben (z. B. „Ignorieren" in den Insights)."""
-        reload_editor = getattr(self.settings_panel, "reload_dictionary", None)
-        if callable(reload_editor):
-            reload_editor()
 
     def show_page(self, key: str) -> None:
         key = {"text": "home"}.get(key, key)
-        if key == "formate":
-            key = self._formate_reiter
-        elif key in self._REITER:
-            self._formate_reiter = key
         index = self.PAGE_KEYS.index(key) if key in self.PAGE_KEYS else 0
-        # Wer Einstellungen verlaesst, hat fertig getippt: offene Textfelder jetzt
-        # uebernehmen (der Fuss verspricht „automatisch gespeichert").
+        # Wer eine Seite verlaesst, hat fertig getippt: offene Textfelder jetzt uebernehmen.
         if self._stack.currentIndex() != index:
             self._schreibe_offenes()
         self._stack.setCurrentIndex(index)
         self._markiere_seite()
-        if key == "home":
-            self.home.refresh()
-        elif key == "insights":
-            self.insights.refresh()
-        elif key == "profiles":
-            self.profiles.refresh()
-        elif key == "apps":
-            self.apps.refresh()
-        elif self._stack.currentWidget() in self._satzseiten:
-            self._stack.currentWidget().refresh()
-        elif key == "settings":
-            self.settings_panel.zieh_nach()
+        self._stack.currentWidget().refresh()
 
     def _schreibe_offenes(self) -> None:
         seite = self._stack.currentWidget()
-        if seite in (self.settings_panel, *self._satzseiten):
+        if seite in self._satzseiten:
             seite.commit()
 
-    def _markiere_seite(self, _zeile: int = 0) -> None:
+    def _markiere_seite(self) -> None:
         """Station oder Kopfzeilen-Seite hervorheben, auf der man gerade steht."""
         seite = self.PAGE_KEYS[self._stack.currentIndex()]
         station = {"home": "text"}.get(seite, seite)
         self.band.setze_gewaehlt(station if station in dict(STATIONEN) else "")
-        # Die bisherigen Ansichten gehören zu „Allgemein“, von dort führt der Weg hin.
         self._zeige_zeitraum()
-        self.kopf.setze_gewaehlt("allgemein" if seite in ("settings", *self._REITER) else seite)
+        self.kopf.setze_gewaehlt(seite)
         self._ordne_rahmen()
 
     def _zeige_zeitraum(self) -> None:
@@ -417,10 +320,6 @@ class MainWindow(QMainWindow):
         Seiten nicht kennt."""
         self.home.melde_nachbearbeitung(text, grund)
 
-    def apply_interface(self) -> None:
-        """UI-Bausteine gemaess settings.interface schalten (live aus den Settings)."""
-        self.home.apply_interface(self.settings.interface)
-
     def _on_history_edited(self) -> None:
         """Ein Diktat geloescht oder verbessert. Die Statistik rechnet beim Oeffnen neu."""
         self._stelle_pfeile()
@@ -432,11 +331,8 @@ class MainWindow(QMainWindow):
         # Immer: Nach der Liste richtet sich das Band, und das steht ueber jeder Seite.
         self.home.refresh()
         self._stelle_pfeile()
-        current = self._stack.currentIndex()
-        if current == 1:
+        if self._stack.currentWidget() is self.insights:
             self.insights.refresh()
-        elif current == 2:
-            self.profiles.refresh()
 
     # -- Fenster -------------------------------------------------------------------
 

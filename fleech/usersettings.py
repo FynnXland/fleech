@@ -37,7 +37,7 @@ class GeneralSettings:
     autostart: bool = False
     language: str = "de"                # Sprache der Erkennung (Whisper)
     ui_language: str = "auto"           # Oberfläche: auto (Systemsprache) | de | en
-    # Diktat-Historie fuer Home/Insights (lokal, %APPDATA%/Fleech/history.db).
+    # Diktat-Historie fuer Verlauf/Statistik (lokal, %APPDATA%/Fleech/history.db).
     save_history: bool = True
     verlauf_tage: int = 90              # Aufbewahrungsfrist, 0 = unbegrenzt (history)
     # Tonaufnahme je Verlaufseintrag aufheben (tonarchiv.py) — bewusst aus: Ohne
@@ -178,13 +178,17 @@ def apply_math_level(m: MathSettings, level: str) -> None:
 
 @dataclass
 class InterfaceSettings:
-    """Sichtbare Bausteine von Home/Insights — alles ueber die Settings schaltbar."""
+    """Was die Oberflaeche sich merkt.
+
+    Die Felder `home_show_*`, `insights_show_*` und `profiles_advanced` schalteten Teile der
+    Seiten bis 7.8. Es gibt sie weiter, damit aeltere Fleech-Versionen die Datei lesen und
+    niemand etwas verliert; bedient werden sie nicht mehr."""
 
     home_show_welcome: bool = True      # bis 6.6.8 die Begruessung; seit 7.0 ohne Wirkung
     home_show_stats: bool = True        # Tageszeile ueber dem Verlauf
     band_zu: bool = False               # Band auch beim Verlauf nur als eine Zeile
     tipptempo: int = 40                 # Woerter/min auf der Tastatur, fuer „gespart"
-    # Gemerkter Zeitraum der Insights (siehe INSIGHT_RANGES in der UI).
+    # Gemerkter Zeitraum der Statistik.
     insights_range: str = "all"
     insights_show_wpm: bool = True      # Woerter/Minute + Tacho
     insights_show_corrections: bool = True

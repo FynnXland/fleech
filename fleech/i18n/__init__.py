@@ -17,7 +17,7 @@ Regeln für den Code:
 - Logmeldungen und Prompts für das Sprachmodell gehen NICHT durch `tr()` — sie
   sind keine Oberfläche.
 
-Die Sprache wechselt beim Neustart (Einstellungen → Allgemein bietet ihn an):
+Die Sprache wechselt beim Neustart (die Seite Allgemein bietet ihn an):
 Fenster, Tray und Pille bauen ihre Texte einmal auf, ein Umschalten zur Laufzeit
 hieße jedes Widget neu beschriften.
 """

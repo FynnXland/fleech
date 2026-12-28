@@ -12,7 +12,7 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ...i18n import tr
-from ..pages.anzeigetext import ganzzahl
+from ..anzeigetext import ganzzahl
 from ..widgets import RueckgaengigLeiste
 from .knopf import Knopf
 from .statistikteile import Reihen, Zeile
@@ -52,11 +52,11 @@ def _gekuerzt(wort: str, laenge: int = _KNOPFTEXT) -> str:
 
 class Vorschlaege(QWidget):
     """`on_regel(falsch, richtig)` legt die Regel an und gibt zurück, womit sie wieder
-    verschwindet; `on_ignoriert()` meldet eine geänderte Liste abgelehnter Paare."""
+    verschwindet."""
 
-    def __init__(self, settings, on_regel=None, on_ignoriert=None):
+    def __init__(self, settings, on_regel=None):
         super().__init__()
-        self._settings, self._on_regel, self._on_ignoriert = settings, on_regel, on_ignoriert
+        self._settings, self._on_regel = settings, on_regel
         self._varianten: list = []
         self._korrekturen: list = []
         self._gezeigt = None
@@ -156,14 +156,9 @@ class Vorschlaege(QWidget):
         liste = self._settings.output.dictionary_ignores
         if zeile not in _entschieden(self._settings.output):
             liste.append(zeile)
-            self._sichere_ablehnung()
+            self._settings.save()
             self._merke(zeile, tr("Fleech fragt nicht mehr danach."))
         self._nach_tat()
-
-    def _sichere_ablehnung(self) -> None:
-        self._settings.save()
-        if self._on_ignoriert is not None:
-            self._on_ignoriert()
 
     def _merke(self, weg, text: str) -> None:
         self._zurueck.append((weg, text))
@@ -184,7 +179,7 @@ class Vorschlaege(QWidget):
             weg()
         elif weg in self._settings.output.dictionary_ignores:
             self._settings.output.dictionary_ignores.remove(weg)
-            self._sichere_ablehnung()
+            self._settings.save()
         if self._zurueck:
             self.leiste.zeige(self._zurueck[-1][1])
         else:

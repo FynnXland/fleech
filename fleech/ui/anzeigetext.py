@@ -1,6 +1,6 @@
 """Zahlen und Datumsangaben im Format der Oberflächensprache (6.6.0).
 
-Home, Insights und die Bestandszeile zeigen Stückzahlen und Kalendertage. Deutsch
+Verlauf und Statistik zeigen Stückzahlen und Kalendertage. Deutsch
 schreibt 74.245 und 03.11.2026, Englisch 74,245 und Nov 3, 2026. Profilnamen und
 Gründe übersetzen ihre eigenen Module (`profiles.anzeigename`, `gruende.anzeige`).
 
@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import datetime as _dt
 
-from ... import i18n
-from ...i18n import N_, tr
+from .. import i18n
+from ..i18n import N_, tr
 
 # Englische Monatskürzel. Deutsch bleibt beim gewohnten 03.11.2026.
 _MONATE_EN = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",

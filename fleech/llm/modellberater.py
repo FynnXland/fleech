@@ -20,7 +20,7 @@ hat. Die Antwort waere geraten. Gefragt werden deshalb die Stellen, die es wisse
 „Neuer" heisst nicht „besser fuer Diktate" (gemma4:e4b ist doppelt so gross wie
 gemma3:4b). Deshalb schlaegt Fleech vor und stellt nie selbst um.
 
-Ohne Qt — die Anzeige liegt in `ui/settings/ki.py`, der Wochentakt in
+Ohne Qt — die Anzeige liegt in `ui/weg/ki_saetze.py`, der Wochentakt in
 `ui/desktopapp/modellpruefung.py`.
 """
 

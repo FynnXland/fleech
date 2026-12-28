@@ -1,7 +1,6 @@
 """Station Format: Formate mit ihren Apps, wer formt und die Tasten dazu (Bauplan, Schritt 6).
 
-Ersetzt die Seiten „Formate“ und „Apps“ und den KI-Teil von „KI & Text“. Die alten Seiten
-gibt es noch; beide ändern dieselben Einträge über `formatpflege` und `appzuordnung`.
+Einträge ändern `formatpflege` und `appzuordnung`.
 Ansehen ändert nichts: Geschrieben wird nur, was jemand bedient.
 """
 
@@ -16,17 +15,15 @@ from ... import appzuordnung as zuordnung
 from ...i18n import tr
 from ...profiles import anzeigename, weise_app_zu
 from .. import formatdatei
-from ..pages.formatkopf import JetztLeiste
-from ..pages.jetztzeile import jetzt_satz
-from ..theme import FS_TEXT, MUTED
 from .appwechsel import Appwechsel
 from .ausserdem import Ausserdem
 from .diktatbild import app_name
 from .formatliste import Formatliste
 from .formatquelle import Formatquelle, klammern
+from .jetztleiste import Jetztleiste
 from .ki_saetze import KiSaetze
 from .marke import Marke
-from .satz import HOECHSTBREITE, Satz
+from .satz import Satz
 from .satzseite import Gruppe, Satzseite, Warnzeile
 from .tabfolge import ordne
 
@@ -37,28 +34,15 @@ def _laufende() -> list[str]:
     return list_visible_window_processes()
 
 
-class Jetztzeile(JetztLeiste):
-    """„Wenn du jetzt in Code diktierst, gilt Coding, weil …“, im Sekundentakt."""
-
-    def __init__(self, settings):
-        super().__init__(settings)
-        self.setMaximumWidth(HOECHSTBREITE)
-        self.setIndent(0)
-        self.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt; padding: 7px 0 6px 0;")
-
-    def _beschreibe(self, app: str, titel: str, _selbst: bool) -> str:
-        return jetzt_satz(self._settings, app, titel, app_name(app))
-
-
 class StationFormat(KiSaetze, Satzseite):
     NAME = "stationFormat"
-    # Dieselbe Nahtstelle wie auf der alten Seite: Ring und Kapsel an der Pille ziehen nach.
+    # Ring und Kapsel an der Pille ziehen nach; die Station fasst sie nicht an.
     profil_aktiv_gewaehlt = Signal(str)
 
-    def __init__(self, settings, panel, verlauf, gedaechtnis=None):
+    def __init__(self, settings, dienst, verlauf, gedaechtnis=None):
         self.quelle = Formatquelle(settings, verlauf, _laufende, gedaechtnis)
         self._ki_boten()
-        super().__init__(settings, panel)
+        super().__init__(settings, dienst)
 
     # -- Aufbau -----------------------------------------------------------------------------
 
@@ -67,7 +51,7 @@ class StationFormat(KiSaetze, Satzseite):
         return [self._formate(), self._wer_formt(), self.tasten]
 
     def _formate(self) -> Gruppe:
-        self.jetzt = Jetztzeile(self.settings)
+        self.jetzt = Jetztleiste(self.settings)
         self.jetzt.gesehen.connect(self.quelle.merke_fenster)
         self.jetzt.aktualisiert.connect(self._zeige_titel)
         self.aus = Warnzeile()
@@ -288,7 +272,8 @@ class StationFormat(KiSaetze, Satzseite):
         self._dialog.show()
 
     def _anweisung_gespeichert(self) -> None:
-        self._panel._on_changed("prompts")
+        self.formate.refresh()           # der Knopf nennt eine eigene Fassung
+        self._dienst.on_changed("prompts")
 
     def _sichere(self) -> None:
         formatdatei.sichere(self.settings, self.window())

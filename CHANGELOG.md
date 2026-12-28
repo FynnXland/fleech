@@ -11,9 +11,38 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 7.9.0 — 2026-12-28
+
+**Die neue Oberfläche ist vollständig.** Die bisherigen Seiten sind weg, alles hat jetzt genau einen
+Platz. Deine Einstellungen, Diktate, Formate und Wörter bleiben, wie sie sind. Suchst du etwas von
+früher, findet es Strg+K auch unter dem alten Namen.
+
+**Die Statistik sagt es in einem Satz.** Oben steht, wie schnell dein Text meist da ist und wie
+viele Diktate glatt ankamen. Darunter siehst du, wo die Zeit bleibt: Erkennen, KI oder Einfügen.
+Das Einfügen misst Fleech erst seit 7.8.0, für ältere Diktate fehlt der Wert.
+
+**Wo es hakte, mit Ausweg.** Zu jedem Grund zeigt „Diktate zeigen“ die betroffenen Diktate im
+Verlauf. Gibt es eine passende Einstellung, führt ein Knopf direkt dorthin.
+
+**Das Fenster ist schneller da** und braucht weniger Arbeitsspeicher, weil Fleech nicht mehr alte und
+neue Seiten zugleich aufbaut.
+
+**Alle Apps und Formate in der Statistik:** Bisher standen dort nur die sechs häufigsten, die übrigen
+zeigt jetzt „weitere“.
+
+**Geändert:** Einzelne Karten der Statistik lassen sich nicht mehr ausblenden, Nebensächliches ist
+zugeklappt. Modell und Wartezeit eines Diktats stehen unter „Mehr“ statt in jeder Zeile.
+
+**Behoben:**
+- Beim Schließen eines Dialogs oder Zuklappen eines Formats konnte Fleech in seltenen Fällen abstürzen.
+- Wer das Update-Fenster während des Ladens schloss und wieder öffnete, startete einen zweiten
+  Download in dieselbe Datei.
+- Konnte die Suche den Verlauf nicht lesen, stand dort „Nichts gefunden“. Jetzt sagt sie, dass der
+  Verlauf nicht lesbar war.
+
 ## 7.8.0 — 2026-12-28
 
-*Noch nicht veröffentlicht. Achter Schritt zur neuen Oberfläche.*
+*Nicht einzeln veröffentlicht. Achter Schritt zur neuen Oberfläche.*
 
 **Die Statistik sagt es in einem Satz.** Oben steht, wie schnell dein Text meist da ist und wie
 viele Diktate glatt ankamen. Darunter siehst du, wo die Zeit bleibt: Erkennen, KI oder Einfügen.

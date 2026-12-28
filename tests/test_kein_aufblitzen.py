@@ -39,8 +39,8 @@ def wache(qapp):
 @pytest.mark.parametrize("notiert", [True, False])
 def test_hauptfenster_mit_gefuelltem_verlauf(qapp, wache, tmp_path, notiert):
     from fleech.history import DictationRecord, HistoryStore
+    from fleech.ui.einstellungsdienst import Einstellungsdienst
     from fleech.ui.main_window import MainWindow
-    from fleech.ui.settings_window import SettingsPanel
     from fleech.usersettings import UserSettings
 
     store = HistoryStore(tmp_path / "h.db")
@@ -53,10 +53,9 @@ def test_hauptfenster_mit_gefuelltem_verlauf(qapp, wache, tmp_path, notiert):
     s = UserSettings()
     s.general.wiederherstellung_notiert = notiert
     s.overlay.live_preview = True
-    panel = SettingsPanel(s, lambda *_: None, lambda: ["Mikrofon A"])
-    fenster = MainWindow(s, store, panel, lambda: None)
-    for seite in ("home", "insights", "profiles", "apps", "settings", "stimme", "woerter",
-                  "allgemein", "format"):
+    dienst = Einstellungsdienst(s, lambda *_: None, lambda: ["Mikrofon A"])
+    fenster = MainWindow(s, store, dienst, lambda: None)
+    for seite in fenster.PAGE_KEYS:
         fenster.show_page(seite)
     liste = fenster.format.formate                    # Inneres entsteht erst beim Aufklappen
     for zeile in list(liste.zeilen):

@@ -153,13 +153,12 @@ def test_die_startwortliste_steht_in_keiner_einstellungsseite_mehr(qapp):
     stillgelegt, ein bedienbares Feld verspraeche Wirkung, die es nicht gibt).
     Die Zerlege-/Erkenn-Logik oben bleibt geprueft — der Code ist eingefroren,
     nicht geloescht."""
-    from fleech.ui.settings_window import SettingsPanel
+    from fleech.ui.weg.verzeichnis import EINSTELLUNGEN
     from fleech.usersettings import UserSettings
 
     s = UserSettings()
     s.freihand.startwort = "Kimono\nApfel"
-    panel = SettingsPanel(s, lambda sec: None, lambda: [])
-    assert getattr(panel, "_startwort_liste", None) is None
-    assert getattr(panel, "_startwort_probe_btn", None) is None
+    felder = {f for e in EINSTELLUNGEN.values() for f in e.felder.values()}
+    assert {f for f in felder if f.startswith("freihand.")} == {"freihand.stille_s"}
     # Die Einstellung selbst bleibt unangetastet (eingefroren, nicht geleert).
     assert zerlege_woerter(s.freihand.startwort) == ("Kimono", "Apfel")

@@ -21,15 +21,15 @@ from ... import auswertung
 from ...gruende import anzeige, kurzform
 from ...i18n import dezimal, tr
 from ...profiles import anzeigename
-from ..pages.anzeigetext import ganzzahl
-from ..pages.verlaufbestand import bestand_zeile
-from ..pages.wartezeitdiagramm import WartezeitDiagramm
+from ..anzeigetext import ganzzahl
+from .verlaufbestand import bestand_zeile
+from .wartezeitdiagramm import WartezeitDiagramm
+from ..hintergrund import Hintergrund
 from ..theme import BG, FS_WORT_GROSS
 from ..widgets import StreakCalendar
 from . import statistiksaetze as saetze
 from .ausserdem import Ausserdem
 from .hakstellen import ABHILFE
-from .hintergrund import Hintergrund
 from .knopf import Knopf
 from .leerstand import Leerstand
 from .masse import SCHMAL_UNTER
@@ -54,7 +54,7 @@ class SeiteStatistik(QWidget):
     einstellung_gewuenscht = Signal(str, str)    # Schlüssel im Verzeichnis, Name des Worts
     diktate_gewuenscht = Signal(str, str)        # Grund, Zeitraum
 
-    def __init__(self, store, settings, on_add_rule=None, on_ignored=None, kontext_fn=None,
+    def __init__(self, store, settings, on_add_rule=None, kontext_fn=None,
                  gibt_es=None):
         """`gibt_es(schluessel)`: Steht diese Einstellung gerade da? Sonst fehlt der Knopf."""
         super().__init__()
@@ -77,13 +77,13 @@ class SeiteStatistik(QWidget):
         self.wahl = Zeitraumwahl()       # steht in der Kopfzeile
         self.wahl.setze(self.zeitraum())
         self.wahl.gewaehlt.connect(self.setze_zeitraum)
-        self._baue(on_add_rule, on_ignored)
+        self._baue(on_add_rule)
         self._zeige_nur(None)
         self._ordne()
 
     # -- Aufbau -------------------------------------------------------------------------------
 
-    def _baue(self, on_add_rule, on_ignored) -> None:
+    def _baue(self, on_add_rule) -> None:
         self.antwort = text(pt=FS_WORT_GROSS)
         self.antwort.setTextFormat(Qt.RichText)
         self.grundlage = nebentext()
@@ -94,7 +94,7 @@ class SeiteStatistik(QWidget):
         self.zeit = Abschnitt(tr("Wo die Zeit bleibt"), [self.zeitband, self.zeitgrundlage])
         self.warnung, self.gruende, self.weitere = Warnzeile(), Reihen(), Reihen()
         self.hakte = Abschnitt(tr("Wo es hakte"), [self.warnung, self.gruende, self.weitere])
-        self.vorschlaege = Vorschlaege(self._settings, on_add_rule, on_ignored)
+        self.vorschlaege = Vorschlaege(self._settings, on_add_rule)
         self.vorschlag = Abschnitt(tr("Vorschläge"), [self.vorschlaege])
         self.diagramm, self.tageserklaerung = WartezeitDiagramm(), nebentext()
         self.tageswerte = nebentext()
@@ -340,11 +340,12 @@ class SeiteStatistik(QWidget):
         ohne = formate.pop("", 0)                # liefen mit den allgemeinen Vorgaben
         if ohne:
             formate["Standard"] = formate.get("Standard", 0) + ohne
-        rang = sorted(formate.items(), key=lambda e: -e[1])[:_LISTE]
+        rang = sorted(formate.items(), key=lambda e: -e[1])
         self._liste(self.formate, [(anzeigename(n), z / rang[0][1], f"{ganzzahl(z)}×")
                                    for n, z in rang])
-        self._liste(self.apps, [(app.removesuffix(".exe"), teil, tr("{n} %", n=round(teil * 100)))
-                                for app, _w, teil in (a.stats.app_usage or [])[:_LISTE]])
+        self._liste(self.apps, [(app.removesuffix(".exe"), teil, f"{saetze.woerter(w)}, "
+                                 + tr("{n} %", n=round(teil * 100)))
+                                for app, w, teil in a.stats.app_usage or []])
         modelle = a.werte.modelle[:_LISTE]
         langsam = max((m.median_ms for m in modelle), default=1) or 1
         self._liste(self.modelle, [
@@ -358,8 +359,14 @@ class SeiteStatistik(QWidget):
         self.bestand.setText(bestand_zeile(a.bestand, self._settings.general.verlauf_tage))
 
     def _liste(self, reihen: Reihen, zeilen: list) -> None:
-        reihen.setze([balkenzeile(*z) for z in zeilen]
+        """Die ersten offen, der Rest hinter „Außerdem“."""
+        rest = [balkenzeile(*z) for z in zeilen[_LISTE:]]
+        offen = any(isinstance(w, Ausserdem) and w.offen() for w in reihen.zeilen)
+        reihen.setze([balkenzeile(*z) for z in zeilen[:_LISTE]]
+                     + ([Ausserdem(tr("{n} weitere", n=len(rest)), rest)] if rest else [])
                      or [nebentext(tr("In diesem Zeitraum gibt es dazu keine Werte."))])
+        if rest and offen:
+            reihen.zeilen[-1].oeffne()
 
     def _miss(self) -> None:
         if self.mehr.offen():

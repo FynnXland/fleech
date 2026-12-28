@@ -88,6 +88,9 @@ for _var in ("LOGNAME", "USER", "LNAME", "USERNAME"):
 # Feste 2x-Skalierung, unabhängig vom Monitor dieses Rechners.
 os.environ["QT_ENABLE_HIGHDPI_SCALING"] = "0"
 os.environ["QT_SCALE_FACTOR"] = str(SKALIERUNG)
+# Schriftgrößen in pt rechnet Qt sonst mit der Windows-Skalierung dieses Rechners um (bei
+# 130 % wären alle Texte 30 % zu groß); in der App ist das Verhältnis immer 96.
+os.environ["QT_FONT_DPI"] = "96"
 # Sonst entschiede das Windows-Thema dieses Rechners. Die Farben stehen ab dem ersten
 # Import von theme.py fest: hell und dunkel in einem Lauf geht nicht.
 os.environ["FLEECH_THEMA"] = "dunkel"
@@ -1470,8 +1473,10 @@ def _verlauf_fuer(bsp: dict, sprache: str, nur_sprache: bool = False) -> list:
     hero = bsp["hero"][sprache]
     oben = eintrag(0, "16:50", "obsidian.exe", hero, hero["text"])
     if sprache == "de":
-        # Der Satz von 15:30 handelt von derselben Präsentation wie der oberste.
-        return [e for e in bsp["verlauf"] if (e["tag"], e["zeit"]) != (0, "15:30")] + [oben]
+        # Nur deutsche: Das Fenster steht auf „Du sprichst Deutsch“. Der Satz von 15:30
+        # handelt von derselben Präsentation wie der oberste.
+        return [e for e in bsp["verlauf"] if e["sprache"] == "de"
+                and (e["tag"], e["zeit"]) != (0, "15:30")] + [oben]
     reis, funktion, notizen = bsp["vergleich"]["en"][1:]
     befehl = bsp["command"]["en"]
     absage = {"raw": befehl["diktat_raw"]}
@@ -1509,7 +1514,7 @@ def _verlauf_fuellen(store, verlauf: list) -> None:
             app=e["app"], mode=e["mode"], tier=e["tier"] or "complex",
             status=e["status"], stt_ms=rnd.randint(180, 320), llm_ms=e["llm_ms"],
             reason=gruende.OLLAMA if rueckfall else "", profile=e["profil"],
-        ))
+        ))                                        # einfuegen_ms bleibt 0: nicht gemessen
 
 
 def _kunstton(sekunden: float):
@@ -1542,8 +1547,8 @@ def _hauptfenster(bsp: dict, sprache: str = "en", nur_sprache: bool = False,
 
     from fleech.history import HistoryStore
     from fleech.ui.desktopapp.status import taste_text
+    from fleech.ui.einstellungsdienst import Einstellungsdienst
     from fleech.ui.main_window import MainWindow
-    from fleech.ui.settings_window import SettingsPanel
 
     _qt()
     _oberflaeche(sprache)
@@ -1556,8 +1561,8 @@ def _hauptfenster(bsp: dict, sprache: str = "en", nur_sprache: bool = False,
     store = HistoryStore(_SANDBOX / "Fleech" / "history.db")
     store.clear()
     _verlauf_fuellen(store, _verlauf_fuer(bsp, sprache, nur_sprache))
-    panel = SettingsPanel(s, lambda *a: None, lambda: ["USB-Mikrofon"])
-    win = MainWindow(s, store, panel, lambda: None)
+    dienst = Einstellungsdienst(s, lambda abschnitt: None, lambda: ["USB-Mikrofon"])
+    win = MainWindow(s, store, dienst, lambda: None)
     win.setAttribute(Qt.WA_DontShowOnScreen, True)
     win.resize(breite, hoehe)
     juengstes = store.recent(1)[0]
@@ -1597,6 +1602,17 @@ def _suche_im_bild(win, text: str) -> None:
     _ruhig(win)
 
 
+def _statistik_fertig(win) -> None:
+    """Die Statistik rechnet im Hintergrund. „Formate, Apps, …, Speicher“ bleibt zugeklappt:
+    Erst beim Aufklappen misst Fleech den Speicher, und das wäre der dieses Rechners."""
+    ende = time.monotonic() + 10
+    while win.insights.stand is None:
+        if time.monotonic() > ende:
+            raise SystemExit("Die Statistik rechnet nicht zu Ende.")
+        _qt().processEvents()
+        time.sleep(0.01)
+
+
 def _fenster_seite(win, schluessel: str) -> None:
     """Station wählen und so vorbereiten, wie man sie im Alltag sähe."""
     if win.suche._verzeichnis is not None:
@@ -1613,6 +1629,8 @@ def _fenster_seite(win, schluessel: str) -> None:
         gruppe.findChild(_ausserdem()).oeffne()
         _ruhig(win)
         win.format.zeige_teil(gruppe)
+    elif schluessel == "insights":
+        _statistik_fertig(win)
     elif schluessel == "suche":
         _suche_im_bild(win, SUCHWORT[win.settings.general.ui_language])
     _ruhig(win)

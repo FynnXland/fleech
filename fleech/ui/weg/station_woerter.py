@@ -1,8 +1,6 @@
 """Station Wörter: was Fleech versteht und wie es geschrieben wird (Bauplan, Schritt 5).
 
-Ersetzt die Seite „Wörterbuch“, dazu Diktiersprache und Spracherkennung von „Diktieren“,
-Grafikkarte und Vorschau von „Leistung“ und die gesprochenen Zeichen, Befehle und Formeln
-von „KI & Text“. Begriffe, Bausteine und Gelerntes bleiben Listen (`wortliste.py`).
+Begriffe, Bausteine und Gelerntes sind Listen (`wortliste.py`), alles andere Sätze.
 """
 
 from __future__ import annotations
@@ -12,17 +10,44 @@ from functools import partial
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QMessageBox
 
-from ...i18n import tr
+from ...i18n import N_, tr
+from ...kontext import oeffne
 from ...llm.providers import AUS
 from ...usersettings import apply_math_level, math_level
-from ..settings.advanced import ERKENNUNG_HILFE
-from ..settings.common import MATH_LEVEL_HELP
-from ..settings.woerterbuch import priming_satz
 from .ausserdem import Ausserdem
 from .listenquelle import Bausteinquelle, Gelerntquelle, Ignorierquelle, Listenquelle
 from .satz import Satz
 from .satzseite import Gruppe, Satzseite, notiz
 from .wortliste import Wortliste
+
+ERKENNUNG_HILFE = {
+    "standard": N_("Whisper turbo — kennt dein Wörterbuch schon beim Zuhören."),
+    "nano": N_("Cohere Transcribe 2 Nano: im Test schneller und genauer, "
+               "braucht weniger Grafikspeicher und läuft auch ohne Grafikkarte. "
+               "Dein Wörterbuch wirkt nur über Ersetzungen („falsch => richtig“), "
+               "nicht schon beim Zuhören. Einmaliger Download, 0,5 GB."),
+    "deutsch": N_("Dasselbe Modell, auf deutsche Sprache nachtrainiert: im "
+                  "Test weniger Fehler und keine erfundenen Schlusssätze. "
+                  "Einmaliger Download, 1,6 GB. Für englische Diktate "
+                  "„Whisper“ wählen."),
+}
+
+
+def priming_satz(output) -> str:
+    """„X von Y Begriffen werden vorab genannt" — nur, wenn das Limit greift."""
+    from ...dictionary import parse_dictionary, primed_terms
+
+    try:
+        begriffe, _regeln = parse_dictionary(output.dictionary)
+        aktiv = len(primed_terms(begriffe, output.dictionary_usage))
+    except Exception:
+        return ""
+    if len(begriffe) <= aktiv:
+        return ""
+    return tr("{active} von {total} Begriffen werden der Erkennung vorab genannt — "
+              "bevorzugt die, die du tatsächlich benutzt. Ersetzungsregeln "
+              "(„falsch => richtig“) greifen immer, unabhängig davon.",
+              active=aktiv, total=len(begriffe))
 
 
 def _formeln(settings) -> str:
@@ -70,14 +95,14 @@ class StationWoerter(Satzseite):
         self.woerter = Wortliste(
             Listenquelle(o), tr("Deine Wörter"),
             tr("Noch keine Einträge. Trag Namen und Fachwörter ein, die Fleech falsch schreibt."),
-            einsprechbar=self._panel._wortprobe_fn is not None)
+            einsprechbar=self._dienst.wortprobe_fn is not None)
         self.woerter.geaendert.connect(self._liste_geaendert)
         self.woerter.einsprechen.connect(self._sprich_ein)
         self.umfang = notiz()
         self.ignoriert = Wortliste(Ignorierquelle(o), tr("Nie vorschlagen"),
                                    tr("Bisher hast du nichts abgelehnt."))
         self.ignoriert.geaendert.connect(self._liste_geaendert)
-        self.gelernt = Wortliste(Gelerntquelle(self._panel._kontext_speicher), tr("Gelerntes"),
+        self.gelernt = Wortliste(Gelerntquelle(oeffne), tr("Gelerntes"),
                                  tr("Noch nichts gelernt — das kommt mit den ersten Diktaten."))
         self.gelernt.geaendert.connect(self._gelerntes_geaendert)
         self.alles_vergessen = self._knopf(tr("Alles Gelernte vergessen …"), self._vergiss_alles,
@@ -107,7 +132,12 @@ class StationWoerter(Satzseite):
         f = self.felder
         rufwort = f.eingabe("output.trigger_word", tr("Rufwort"), rufwort_vorgabe())
         formeln = f.stufe("math.enabled", tr("Formel-Erkennung"), [
-            ("auto", tr("als Formel"), tr(MATH_LEVEL_HELP["auto"])),
+            ("auto", tr("als Formel"), tr(
+                "Gesprochene Formeln werden im Fließtext erkannt und als LaTeX "
+                "geschrieben — vollständig auf diesem Rechner, ohne Umschalten. "
+                "Mehrdeutige Ausdrücke werden nach den üblichen Vorrangregeln "
+                "übersetzt und in der Vorschau als „geraten“ markiert; sprich "
+                "„Klammer auf … Klammer zu“ mit, wenn es eindeutig sein soll.")),
             ("off", tr("als normalen Text"))], _formeln, _setze_formeln, "math")
         return Gruppe(tr("Zeichen und Befehle"), [
             self._haken("zeichen"), self._haken("befehle", rufwort=rufwort),
@@ -167,7 +197,6 @@ class StationWoerter(Satzseite):
         self._zeige_umfang()
 
     def _gelerntes_geaendert(self) -> None:
-        self._panel._refresh_kontext_zeile()
         self._passe_saetze_an()
 
     def _vergiss_alles(self) -> None:
@@ -181,9 +210,12 @@ class StationWoerter(Satzseite):
             self._gelerntes_geaendert()
 
     def _sprich_ein(self, begriff: str) -> None:
-        zeile = self._panel.sprich_ein(begriff)
-        if zeile:
-            self.woerter.nimm_auf(zeile)
+        from ..dialogs import WortprobeDialog
+
+        dialog = WortprobeDialog(begriff, self._dienst.wortprobe_fn, self.window())
+        if dialog.exec() and dialog.vorschlag:       # „gehört => gemeint“
+            self.woerter.nimm_auf(dialog.vorschlag)
+        dialog.deleteLater()
 
     def commit(self) -> None:
         super().commit()

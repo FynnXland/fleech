@@ -70,9 +70,8 @@ def test_schrift_auf_farbflaechen_mindestens_4_5_zu_1(theme):
     paare = [("AUF_BAND", "BAND"), ("AUF_BAND", "BAND_TIEF"), ("AUF_BAND_2", "BAND"),
              ("AUF_MARKER", "MARKER"), ("AUF_TAT", "TAT"), ("AUF_TAT", "TAT_HOVER"),
              ("AUF_TAT", "TAT_GEDRUECKT"), ("AUF_WARNUNG", "WARNUNG_FLAECHE"),
-             ("ON_ACCENT", "ACCENT"), ("ACCENT_HELL", "AKZENT_FLAECHE"),
-             ("ACCENT", "NAV_ACTIVE_BG"), ("TEXT", "AUSWAHL_BG"), ("MUTED", "AUSWAHL_BG"),
-             ("TEXT", "SCHWEBEND")]
+             ("ON_ACCENT", "ACCENT"),
+             ("ACCENT", "NAV_ACTIVE_BG"), ("TEXT", "SCHWEBEND")]
     for schrift, flaeche in paare:
         wert = kontrast(getattr(theme, schrift), getattr(theme, flaeche))
         assert wert >= 4.5, (schrift, flaeche, round(wert, 2))

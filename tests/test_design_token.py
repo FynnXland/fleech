@@ -15,7 +15,6 @@ import re
 import tokenize
 from pathlib import Path
 
-import pytest
 
 UI = Path(__file__).resolve().parents[1] / "fleech" / "ui"
 
@@ -66,7 +65,7 @@ def test_schriftskala_hat_sechs_stufen_nach_rolle():
     assert len(stufen) == len(set(stufen)) <= 6
     assert list(stufen) == sorted(stufen)
     assert theme.FS_TEXT in stufen        # die Grundschrift ist eine Stufe der Skala
-    assert theme.PAGE_TITLE_PT == theme.FS_TITEL
+    assert theme.FS_TITEL in stufen
 
 
 def test_drei_radien_und_runde_formen():
@@ -74,81 +73,3 @@ def test_drei_radien_und_runde_formen():
 
     assert theme.RADIUS_KLEIN < theme.RADIUS_MITTEL < theme.RADIUS_GROSS
     assert theme.rund(24) == 12 and theme.rund(13) == 6
-
-
-@pytest.mark.parametrize("sprache", ["de", "en"])
-def test_bezeichnungsspalte_ist_auf_allen_seiten_gleich_breit(qapp, tmp_path, monkeypatch,
-                                                              sprache):
-    """Audit-Befund 5: Beim Durchklicken der Einstellungen sprang die Feldspalte.
-    Jede Bezeichnung (oben und unter „Mehr Optionen") steht jetzt auf FORM_LABEL_W —
-    und muss auch in der längeren Sprache hineinpassen, sonst verbreitert sie ihre
-    Seite wieder."""
-    import fleech.i18n as i18n
-    import fleech.usersettings as us
-    from PySide6.QtGui import QGuiApplication
-    from PySide6.QtWidgets import QFormLayout
-
-    from fleech.ui.theme import FORM_LABEL_W
-
-    monkeypatch.setattr(us, "SETTINGS_PATH", tmp_path / "settings.json")
-    vorher = i18n.aktuell()
-    i18n.setze(sprache)
-    try:
-        from fleech.ui.settings_window import SettingsPanel
-
-        panel = SettingsPanel(us.UserSettings(), lambda s: None, lambda: ["Mikrofon A"])
-        zu_breit, abweichend = [], []
-        for i in range(panel._pages.count()):
-            for form in panel._pages.widget(i).findChildren(QFormLayout):
-                for zeile in range(form.rowCount()):
-                    item = form.itemAt(zeile, QFormLayout.LabelRole)
-                    w = item.widget() if item is not None else None
-                    if w is None:
-                        continue
-                    if w.minimumWidth() < FORM_LABEL_W:
-                        abweichend.append((i, w.minimumWidth()))
-                    w.setMinimumWidth(0)
-                    if w.sizeHint().width() > FORM_LABEL_W:
-                        zu_breit.append((i, w.sizeHint().width()))
-        assert not abweichend, f"Seite ohne angleichen(): {abweichend}"
-        # Textbreiten nur auf einer echten Plattform: `offscreen` hat keine
-        # Font-Engine und misst fast doppelt so breit (CLAUDE.md, Qt-Fallen).
-        # Zu breit hiesse: Diese Seite verbreitert ihre Spalte wieder.
-        if QGuiApplication.platformName() != "offscreen":
-            assert not zu_breit, f"Bezeichnung breiter als FORM_LABEL_W: {zu_breit}"
-    finally:
-        i18n.setze(vorher)
-
-
-def test_knoepfe_in_formularen_werden_nicht_gestreckt(qapp, tmp_path, monkeypatch):
-    import fleech.usersettings as us
-    from PySide6.QtWidgets import QFormLayout, QPushButton, QSizePolicy
-
-    monkeypatch.setattr(us, "SETTINGS_PATH", tmp_path / "settings.json")
-    from fleech.ui.settings_window import SettingsPanel
-
-    panel = SettingsPanel(us.UserSettings(), lambda s: None, lambda: ["Mikrofon A"])
-    gestreckt = []
-    for form in panel.findChildren(QFormLayout):
-        for zeile in range(form.rowCount()):
-            item = form.itemAt(zeile, QFormLayout.FieldRole)
-            w = item.widget() if item is not None else None
-            if isinstance(w, QPushButton) and \
-                    w.sizePolicy().horizontalPolicy() != QSizePolicy.Fixed:
-                gestreckt.append(w.text())
-    assert not gestreckt, gestreckt
-
-
-def test_einstellungsseiten_tragen_ihren_titel(qapp, tmp_path, monkeypatch):
-    import fleech.usersettings as us
-    from PySide6.QtWidgets import QLabel
-
-    from fleech.i18n import tr
-
-    monkeypatch.setattr(us, "SETTINGS_PATH", tmp_path / "settings.json")
-    from fleech.ui.settings_window import SettingsPanel
-
-    panel = SettingsPanel(us.UserSettings(), lambda s: None, lambda: ["Mikrofon A"])
-    for i, name in enumerate(panel.PAGES):
-        texte = [lab.text() for lab in panel._pages.widget(i).findChildren(QLabel)]
-        assert tr(name) in texte, name

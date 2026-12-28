@@ -101,7 +101,7 @@ def test_ohne_schalter_kommt_kein_ton_auf_die_platte(tmp_path, monkeypatch, an, 
 
 
 def test_bestandstext():
-    from fleech.ui.settings.datenschutz import ton_bestand
+    from fleech.ui.weg.deine_daten import ton_bestand
 
     assert ton_bestand(0, 0) == "Keine Aufnahmen gespeichert."
     assert ton_bestand(1, 2048) == "1 Aufnahme · 2 KB"

@@ -1,14 +1,14 @@
 """Wird der Wortlaut aufgehoben? — eine bewusste Entscheidung, kein Schalter.
 
 Der Verlauf war immer schon abschaltbar, aber standardmaessig AN und nur unter
-Einstellungen → Allgemein zu finden. Ein externes Gutachten hat das als Opt-out
+Allgemein → Deine Daten zu finden. Ein externes Gutachten hat das als Opt-out
 bei sensiblen Inhalten benannt, und der Punkt traegt: Der vollstaendige Wortlaut
 jedes Diktats bleibt auf der Platte stehen. Seit 6.3.0 verschluesselt (`tresor/`),
 aber wer Gesundheitliches, Finanzielles oder versehentlich ein Passwort diktiert,
 sollte trotzdem entschieden haben, ob es aufgehoben wird, und es nicht entdecken.
 Bis 6.5.0 stand hier noch „unverschlüsselt" — eine falsche Angabe seit dem Tresor.
 
-Der Standardwert bleibt AN — Home und Insights leben davon. Also: die Frage.
+Der Standardwert bleibt AN — Verlauf und Statistik leben davon. Also: die Frage.
 Sie steht VOR dem Probediktat: Wer gleich etwas diktiert, soll vorher entschieden
 haben, ob es aufgehoben wird.
 """

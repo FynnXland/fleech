@@ -125,8 +125,8 @@ optionally by window title. The three rewriting formats are German only for now.
   words if numbers or formulas get lost.
 - **Search everything.** <kbd>Ctrl</kbd>+<kbd>K</kbd> finds dictations, settings, formats and
   your words in one field.
-- **History and statistics.** Filter past dictations and reshape them; see your speaking
-  speed, waiting time, apps and streaks.
+- **History and statistics.** Filter past dictations and reshape them; see how long you
+  wait, where that time goes and what went wrong, and get to the setting that helps, if there is one.
 - **German and English.** Choose the language globally or per format.
 
 <details>
@@ -196,9 +196,9 @@ follows the light or dark app mode of Windows (after a restart; always dark on L
 **Format → *AI*:** on this computer, with your own key, or no AI.
 <p align="center"><img src="docs/media/settings-ai.png" width="838" alt="AI settings on the Format station: the AI on this computer is selected"></p>
 
-**Statistics:** how much and how fast you dictate, how long you wait, and dictionary
-suggestions for words that keep being misheard.
-<p align="center"><img src="docs/media/insights.png" width="838" alt="Statistics: dictations, words, time saved, waiting time per day and a dictionary suggestion"></p>
+**Statistics:** how long you wait and why, where it got stuck, and dictionary suggestions
+for words that keep being misheard. The times belong to invented sample data and say nothing about your speed.
+<p align="center"><img src="docs/media/insights.png" width="838" alt="Statistics: a sentence about the waiting time, below it where the time goes, where it got stuck and a dictionary suggestion"></p>
 
 </details>
 

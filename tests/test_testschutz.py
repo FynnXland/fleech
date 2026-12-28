@@ -5,9 +5,9 @@ weil genau das einmal schiefgegangen ist: Am 2026-08-20 hat ein Lauf der
 Testsuite `%APPDATA%\\Fleech\\settings.json` mit den Vorgabewerten ueberschrieben.
 Weg waren Hotkeys, App-Zuordnungen und Woerterbuch.
 
-Der Ablauf war unspektakulaer: Eine Testdatei baute ein `SettingsPanel` mit einem
+Der Ablauf war unspektakulaer: Eine Testdatei baute eine Einstellungsseite mit einem
 frischen `UserSettings()`, ohne den Pfad umzubiegen. Ein Klick auf ein Auswahlfeld,
-das Panel speicherte — und ohne Pfadangabe speichert `save()` dorthin, wo die
+die Seite speicherte — und ohne Pfadangabe speichert `save()` dorthin, wo die
 echten Einstellungen liegen. Andere Testdateien bogen den Pfad um; diese eine
 nicht. Deshalb liegt der Schutz jetzt in `conftest.py` und gilt fuer jeden Test,
 und deshalb gibt es diese Datei: damit ein entfernter Schutz auffaellt, bevor er

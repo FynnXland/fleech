@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-APP_VERSION = "7.8.0"  # Statistik: wie schnell, wo die Zeit bleibt, wo es hakte
+APP_VERSION = "7.9.0"  # neue Oberfläche vollständig, bisherige Seiten entfernt
 
 
 def _read_build() -> str:

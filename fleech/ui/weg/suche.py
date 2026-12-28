@@ -19,8 +19,8 @@ from PySide6.QtWidgets import (
 )
 
 from ...i18n import tr
+from ..hintergrund import Hintergrund
 from ..theme import AUF_BAND, CARD, FS_KLEIN, FS_TEXT, MUTED, RADIUS_MITTEL, TEXT
-from .hintergrund import Hintergrund
 from .kopfzeile import wann
 from .masse import FLACH, HOCH, Stufe, stufe
 from .satz import satzschrift

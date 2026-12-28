@@ -8,7 +8,7 @@ import pytest
 from fleech.history import DictationRecord, HistoryStore
 from fleech.kennzahlen import Tageswert
 from fleech.llm.mitschnitt import KiAufruf
-from fleech.ui.pages.wartezeitdiagramm import WartezeitDiagramm, oberkante, satz
+from fleech.ui.weg.wartezeitdiagramm import WartezeitDiagramm, oberkante, satz
 
 HEUTE = dt.date(2026, 12, 23)
 

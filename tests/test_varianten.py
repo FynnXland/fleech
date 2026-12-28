@@ -316,26 +316,4 @@ def test_uebernahme_legt_die_regel_an_und_vergisst_die_falsche_form(
 
     assert "Cloud-Code => Claude Code" in settings.output.dictionary
     assert "Cloud-Code" not in dict(speicher.alle_begriffe())
-    # Der Editor in den Einstellungen zieht mit (sonst erst nach Neustart sichtbar).
-    assert "Cloud-Code => Claude Code" in panel._dictionary_editor.toPlainText()
-
-
-def test_gelerntes_einzeln_vergessen_in_den_einstellungen(qapp, tmp_path, monkeypatch):
-    """Die kleine Auswahlliste neben „Gelerntes vergessen": genau EINEN Begriff
-    loeschen, statt das ganze Vokabular."""
-    from uihelpers import make_main_window
-
-    speicher = KontextSpeicher()          # zeigt per conftest in tmp_path
-    speicher.lerne("claude.exe", "", "Der Cloud-Code und der MCP-Server.")
-    _fenster, panel, _store, _settings, _changed = make_main_window(tmp_path, monkeypatch)
-
-    combo = panel._kontext_begriffe
-    assert combo.count() == 2 and combo.isEnabled()
-    combo.setCurrentIndex([combo.itemData(i) for i in range(combo.count())]
-                          .index("Cloud-Code"))
-    panel._kontext_begriff_vergessen()
-
-    verbleibend = dict(speicher.alle_begriffe())
-    assert "Cloud-Code" not in verbleibend and "MCP-Server" in verbleibend
-    assert [panel._kontext_begriffe.itemData(i)
-            for i in range(panel._kontext_begriffe.count())] == ["MCP-Server"]
+    assert "dictionary" in _changed                # die laufende Pipeline erfährt davon

@@ -13,10 +13,8 @@
   "BEREINIGT": "CLEANED UP",
   "ROH": "RAW",
   "{n} Wörter": "{n} words",
-  "KI-Austausch …": "AI exchange …",
   "Kopieren": "Copy",
   "Kopiert ✓": "Copied ✓",
-  "Noch keine Daten.": "No data yet.",
   "Wörterbuch": "Dictionary",
   "Meintest du „{wort}“?": "Did you mean “{wort}”?",
   "Erkannt wurde „{erkannt}“ — das liegt nah an deinem Wörterbuch-Begriff „{gemeint}“.": "Recognized “{erkannt}” — that’s close to your dictionary term “{gemeint}”.",
@@ -94,9 +92,5 @@
   "⚠ {n} Wörter verworfen: {vorschau}": "⚠ {n} words dropped: {vorschau}",
   "Nicht eingefügt — du warst inzwischen in einem anderen Fenster. Der Text liegt in der Zwischenablage: Strg+V.": "Not inserted — you had switched to another window. The text is on the clipboard: Ctrl+V.",
   "Bereinige …": "Cleaning up…",
-  "Zum Verschieben ziehen — dann „Fertig“ klicken": "Drag to move — then click “Done”",
-  "Rechts": "Right",
-  "Links": "Left",
-  "Oben": "Top",
-  "Unten": "Bottom"
+  "Zum Verschieben ziehen — dann „Fertig“ klicken": "Drag to move — then click “Done”"
 }

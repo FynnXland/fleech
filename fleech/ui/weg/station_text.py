@@ -5,9 +5,9 @@ Spalte. Genau eins ist immer offen, und nach ihm richten sich Kopfzeile und Band
 (`diktat_gewaehlt`). Die Auswahl folgt dem neuesten Diktat, solange niemand ein älteres
 gewählt hat.
 
-Bietet dieselbe Nahtstelle wie `pages/home.py`. Dazu zwei Rückrufe, die beide fehlen
-dürfen: `on_regel(falsch, richtig)` legt eine Wörterbuch-Regel an und gibt zurück, womit
-sie wieder verschwindet; `on_aufbewahren()` öffnet die Einstellungen zum Verlauf.
+Zwei Rückrufe, die beide fehlen dürfen: `on_regel(falsch, richtig)` legt eine
+Wörterbuch-Regel an und gibt zurück, womit sie wieder verschwindet; `on_aufbewahren()`
+öffnet die Einstellungen zum Verlauf.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from ...history import HistoryStore
 from ...i18n import tr
 from ...usersettings import UserSettings
 from ...wortvergleich import vergleiche
-from ..pages.verlaufbestand import bestand_zeile
+from .verlaufbestand import bestand_zeile
 from ..theme import BG, FS_TEXT, MUTED
 from ..tonwiedergabe import TonWiedergabe
 from ..widgets import RueckgaengigLeiste
@@ -117,12 +117,6 @@ class StationText(Eintragstaten, QWidget):
             QShortcut(QKeySequence(taste), self, ziel, context=Qt.WidgetWithChildrenShortcut)
 
     # -- Nahtstelle zum Hauptfenster ----------------------------------------------------------
-
-    def apply_interface(self, ui) -> None:
-        """Die Tageszahlen stehen in der Auswertung, hier gibt es nichts auszublenden."""
-
-    def enable_hiding(self, settings, on_changed) -> None:
-        """Siehe `apply_interface`."""
 
     def refresh(self) -> None:
         self.leiste.setze_apps(self._app_namen())

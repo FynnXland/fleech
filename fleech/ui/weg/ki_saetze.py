@@ -17,12 +17,11 @@ from PySide6.QtWidgets import QMessageBox
 from ...i18n import tr
 from ...llm import apikeys, kiwahl
 from ...llm.providers import ANBIETER, AUS, EIGENER, OLLAMA, anbieter, ki_lokal
-from ..settings import ki_ausweichen
-from ..settings.ki import datenschutz_satz
+from ..hintergrund import Hintergrund
+from ..kitext import datenschutz_satz
 from .ausserdem import Ausserdem
 from .eingabe import Eingabe
 from .formatinnen import eingriffe
-from .hintergrund import Hintergrund
 from .satz import Satz
 from .satzseite import Gruppe, Warnzeile, notiz
 from .schluesselwort import Schluesselwort
@@ -55,6 +54,17 @@ def _name(ident: str) -> str:
 
 def _fuer(eintrag) -> str:
     return tr("den Server") if eintrag.id == EIGENER else tr(eintrag.name)
+
+
+def ausweich_satz(ident: str) -> str:
+    """Was passiert, wenn die KI auf diesem Rechner nicht rechtzeitig antwortet?"""
+    if not ident:
+        return tr("Antwortet die lokale KI nicht rechtzeitig, fügt Fleech den erkannten "
+                  "Text ohne Bereinigung ein. Während der Verarbeitung tut der Haken in "
+                  "der Pille dasselbe sofort.")
+    return tr("Nur wenn die lokale KI nicht rechtzeitig antwortet oder ausfällt, geht "
+              "der Text dieses einen Diktats — nicht die Tonaufnahme — an {name}. Im "
+              "Verlauf steht dann „in der Cloud bereinigt“.", name=_name(ident))
 
 
 def _schluesselsatz(wort: Schluesselwort, eintrag) -> str:
@@ -130,7 +140,7 @@ class KiSaetze:
             ("", tr("kommt der Text unbereinigt"), tr("Er bleibt auf diesem Rechner.")),
             *((a.id, tr("springt {anbieter} ein", anbieter=tr(a.name)),
                tr("Der Text dieses einen Diktats geht dann dorthin."))
-              for a in ki_ausweichen.cloud_anbieter())],
+              for a in ANBIETER if a.braucht_schluessel)],
             _hole_ausweiche, _setze_ausweiche, "ki")
         self.ausweich_erklaert = notiz()
         self.ausweich_schluessel = Schluesselwort(tr("Schlüssel dafür"))
@@ -217,7 +227,7 @@ class KiSaetze:
             tr("Ohne Schlüssel springt {anbieter} nicht ein.", anbieter=_name(wahl))
             if wahl and not self.ausweich_schluessel.da() else "")
         self.ausweich_anlegen.setText(tr("Schlüssel bei {name} anlegen", name=_name(ki.ausweichen)))
-        self.ausweich_erklaert.setText(ki_ausweichen.satz(ki.ausweichen)[0])
+        self.ausweich_erklaert.setText(ausweich_satz(ki.ausweichen))
         self._saetze["ausweichen"].setHidden(not lokal)
         self.ausweich_erklaert.setHidden(not lokal)
         self._saetze["ausweich_schluessel"].setHidden(not wahl)

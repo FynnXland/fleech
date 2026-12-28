@@ -1,7 +1,6 @@
 """Was hinter einem Diktat steckt: gesprochener Text, Verworfenes, Wartezeit, Modelle.
 
-Steht zugeklappt am offenen Eintrag („Mehr“). Bis Stimme, Wörter und Format eigene
-Stationen haben, ist das der Ort für alles, was der frühere Detailbereich zeigte.
+Steht zugeklappt am offenen Eintrag („Mehr“).
 """
 
 from __future__ import annotations
@@ -9,16 +8,39 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QGridLayout, QLabel, QSizePolicy, QWidget
 
-from ...i18n import tr
+from ...i18n import dezimal, tr
+from ...kennzahlen import LADEN_AB_MS
 from ...profiles import anzeigename
 from ...wortvergleich import vergleiche
-from ..pages.anzeigetext import dauer, ganzzahl, modelle
-from ..pages.verlaufdetail import sekunden, zeitanteile
+from ..anzeigetext import dauer, ganzzahl, modelle
 from ..theme import FS_TEXT, FS_WORT, MUTED, TEXT
 from .knopf import Knopf
 from .worttext import Worttext
 
 SPALTE = 92
+
+
+def sekunden(ms: float) -> str:
+    return dezimal(ms / 1000, 2 if ms < 9995 else 1) + " s"
+
+
+def zeitanteile(eintrag: dict, aufrufe: list) -> list[tuple[str, int]]:
+    """[(Beschriftung, ms)]: wohin die Wartezeit ging. Ohne Fenster prüfbar.
+
+    Vor 6.6.6 gab es nur die Gesamtzeit der KI; dann bleibt es bei zwei Teilen."""
+    teile = [(tr("Erkennung"), int(eintrag.get("stt_ms") or 0))]
+    ki = int(eintrag.get("llm_ms") or 0)
+    laden, lesen, schreiben = (sum(int(a.get(f) or 0) for a in aufrufe)
+                               for f in ("laden_ms", "prompt_ms", "antwort_ms"))
+    if ki and lesen + schreiben:
+        teile += [(tr("KI lädt"), laden if laden >= LADEN_AB_MS else 0),
+                  (tr("KI liest"), lesen), (tr("KI schreibt"), schreiben)]
+        # Der Rest: Prüfungen, Netz, ein warmes „Laden“ von 10 ms.
+        rest = ki - sum(ms for _t, ms in teile[1:])
+        teile.append((tr("Übriges"), rest if rest >= 50 else 0))
+    else:
+        teile.append((tr("KI"), ki))
+    return [t for t in teile if t[1] > 0]
 
 
 def aenderung(roh: str, sauber: str) -> str:
@@ -42,7 +64,7 @@ def angaben(eintrag: dict, roh: str, aufrufe: list) -> list[tuple[str, str]]:
         zeilen.append((tr("Wörter"), was))
     teile = zeitanteile(eintrag, aufrufe)
     if teile:
-        einzeln = ", ".join(f"{name} {sekunden(ms)}" for name, ms, _farbe in teile)
+        einzeln = ", ".join(f"{name} {sekunden(ms)}" for name, ms in teile)
         gesamt = int(eintrag.get("stt_ms") or 0) + int(eintrag.get("llm_ms") or 0)
         zeilen.append((tr("Wartezeit"), einzeln if len(teile) == 1
                        else f"{sekunden(gesamt)} ({einzeln})"))

@@ -129,8 +129,8 @@ formulieren vorerst nur auf Deutsch.
   behält deinen Text, wenn Zahlen oder Formeln verloren gehen.
 - **Suche über alles.** <kbd>Strg</kbd>+<kbd>K</kbd> findet Diktate, Einstellungen, Formate und
   deine Wörter in einem Feld.
-- **Verlauf und Statistik.** Frühere Diktate filtern und neu formen; dazu Sprechtempo,
-  Wartezeit, Apps und Serien.
+- **Verlauf und Statistik.** Frühere Diktate filtern und neu formen; dazu, wie lange du
+  wartest, wo die Zeit bleibt und wo es hakte, und von dort zur passenden Einstellung, falls es eine gibt.
 - **Deutsch und Englisch.** Die Sprache gilt global oder je Format.
 
 <details>
@@ -200,9 +200,10 @@ folgt dem hellen oder dunklen App-Modus von Windows (nach einem Neustart; unter 
 **Format → *KI*:** auf diesem Rechner, mit eigenem Schlüssel oder ohne KI.
 <p align="center"><img src="docs/media/settings-ai.de.png" width="838" alt="KI-Einstellungen an der Station Format: Die KI auf diesem Rechner ist gewählt"></p>
 
-**Statistik:** wie viel und wie schnell du diktierst, wie lange du wartest, dazu
-Wörterbuch-Vorschläge für Wörter, die immer wieder falsch erkannt werden.
-<p align="center"><img src="docs/media/insights.de.png" width="838" alt="Statistik: Diktate, Wörter, gesparte Zeit, Wartezeit je Tag und ein Wörterbuch-Vorschlag"></p>
+**Statistik:** wie lange du wartest und warum, wo es hakte, dazu Wörterbuch-Vorschläge für
+Wörter, die immer wieder falsch erkannt werden. Die Zeiten gehören zu
+erfundenen Beispieldaten und sagen nichts über dein Tempo.
+<p align="center"><img src="docs/media/insights.de.png" width="838" alt="Statistik: ein Satz zur Wartezeit, darunter, wo die Zeit bleibt, wo es hakte, und ein Wörterbuch-Vorschlag"></p>
 
 </details>
 

@@ -10,7 +10,7 @@ import weakref
 
 import pytest
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtWidgets import QCheckBox, QLineEdit, QMessageBox
+from PySide6.QtWidgets import QCheckBox, QMessageBox
 
 from fleech.history import DictationRecord
 from fleech.speicherbedarf import Stand
@@ -210,7 +210,7 @@ def test_verlauf_und_aufnahmen_loeschen_nur_nach_rueckfrage(fenster, monkeypatch
     from fleech.tonarchiv import TonArchiv
 
     gerufen = []
-    fenster.settings_panel._on_clear_history = lambda: gerufen.append(1)   # fragt selbst nach
+    fenster._dienst.on_clear_history = lambda: gerufen.append(1)   # fragt selbst nach
     fenster.allgemein.verlauf_weg.click()
     assert gerufen == [1]
     TonArchiv().speichere(1, np.zeros(1600, np.float32), 16000)
@@ -234,7 +234,7 @@ def test_updatesuche_haelt_das_fenster_nicht_an(fenster, qapp, monkeypatch):
     frei, geoeffnet = threading.Event(), []
     monkeypatch.setattr(updates, "check_for_updates",
                         lambda _q: frei.wait(5) and {"status": "update_available", "latest": "9.9.9"})
-    fenster.settings_panel._test_hooks = {"open_update": lambda: geoeffnet.append(1)}
+    fenster._dienst.test_hooks = {"open_update": lambda: geoeffnet.append(1)}
     seite = fenster.allgemein
     seite.suchknopf.click()
     assert seite.gefunden.text() == "Suche …" and not seite.suchknopf.isEnabled()
@@ -261,7 +261,7 @@ def test_belegung_wird_beim_zeigen_gemessen(fenster, qapp, monkeypatch):
 # -- Wege --------------------------------------------------------------------------------------------------
 
 
-def test_wege_von_und_zu_der_seite(fenster, qapp):
+def test_verlauf_einschalten_fuehrt_zu_deinen_daten(fenster, qapp):
     fenster.resize(1120, 780)
     fenster.show()
     fenster._oeffne_datenschutz()                     # „Verlauf einschalten …“ im leeren Verlauf
@@ -269,37 +269,6 @@ def test_wege_von_und_zu_der_seite(fenster, qapp):
     seite = fenster.allgemein
     oben = seite.daten.mapTo(seite.rollbereich.viewport(), QPoint(0, 0)).y()
     assert fenster._stack.currentWidget() is seite and 0 <= oben < 40
-    panel = fenster.settings_panel
-    for tat, name in ((seite._zu_einstellungen, "Diktieren"), (seite._zu_formaten, "")):
-        fenster.show_page("allgemein")
-        tat()
-        assert fenster._stack.currentWidget() is (panel if name else fenster.profiles)
-        assert not name or panel.PAGES[panel._nav.currentRow()] == name
-
-
-def test_beide_ansichten_zeigen_denselben_stand(fenster):
-    panel = fenster.settings_panel
-    _hake(fenster, "updates_pruefen")
-    fenster.settings.general.display_name = "Alex Beispiel"
-    fenster.show_page("settings")
-    haken = panel._pages.widget(7).findChildren(QCheckBox)
-    assert next(h for h in haken if h.accessibleName() == "Automatisch nach Updates suchen"
-                or "Automatisch" in h.text()).isChecked() is False
-    name = next(f for f in panel._pages.widget(7).findChildren(QLineEdit)
-                if f.text() == "Alex Beispiel")
-    name.setText("Kim Muster")
-    fenster.show_page("allgemein")
-    assert "Kim Muster" in _satz(fenster, "name")
-
-
-def test_erneut_speichern_schreibt_keine_alten_textfelder(fenster):
-    """Die alte Seite kennt noch den vorigen Namen; „Erneut versuchen“ darf ihn nicht
-    zurückschreiben."""
-    fenster.settings.general.display_name = "Alex Beispiel"
-    fenster.settings.output.trigger_word = "Bonsai"
-    fenster.allgemein._erneut()
-    neu = UserSettings.load()
-    assert (neu.general.display_name, neu.output.trigger_word) == ("Alex Beispiel", "Bonsai")
 
 
 def test_oeffnen_aendert_nichts(fenster):

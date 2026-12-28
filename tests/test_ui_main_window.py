@@ -12,67 +12,6 @@ from fleech.usersettings import UserSettings
 from uihelpers import make_main_window, warte_statistik
 
 
-def test_settings_panel_builds_all_pages(qapp, tmp_path, monkeypatch):
-    _w, panel, _s, _st, _c = make_main_window(tmp_path, monkeypatch)
-    from fleech.ui.settings_window import SettingsPanel
-
-    assert panel._pages.count() == len(SettingsPanel.PAGES)
-
-def test_autostart_toggle_warns_but_keeps_wish_when_write_fails(qapp, tmp_path, monkeypatch):
-    """Schlaegt das Schreiben fehl (Antivirus blockt den Run-Key), wird gewarnt —
-    der WUNSCH bleibt aber gespeichert.
-
-    Frueher sprang die Checkbox zurueck und `general.autostart` wurde False. Das
-    war ein selbstverstaerkender Fehler: Beim naechsten Start sah der Abgleich
-    „Wunsch = aus, Eintrag da" und loeschte den Eintrag aktiv — ein einziger
-    fehlgeschlagener Schreibversuch schaltete den Autostart dauerhaft ab. Real im
-    Log nachweisbar gewesen.
-    """
-    from fleech.ui import autostart
-
-    monkeypatch.setattr(autostart, "set_autostart", lambda enabled: False)
-    monkeypatch.setattr(autostart, "is_autostart_enabled", lambda: False)
-    monkeypatch.setattr(autostart, "blocked_by_system", lambda: False)
-
-    _w, panel, _s, settings, _c = make_main_window(tmp_path, monkeypatch)
-    panel._autostart_cb.setChecked(True)     # Nutzer aktiviert Autostart
-    qapp.processEvents()
-    assert settings.general.autostart is True         # Wunsch ueberlebt
-    assert not panel._autostart_warn.isHidden()       # aber ehrlich gewarnt
-
-def test_autostart_toggle_persists_when_write_succeeds(qapp, tmp_path, monkeypatch):
-    from fleech.ui import autostart
-
-    state = {"on": False}
-    monkeypatch.setattr(autostart, "set_autostart",
-                        lambda enabled: (state.update(on=enabled), True)[1])
-    monkeypatch.setattr(autostart, "is_autostart_enabled", lambda: state["on"])
-
-    _w, panel, _s, settings, _c = make_main_window(tmp_path, monkeypatch)
-    panel._autostart_cb.setChecked(True)
-    qapp.processEvents()
-    assert panel._autostart_cb.isChecked() is True
-    assert settings.general.autostart is True
-    assert panel._autostart_warn.isHidden()           # keine Warnung noetig
-
-def test_settings_save_button_and_commit(qapp, tmp_path, monkeypatch):
-    from PySide6.QtWidgets import QLineEdit
-
-    _w, panel, _s, settings, _c = make_main_window(tmp_path, monkeypatch)
-    # Anzeigename-Feld finden und Text setzen OHNE editingFinished auszuloesen.
-    name_field = None
-    for le in panel.findChildren(QLineEdit):
-        if le.placeholderText().startswith("leer = Windows"):
-            name_field = le
-            break
-    assert name_field is not None
-    name_field.setText("Alex")
-    assert settings.general.display_name == ""   # noch nicht committet
-
-    panel._save_now()                            # commit + speichern (seit 6.6.3 ohne Knopf)
-    assert settings.general.display_name == "Alex"   # commit() hat uebernommen
-    assert not panel._fuss.zeigt_fehler()
-
 def test_main_window_close_saves_geometry_and_goes_to_tray(qapp, tmp_path, monkeypatch):
     window, _p, _st, settings, changed = make_main_window(tmp_path, monkeypatch)
     window.close()  # closeEvent → Geometrie gespeichert + Tray-Callback
@@ -89,12 +28,11 @@ def test_main_window_navigation_and_refresh(qapp, tmp_path, monkeypatch):
     window.show_page("home")
     assert window._stack.currentIndex() == 0
     assert len(window.home.liste.eintraege()) == 3
-    window.show_page("profiles")
-    assert window._stack.currentIndex() == 2
-    window.show_page("apps")
-    assert window._stack.currentIndex() == 3
-    window.show_page("settings")
-    assert window._stack.currentIndex() == 4
+    for i, name in enumerate(window.PAGE_KEYS):
+        window.show_page(name)
+        assert window._stack.currentIndex() == i and window._stack.currentWidget() is getattr(window, name)
+    window.show_page("settings")                       # unbekannt: zurück zum Verlauf
+    assert window._stack.currentWidget() is window.home
 
 def test_main_window_empty_store_shows_hint(qapp, tmp_path, monkeypatch):
     window, _p, _st, _s, _c = make_main_window(tmp_path, monkeypatch, with_data=False)
@@ -130,7 +68,8 @@ def test_usage_bar_fill_proportional_to_share(qapp):
     winzigen, share-unabhaengigen Streifen ein. UsageBar malt selbst bei jedem
     paintEvent anhand der AKTUELLEN Breite — muss fuer jeden Anteil proportional
     bleiben, auch bei sehr kleinen Prozentwerten (2 %, 1 %)."""
-    from fleech.ui.main_window import ACCENT_DIM, UsageBar
+    from fleech.ui.theme import ACCENT_DIM
+    from fleech.ui.widgets import UsageBar
 
     bar = UsageBar()
     bar.resize(200, bar.height())  # Hoehe ist fixiert (6px, Design-System)
@@ -210,39 +149,11 @@ def test_insights_advice_offers_one_click_rule(qapp, tmp_path, monkeypatch):
     buttons[0].click()
     qapp.processEvents()
     assert "kimano => Kimono" in settings.output.dictionary
-    # Der Editor in den Einstellungen zieht mit (sonst erst nach Neustart sichtbar).
-    assert "kimano => Kimono" in panel._dictionary_editor.toPlainText()
+    window.show_page("woerter")             # steht auch in der Liste der Station
+    assert any(z.rechts == "Kimono" for z in window.woerter.woerter.quelle.zeilen())
     # Zweiter Klick darf keine Dublette anlegen.
     window._add_dictionary_rule("kimano", "Kimono")
     assert settings.output.dictionary.count("kimano => Kimono") == 1
-
-def test_karten_ausblenden_und_zurueckholen(qapp, tmp_path, monkeypatch):
-    """Die Seite „Oberflaeche" mit zwoelf Checkboxen ist entfallen: Ausblenden
-    passiert per Rechtsklick an der Karte, Zurueckholen sammelt ein Knopf."""
-    from dataclasses import fields
-
-    from fleech.usersettings import InterfaceSettings
-
-    from fleech.ui.settings_window import SettingsPanel
-
-    assert "Oberfläche" not in SettingsPanel.PAGES
-
-    _w, panel, _st, settings, changed = make_main_window(tmp_path, monkeypatch)
-    # Wie ein Rechtsklick-Ausblenden: mehrere Karten aus.
-    settings.interface.insights_show_wpm = False
-    settings.interface.home_show_stats = False
-
-    panel._restore_cards()
-
-    # Nur die Sichtbarkeits-Felder: „profiles_advanced" ist ein Bedien-Schalter,
-    # keine Karte — der Knopf darf ihn nicht mit umlegen.
-    assert all(getattr(settings.interface, f.name) for f in fields(InterfaceSettings)
-               if "_show_" in f.name)
-    assert settings.interface.profiles_advanced is False
-    assert "interface" in changed
-    assert "2 Bereich(e)" in panel._cards_hint.text()
-
-
 
 def test_woerter_karte_zeigt_einen_buchvergleich():
     """Die Zeile unter „Wörter diktiert" trug bis v3.7.3 den Lokal-Anteil. Seit es
@@ -322,9 +233,7 @@ def test_ignorieren_knopf_schreibt_in_die_ignorier_liste(qapp, tmp_path, monkeyp
 
     settings = UserSettings()
     monkeypatch.setattr(UserSettings, "save", lambda self, path=None: None)
-    notified: list = []
     page, _taken = _advice_page(tmp_path, settings, [("kimano", "Kimono")])
-    page.vorschlaege._on_ignoriert = lambda: notified.append(True)
 
     ignore = [b for b in page.vorschlaege.reihen.zeilen[0].knoepfe
               if b.text() == "Nicht mehr fragen"]
@@ -332,7 +241,6 @@ def test_ignorieren_knopf_schreibt_in_die_ignorier_liste(qapp, tmp_path, monkeyp
     ignore[0].click()
 
     assert "kimano => kimono" in settings.output.dictionary_ignores
-    assert notified                       # Woerterbuch-Editor wurde benachrichtigt
     assert not any("kimano" in t for t in _advice_labels(page))
     assert settings.output.dictionary_ignores.count("kimano => kimono") == 1
 
@@ -373,7 +281,7 @@ def test_weitere_vorschlaege_ruecken_nach(qapp, tmp_path):
 
 def test_dauer_waehlt_die_passende_einheit():
     """„0,05 h" sagt niemandem etwas, „906 min" auch nicht mehr."""
-    from fleech.ui.main_window import _dauer
+    from fleech.ui.widgets import _dauer
 
     assert _dauer(0) == "0 s"
     assert _dauer(46) == "46 s"          # Ø je Diktat — nicht auf „1 min" runden
@@ -383,19 +291,3 @@ def test_dauer_waehlt_die_passende_einheit():
     assert _dauer(3900) == "1 h 5 min"
     assert _dauer(54360) == "15,1 Stunden"
     assert _dauer(None) == "0 s" and _dauer(-5) == "0 s"
-
-def test_diktierzeit_kommt_aus_der_echten_sprechzeit():
-    """Nicht aus Woertern/WPM gerechnet — das waere ein Zirkelschluss (WPM stammt
-    aus denselben zwei Zahlen) und wuerde Pausen und Verworfenes unterschlagen."""
-    import types
-
-    from fleech.ui.main_window import _diktierzeit_text
-
-    text = _diktierzeit_text(types.SimpleNamespace(
-        total_audio_seconds=54360, total_dictations=1174))
-    assert "15,1 Stunden gesprochen" in text
-    assert "Ø 46 s je Diktat" in text
-
-    leer = _diktierzeit_text(types.SimpleNamespace(
-        total_audio_seconds=0, total_dictations=0))
-    assert "Noch keine" in leer

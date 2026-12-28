@@ -4,7 +4,7 @@ Zweck: alles klaeren, ohne das das erste Diktat scheitert — und dabei laden, w
 Fleech braucht. Die Downloads beginnen, sobald die KI gewaehlt ist, und laufen
 im Hintergrund weiter, waehrend man Mikrofon und Taste einstellt; eine Zeile am
 unteren Rand zeigt Stand und Restzeit. Alles hier ist auch spaeter in den
-Einstellungen aenderbar; aus Einstellungen → Allgemein erneut aufrufbar.
+Einstellungen aenderbar; unter Allgemein → Außerdem erneut aufrufbar.
 
 Die Seiten liegen in `ui/onboardingseiten/` (je Seite ein Modul); hier stehen der
 Rahmen, die Navigation, das Mikrofon mit seinem Pegel-Stream und die Reaktionen.
@@ -110,6 +110,7 @@ class OnboardingDialog(QDialog):
         outer.addWidget(self._download_zeile)
 
         nav = QHBoxLayout()
+        outer.addLayout(nav)
         self._back_btn = style_button(QPushButton(tr("Zurück")))
         self._next_btn = style_button(QPushButton(tr("Weiter")), "primary")
         self._skip_btn = QPushButton(tr("Überspringen"))
@@ -125,7 +126,6 @@ class OnboardingDialog(QDialog):
         nav.addStretch(1)
         nav.addWidget(self._back_btn)
         nav.addWidget(self._next_btn)
-        outer.addLayout(nav)
 
         self._back_btn.clicked.connect(self._go_back)
         self._next_btn.clicked.connect(self._go_next)

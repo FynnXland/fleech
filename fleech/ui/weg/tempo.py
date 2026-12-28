@@ -3,12 +3,11 @@ was gerade belegt ist."""
 
 from __future__ import annotations
 
-from ...i18n import tr
+from ...i18n import dezimal, tr
 from ...llm.providers import AUS, ki_lokal
-from ..settings.leistung import Freigaben, gb
+from ..hintergrund import Hintergrund
 from .ausserdem import Ausserdem
-from .hintergrund import Hintergrund
-from .satz import Satz
+from .freigaben import Freigaben
 from .satzseite import Gruppe, notiz
 
 IMMER, NIE = "always", "off"
@@ -32,6 +31,10 @@ def dauer(wahl) -> str:
     if wahl == IMMER:
         return tr("dauerhaft")
     return tr("{n} Minuten lang", n=wahl) if isinstance(wahl, int) else tr("nicht")
+
+
+def gb(n: int | None) -> str:
+    return tr("nicht messbar") if n is None else dezimal(n / 1024 ** 3, 1) + " GB"
 
 
 def belegung_satz(stand) -> str:
@@ -70,7 +73,7 @@ class Tempo:
             self.belegung,
             Ausserdem(tr("Neu messen, wann die KI zuletzt weichen musste"), [
                 self._satz("messen", messen=self._knopf(tr("Neu messen"), self._miss)),
-                notiz(tr("Zuletzt freigegeben:")), Freigaben(self._panel)])])
+                notiz(tr("Zuletzt freigegeben:")), Freigaben(self._dienst)])])
 
     def _zeige_tempo(self) -> None:
         s = self.settings

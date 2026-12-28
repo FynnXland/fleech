@@ -1,9 +1,6 @@
 """Station Stimme: Taste, Mikrofon, Pille, Töne und Ruhe — als Sätze (Bauplan, Schritt 5).
 
-Ersetzt die Zeilen von „Diktieren“, „Pille & Töne“ und „Ruhe & Spiele“, soweit sie zur
-Stimme gehören. Die alten Seiten gibt es noch; beide zeigen denselben Stand, weil beide
-beim Öffnen aus `settings` lesen (`refresh` hier, `settings/nachziehen.py` dort).
-Gespeichert wird weiter über das `SettingsPanel`.
+Gespeichert wird über den `Einstellungsdienst`.
 """
 
 from __future__ import annotations
@@ -39,9 +36,9 @@ def sekunden(hundertstel: int) -> str:
 class StationStimme(Satzseite):
     NAME = "stationStimme"
 
-    def __init__(self, settings, panel):
-        super().__init__(settings, panel)
-        panel.pille_in_arbeit.connect(self._zeige_bearbeiten)
+    def __init__(self, settings, dienst):
+        super().__init__(settings, dienst)
+        dienst.pille_in_arbeit.connect(self._zeige_bearbeiten)
 
     # -- Aufbau ------------------------------------------------------------------------
 
@@ -80,7 +77,7 @@ class StationStimme(Satzseite):
 
     def _lies_mikrofone(self) -> None:
         # Erst beim Aufklappen: So steht auch ein eben eingestecktes Mikrofon da.
-        self.mikrofon.setze_optionen(self._mikrofone(self._panel._list_microphones()))
+        self.mikrofon.setze_optionen(self._mikrofone(self._dienst.list_microphones()))
 
     def _sprechen(self) -> Gruppe:
         f = self.felder
@@ -193,7 +190,7 @@ class StationStimme(Satzseite):
             self.felder.lade()           # die Warnung „bereits belegt“ steht an beiden Tasten
 
     def _platz_gewaehlt(self, platz: str) -> None:
-        self._panel._overlay_hooks.get("apply_preset", _nichts)(platz)
+        self._dienst.overlay_hooks.get("apply_preset", _nichts)(platz)
         self.refresh()
 
     def _rand_gewaehlt(self, stufe: str) -> None:
@@ -201,14 +198,14 @@ class StationStimme(Satzseite):
         self._speichere("overlay")
 
     def _bearbeite_pille(self) -> None:
-        self._panel._on_overlay_edit_clicked()
+        self._dienst.schalte_pille_um()
 
     def _setze_pille_zurueck(self) -> None:
-        self._panel._overlay_hooks.get("reset", _nichts)()
+        self._dienst.overlay_hooks.get("reset", _nichts)()
         self.refresh()
 
     def _teste_ton(self) -> None:
-        self._panel._test_hooks.get("sound", _nichts)()
+        self._dienst.test_hooks.get("sound", _nichts)()
 
 
 def _nichts(*_werte) -> None:

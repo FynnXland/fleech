@@ -10,8 +10,8 @@ import pytest
 from fleech.history import DictationRecord, HistoryStore
 from fleech.llm.mitschnitt import KiAufruf
 from fleech.ui import tonwiedergabe
-from fleech.ui.pages.anzeigetext import dauer, modelle
-from fleech.ui.pages.verlaufbestand import bestand_zeile
+from fleech.ui.anzeigetext import dauer, modelle
+from fleech.ui.weg.verlaufbestand import bestand_zeile
 
 RATE = 16000
 TON = np.zeros(RATE, np.float32)
@@ -141,72 +141,6 @@ def test_fehlende_oder_kaputte_aufnahme_wird_gemeldet(qapp, strom, lies):
 
 
 # -- Seite -----------------------------------------------------------------------------------
-
-@pytest.fixture
-def seite(qapp, tmp_path, strom):
-    from fleech.ui.pages.home import HomePage
-    from fleech.usersettings import UserSettings
-
-    store = HistoryStore(tmp_path / "h.db")
-    ohne = _diktat(store, [_ki("gemma3:4b-text")])
-    mit = _diktat(store, [_ki("gemma4:e2b")], stt="large-v3-turbo", ton=True)
-    s = HomePage(UserSettings(), store)
-    s.refresh()
-    return s, ohne, mit
-
-
-def _zeilen(s):
-    from fleech.ui.pages.verlaufzeile import zeilen_in
-
-    return {z.entry_id: z for z in zeilen_in(s._timeline_holder)}
-
-
-def test_zeile_zeigt_modell_und_abspielknopf(seite):
-    s, ohne, mit = seite
-    z = _zeilen(s)
-    assert z[mit]._modell._full == "gemma4:e2b" and "large-v3-turbo" in z[mit]._modell.toolTip()
-    assert not z[mit]._ton_btn.isHidden() and z[ohne]._ton_btn.isHidden()
-    z[mit]._ton_btn.click()
-    assert s.wiedergabe.nummer == mit and z[mit]._ton_btn.toolTip() == "Wiedergabe anhalten"
-    s.refresh()                                   # neues Diktat waehrend der Wiedergabe
-    assert _zeilen(s)[mit]._ton_btn.toolTip() == "Wiedergabe anhalten"
-
-
-def test_schmale_zeile_gibt_den_platz_dem_text(qapp):
-    from fleech.ui.pages.verlaufzeile import HistoryEntryRow
-
-    z = HistoryEntryRow({"id": 1, "ts": time.time(), "cleaned": "Text", "ton": True,
-                         "ki_modell": "gemma4:e2b"}, lambda nr: None)
-    z.resize(360, 36); z.grab()
-    assert z._modell.isHidden()
-    z.resize(700, 36); z.grab()
-    assert not z._modell.isHidden()
-
-
-def test_loeschen_und_verlassen_halten_an(seite, strom):
-    s, _ohne, mit = seite
-    s.wiedergabe.umschalten(mit)
-    s._delete_entry(mit)
-    assert strom[-1].closed and s.wiedergabe.nummer == 0
-    s._loeschen_zurueck()
-    s.wiedergabe.umschalten(mit)
-    s.hide(); s.hideEvent(__import__("PySide6.QtGui", fromlist=["QHideEvent"]).QHideEvent())
-    assert strom[-1].closed
-
-
-def test_menue_und_detail_bieten_die_aufnahme_an(seite):
-    s, ohne, mit = seite
-    e = {x["id"]: x for x in s.store.recent()}
-    texte = lambda x: [a.text() for a in s._baue_eintrag_menue(x).actions()]
-    assert "Aufnahme anhören" in texte(e[mit]) and "Aufnahme anhören" not in texte(e[ohne])
-    s._waehle(mit)
-    knopf = s._detail._ton
-    assert knopf.text() == "Anhören · 1:06"
-    knopf.click()
-    assert s.wiedergabe.nummer == mit and knopf.text() == "Wiedergabe anhalten"
-    s._waehle(ohne)
-    assert knopf.isHidden()
-
 
 def test_nach_dem_speichern_wird_der_verlauf_neu_gezeichnet(tmp_path):
     from fleech.ui.desktopapp.datenschutz import DatenschutzMixin

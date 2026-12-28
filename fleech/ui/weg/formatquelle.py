@@ -15,8 +15,8 @@ from ... import formatpflege as pflege
 from ...formatpflege import aufzaehlung
 from ...i18n import tr
 from ...profiles import anzeigename, profile_color
-from ..pages.appsvorschlaege import vorschlaege
-from ..pages.titelvorschlag import angebot, merke, segmente
+from .appsvorschlaege import vorschlaege
+from .titelvorschlag import angebot, merke, segmente
 from .diktatbild import app_name
 
 log = logging.getLogger(__name__)

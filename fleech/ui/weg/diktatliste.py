@@ -13,7 +13,7 @@ from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import QFrame, QLabel, QScrollArea, QWidget
 
 from ...i18n import tr
-from ..pages.anzeigetext import datum
+from ..anzeigetext import datum
 from ..theme import BG, FS_TEXT, TEXT
 from .eintrag import FLACH_UNTER, Eintrag, Masse, masse
 

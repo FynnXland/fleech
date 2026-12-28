@@ -95,11 +95,11 @@ class KiAustauschDialog(QDialog):
         outer.addWidget(scroll, 1)
 
         knoepfe = QHBoxLayout()
+        outer.addLayout(knoepfe)
         knoepfe.addStretch(1)
         schliessen = style_button(QPushButton(tr("Schließen")), "ghost")
         schliessen.clicked.connect(self.accept)
         knoepfe.addWidget(schliessen)
-        outer.addLayout(knoepfe)
 
     def _baue_aufruf(self, box: QVBoxLayout, aufruf: dict, gesamt: int) -> None:
         titel = QLabel(kopfzeile(aufruf, gesamt))
@@ -129,8 +129,8 @@ class KiAustauschDialog(QDialog):
             # Gebundene Methode statt Lambda: kein Python-Zyklus ueber Qt-Objekte.
             knopf.toggled.connect(feld.setVisible)
             reihe = QHBoxLayout()
+            box.addLayout(reihe)
             reihe.addWidget(knopf)
             reihe.addStretch(1)
-            box.addLayout(reihe)
             box.addWidget(feld)
             self._prompt_felder.append(feld)

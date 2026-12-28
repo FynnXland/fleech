@@ -96,7 +96,7 @@ def test_speichern_hinterlaesst_keine_temp_datei(werk):
 
 
 def test_dialog_zeigt_den_prompt_und_speichert(qapp, werk, monkeypatch):
-    from fleech.ui.main_window import PromptDialog
+    from fleech.ui.dialogs import PromptDialog
 
     dlg = PromptDialog("email")
     monkeypatch.setattr(dlg, "_prompts_dir", werk)
@@ -113,7 +113,7 @@ def test_dialog_zeigt_den_prompt_und_speichert(qapp, werk, monkeypatch):
 
 def test_leerer_prompt_wird_nicht_gespeichert(qapp, werk, monkeypatch):
     """Ein leerer System-Prompt würde die Bereinigung stillschweigend ruinieren."""
-    from fleech.ui.main_window import PromptDialog
+    from fleech.ui.dialogs import PromptDialog
 
     dlg = PromptDialog("email")
     monkeypatch.setattr(dlg, "_prompts_dir", werk)

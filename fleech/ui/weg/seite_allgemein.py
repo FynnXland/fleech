@@ -1,8 +1,6 @@
 """Seite Allgemein: was zu keiner Station gehört (Bauplan, Schritt 5).
 
 Start, Tempo, Einfügen, Benachrichtigungen, die eigenen Daten, Updates und Fehlersuche.
-Ersetzt die Seiten „Allgemein“, „Datenschutz“ und „Leistung“. Die bisherige Ansicht bleibt
-bis Schritt 9 erreichbar, unten auf dieser Seite.
 """
 
 from __future__ import annotations
@@ -12,11 +10,10 @@ from functools import partial
 from ... import i18n
 from ...i18n import tr
 from ...usersettings import TOAST_LEVELS, apply_toast_level, toast_level
-from ..settings.advanced import suchergebnis, wayland_hinweis
-from ..settings.allgemein import autostart_warnung, setze_autostart
+from ..einstellungsdienst import autostart_warnung, setze_autostart
+from ..hintergrund import Hintergrund
 from .ausserdem import Ausserdem
 from .deine_daten import DeineDaten
-from .hintergrund import Hintergrund
 from .satz import Satz
 from .satzseite import Gruppe, Satzseite, Warnzeile, notiz
 from .tempo import Tempo
@@ -33,13 +30,13 @@ def _setze_banner(settings, stufe: str) -> None:
 class SeiteAllgemein(DeineDaten, Tempo, Satzseite):
     NAME = "seiteAllgemein"
 
-    def __init__(self, settings, panel, verlauf):
+    def __init__(self, settings, dienst, verlauf):
         self._verlauf = verlauf
-        super().__init__(settings, panel)
+        super().__init__(settings, dienst)
 
     def baue(self) -> list[Gruppe]:
         return [self._start(), self._tempo(), self._einfuegen(), self._benachrichtigungen(),
-                self._daten(), self._updates(), self._fehlersuche(), self._bisherige()]
+                self._daten(), self._updates(), self._fehlersuche()]
 
     def _start(self) -> Gruppe:
         f = self.felder
@@ -111,13 +108,6 @@ class SeiteAllgemein(DeineDaten, Tempo, Satzseite):
             notiz(tr("Es liegt in {pfad}.", pfad=SETTINGS_DIR / "fleech.log")),
             self._haken("protokolltext", "datenschutz")])
 
-    def _bisherige(self) -> Gruppe:
-        """Bis die alten Seiten gehen (Schritt 9)."""
-        return Gruppe(tr("Bisherige Ansicht"), [
-            Satz(tr("Die bisherigen Seiten gibt es auch noch: {einstellungen} {formate}"),
-                 {"einstellungen": self._knopf(tr("Einstellungen"), self._zu_einstellungen),
-                  "formate": self._knopf(tr("Formate und Apps"), self._zu_formaten)})])
-
     # -- Anzeigen ----------------------------------------------------------------------------
 
     def fassungen(self) -> dict[str, str]:
@@ -149,13 +139,13 @@ class SeiteAllgemein(DeineDaten, Tempo, Satzseite):
             self.refresh()
 
     def _starte_neu(self) -> None:
-        self._panel._on_changed("neustart")
+        self._dienst.on_changed("neustart")
 
     def _zeige_einfuehrung(self) -> None:
-        self._panel._show_onboarding()
+        self._dienst.on_changed("onboarding")
 
     def _teste_banner(self) -> None:
-        self._panel._test_hooks.get("toast", _nichts)()
+        self._dienst.test_hooks.get("toast", _nichts)()
 
     def _suche_updates(self) -> None:
         from ..updates import check_for_updates
@@ -169,17 +159,34 @@ class SeiteAllgemein(DeineDaten, Tempo, Satzseite):
         self.suchknopf.setEnabled(True)
         self._zeige_gefunden(suchergebnis(ergebnis))
         if ergebnis["status"] == "update_available":
-            self._panel._test_hooks.get("open_update", _nichts)()    # Dialog mit Notizen
+            self._dienst.test_hooks.get("open_update", _nichts)()    # Dialog mit Notizen
 
     def _zeige_gefunden(self, text: str) -> None:
         self.gefunden.setText(text)
         self.gefunden.setHidden(False)
 
-    def _zu_einstellungen(self) -> None:
-        self.seite_gewuenscht.emit("Diktieren")
 
-    def _zu_formaten(self) -> None:
-        self.seite_gewuenscht.emit("formate")
+def wayland_hinweis() -> str:
+    """Wayland ehrlich benennen, statt Funktionen still ausfallen zu lassen; sonst ""."""
+    from ...platformpaths import WAYLAND_LIMITS, session_kind
+
+    if session_kind() != "wayland":
+        return ""
+    return tr("Wayland erkannt — folgende Funktionen sind hier eingeschränkt:\n"
+              "{limits}\nUnter einer X11-Sitzung laufen sie vollständig.",
+              limits="\n".join(f"• {tr(t)}" for t in WAYLAND_LIMITS))
+
+
+def suchergebnis(ergebnis: dict) -> str:
+    """Was die Suche nach Updates ergab, in einem Satz."""
+    status = ergebnis["status"]
+    if status == "update_available":
+        return tr("Update {version} verfügbar.", version=ergebnis["latest"])
+    if status == "up_to_date":
+        return tr("Aktuell.")
+    if status == "no_release":
+        return tr("Noch keine Veröffentlichung vorhanden.")
+    return tr("Fehlgeschlagen: {meldung}", meldung=ergebnis.get("message", "")[:60])
 
 
 def _nichts(*_werte) -> None:

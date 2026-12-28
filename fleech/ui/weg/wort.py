@@ -14,7 +14,9 @@ from __future__ import annotations
 from math import ceil
 
 from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFontMetrics, QFontMetricsF, QPainter, QPen
+from PySide6.QtGui import (
+    QColor, QFontMetrics, QFontMetricsF, QGuiApplication, QPainter, QPen,
+)
 from PySide6.QtWidgets import (
     QAbstractButton, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QSlider,
     QStyle, QStyledItemDelegate, QVBoxLayout,
@@ -156,7 +158,11 @@ class _Fenster(QFrame):
         p.end()
 
     def zeige_unter(self, wort: Wort) -> None:
-        platz = wort.screen().availableGeometry()
+        # Nicht `wort.screen()`: PySide hängt den Bildschirm dann an das Wort. Stirbt eines
+        # von zweien, die gefragt haben, ist der Speicher kaputt (Absturz irgendwo später).
+        mitte = wort.mapToGlobal(wort.rect().center())
+        bild = QGuiApplication.screenAt(mitte) or QGuiApplication.primaryScreen()
+        platz = bild.availableGeometry()
         groesse = self.sizeHint().boundedTo(platz.size())
         ort = wort.mapToGlobal(QPoint(0, wort.height() + 2))
         if ort.y() + groesse.height() > platz.bottom():

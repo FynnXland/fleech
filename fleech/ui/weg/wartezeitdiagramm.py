@@ -23,7 +23,7 @@ from ...kennzahlen import NEUN_VON_ZEHN_AB, Tageswert, perzentil
 from ..theme import (
     ACCENT, ACCENT_DIM, BG, FONT_MONO, FS_KLEIN, MUTED, TEXT_2, TRACK,
 )
-from .anzeigetext import datum, tag_kurz
+from ..anzeigetext import datum, tag_kurz
 
 _LINKS, _RECHTS, _OBEN, _UNTEN = 54, 8, 12, 22        # links passt „0,25 s“
 

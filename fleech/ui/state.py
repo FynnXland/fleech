@@ -24,7 +24,7 @@ class StateBus(QObject):
     state_changed = Signal(object)   # AppState
     feedback = Signal(str)           # kurzer Fortschritts-/Feedbacktext
     preview_text = Signal(str)       # rohe Streaming-Hypothese (M4)
-    history_changed = Signal()       # neues Diktat aufgezeichnet (Home/Insights)
+    history_changed = Signal()       # neues Diktat aufgezeichnet (Verlauf/Statistik)
     transcript_ready = Signal(str)   # fertiger, eingefuegter Text (Overlay-Einblendung)
     injection_fallback = Signal()    # Text kam als ROHTEXT (Modell weg/Ausgabe verworfen)
     # Laengerer Zwischenschritt waehrend der Verarbeitung ("Modell wird geladen …").

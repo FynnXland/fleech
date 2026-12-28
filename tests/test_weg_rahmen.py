@@ -151,31 +151,16 @@ def _gewaehlt(fenster) -> str:
 
 def test_jede_station_fuehrt_zu_ihrer_seite(fenster):
     assert _gewaehlt(fenster) == "text"
-    for station, seite, zeile in (("stimme", "stimme", None), ("woerter", "woerter", None),
-                                  ("format", "format", None), ("text", "home", None)):
+    for station, seite in (("stimme", "stimme"), ("woerter", "woerter"), ("format", "format"),
+                           ("text", "home")):
         fenster.band.stationen[station].click()
         assert fenster.PAGE_KEYS[fenster._stack.currentIndex()] == seite
-        if zeile is not None:
-            assert fenster.settings_panel._nav.currentRow() == zeile
         assert _gewaehlt(fenster) == station
     fenster.kopf.seiten["insights"].click()
     assert _gewaehlt(fenster) == "insights"
     fenster.kopf.seiten["allgemein"].click()
     assert fenster._stack.currentWidget() is fenster.allgemein
     assert _gewaehlt(fenster) == "allgemein"
-
-
-def test_bisherige_ansichten_gehoeren_zu_allgemein(fenster):
-    for seite in ("profiles", "apps", "formate", "settings"):
-        fenster.show_page(seite)
-        assert _gewaehlt(fenster) == "allgemein"
-    for zeile in range(len(fenster.settings_panel.PAGES)):
-        fenster.settings_panel._nav.setCurrentRow(zeile)
-        assert _gewaehlt(fenster) == "allgemein"
-    fenster.settings_panel._nav.setCurrentRow(3)       # wer auf einer Seite steht, bleibt dort
-    fenster.show_page("home")
-    fenster.show_page("settings")
-    assert fenster.settings_panel._nav.currentRow() == 3
 
 
 def test_blaettern_nimmt_verlauf_und_band_mit(fenster):
@@ -234,7 +219,7 @@ def test_band_ist_nur_beim_verlauf_offen(fenster, qapp):
     """Nutzer, 2026-12-28: Auf der Statistik nahm die Übersicht die halbe Ansicht weg."""
     fenster.resize(1120, 780)
     offen = fenster.band.height()
-    for seite in ("insights", "allgemein", "settings", "stimme", "woerter", "format", "apps"):
+    for seite in ("insights", "allgemein", "stimme", "woerter", "format"):
         fenster.show_page(seite)
         assert fenster.band.height() == 36 and fenster.kopf.klappe.isHidden(), seite
         fenster.grab()
@@ -355,11 +340,9 @@ def test_wort_merken_wirkt_im_woerterbuch_und_geht_ganz_zurueck(fenster):
     nummer = fenster._diktat
     fenster.home._verbessere(nummer, 0, "Eintrag", "Notiz", True)
     assert "Eintrag => Notiz" in regeln
-    assert "Eintrag => Notiz" in fenster.settings_panel._dictionary_editor.toPlainText()
     assert fenster.band.stationen["text"]._bild.text.startswith("Notiz 0")
     fenster.home.nimm_zurueck()
     assert list(regeln) == vorher
-    assert "Notiz" not in fenster.settings_panel._dictionary_editor.toPlainText()
     assert fenster.band.stationen["text"]._bild.text.startswith("Eintrag 0")
 
 

@@ -3,11 +3,11 @@
 Der Befund kommt vom Modellberater (`fleech/llm/modellberater.py`), der Weg ist
 derselbe wie bei der Update-Pruefung: Netz nur im Hintergrund-Thread, Ergebnis
 ueber den StateBus (`modell_hinweis`) in den UI-Thread. Dort wird es in den
-Einstellungen vermerkt (Einstellungen → KI zeigt es mit „Übernehmen") und einmal
+Einstellungen vermerkt (Format → KI zeigt es mit „Übernehmen") und einmal
 als Benachrichtigung gemeldet. Umgestellt wird nie von selbst: Ein neueres Modell
 kann groesser, langsamer oder teurer sein — das entscheidet der Nutzer.
 
-Wer das abschaltet (Einstellungen → KI), bei dem fragt Fleech nicht nach.
+Wer das abschaltet (Format → KI), bei dem fragt Fleech nicht nach.
 
 Mixin statt eigener Klasse: siehe `desktopapp/__init__.py`.
 """
@@ -83,5 +83,5 @@ class ModellpruefungMixin:
         log.info("Modellpruefung: %s → %s vorgeschlagen.", befund.aktuell, befund.neuer)
         if neu:
             self.tray.notify(tr("Fleech — Vorschlag zum KI-Modell"),
-                             tr("{grund} Übernehmen unter Allgemein → KI & Text.",
+                             tr("{grund} Übernehmen unter Format → KI.",
                                 grund=befund.grund))

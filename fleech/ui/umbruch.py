@@ -12,6 +12,10 @@ from PySide6.QtWidgets import QLayout
 
 
 class Umbruch(QLayout):
+    # Raeumt Python ein Fenster ab, fragt Qt noch einmal nach den Teilen, wenn die Liste des
+    # Objekts schon weg ist. Dann gilt diese leere.
+    _teile = ()
+
     def __init__(self, parent=None, abstand_x: int = 8, abstand_y: int = 8):
         super().__init__(parent)
         self._teile: list = []

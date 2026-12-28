@@ -91,8 +91,6 @@
   "Der Text dieses einen Diktats geht dann dorthin.": "The text of that one dictation then goes there.",
   "{name} entfernen": "Remove {name}",
   "gespeichert": "saved",
-  "Die bisherigen Seiten gibt es auch noch: {einstellungen} {formate}": "The previous pages are still there too: {einstellungen} {formate}",
-  "Formate und Apps": "Formats and apps",
   "Wechseln und sichern": "Switching and backup",
   "Taste zum Wechseln: {taste}.": "Key for switching: {taste}.",
   "Taste für „nur dieses Diktat als KI-Prompt“: {taste}.": "Key for “only this dictation as an AI prompt”: {taste}.",
@@ -144,5 +142,6 @@
   "Danach springt {anbieter} nicht mehr ein, wenn die KI auf diesem Rechner hängt.": "After that, {anbieter} no longer steps in when the AI on this computer hangs.",
   "Danach gilt der aus der Umgebungsvariable {name}.": "After that, the one from the environment variable {name} applies.",
   "Fleech löscht den Schlüssel für {anbieter} aus dem Schlüsselbund. Zurückholen lässt er sich nicht. {folge} Entfernen?": "Fleech deletes the key for {anbieter} from the system’s credential store. It cannot be brought back. {folge} Remove it?",
-  "Der Schlüssel ließ sich nicht entfernen, er ist noch gespeichert.": "The key could not be removed; it is still saved."
+  "Der Schlüssel ließ sich nicht entfernen, er ist noch gespeichert.": "The key could not be removed; it is still saved.",
+  "Eigene Anweisung ansehen": "View your own instructions"
 }

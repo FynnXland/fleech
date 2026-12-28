@@ -25,7 +25,6 @@
   "Protokoll": "Log",
   "Eine eigene HTTPS-Adresse muss auf einen JSON-Feed mit „version“, „url“ und „sha256“ zeigen.": "Your own HTTPS address has to point to a JSON feed with “version”, “url” and “sha256”.",
   "Es liegt in {pfad}.": "It is stored in {pfad}.",
-  "Bisherige Ansicht": "Previous view",
   "dauerhaft": "permanently",
   "{n} Minuten lang": "for {n} minutes",
   "Der Grafikspeicher lässt sich hier nicht messen.": "Graphics memory cannot be measured here.",

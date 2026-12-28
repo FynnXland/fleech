@@ -54,7 +54,7 @@ def _attach_console_if_available() -> None:
 
 
 def _debug_logging_gewuenscht(feld: str = "debug_logging") -> bool:
-    """Einstellungen → Erweitert → „Debug-Logging": ist der Haken gesetzt?
+    """„Debug-Logging" (Allgemein): ist der Haken gesetzt?
     (Mit `feld="protokoll_inhalte"` dieselbe Frage fuer „Diktattexte ins Protokoll".)
 
     Der Schalter wurde bis 5.10.2 gespeichert und von niemandem gelesen (Befund

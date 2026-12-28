@@ -89,24 +89,6 @@ def test_alle_vier_felder_ueberstehen_den_rundlauf(tmp_path):
     assert eintrag["dropped"] == "Go Go Go and or"
 
 
-def test_reasons_zaehlt_auch_mehrfachgruende_und_achtet_den_zeitraum(tmp_path):
-    store = HistoryStore(tmp_path / "history.db")
-    jetzt = time.time()
-    doppelt = gruende.ENDE_GEKUERZT + gruende.TRENNER + gruende.OLLAMA
-    for ts, grund in ((jetzt, gruende.OLLAMA), (jetzt, doppelt),
-                      (jetzt, ""), (jetzt - 3 * 86400, gruende.WORTSALAT)):
-        store.add(DictationRecord(ts=ts, raw="r", cleaned="C.", audio_seconds=1.0,
-                                  reason=grund))
-    alle = store.reasons()
-    assert alle[gruende.OLLAMA] == 2                 # einzeln + aus der Kombination
-    assert alle[gruende.ENDE_GEKUERZT] == 1
-    assert alle[gruende.WORTSALAT] == 1
-    assert "" not in alle                            # glatte Laeufe zaehlen nicht
-
-    heute = store.reasons(since=jetzt - 86400)
-    assert gruende.WORTSALAT not in heute            # aelter als der Zeitraum
-
-
 # -- Die Pipeline haelt den Grund fest --------------------------------------------------
 
 
@@ -312,20 +294,6 @@ def test_der_verlaufseintrag_traegt_grund_profil_titel_und_verworfenes(qapp, tmp
 
 
 # -- Anzeige ----------------------------------------------------------------------------
-
-
-def test_die_verlaufszeile_markiert_eintraege_mit_grund(qapp):
-    from PySide6.QtWidgets import QLabel
-
-    from fleech.ui.pages.home import HistoryEntryRow
-
-    basis = {"id": 1, "ts": time.time(), "cleaned": "Ein Diktat.", "app": "", "words": 2}
-    ohne = HistoryEntryRow(dict(basis), lambda _i: None)
-    mit = HistoryEntryRow(dict(basis, reason=gruende.WORTSALAT), lambda _i: None)
-    punkte = [w for w in mit.findChildren(QLabel) if w.text() == "●"]
-    assert len(punkte) == 1
-    assert punkte[0].toolTip() == gruende.WORTSALAT
-    assert not [w for w in ohne.findChildren(QLabel) if w.text() == "●"]
 
 
 def test_nur_in_der_ablage_loest_die_blase_aus_auch_ohne_benachrichtigungen(qapp, tmp_path):

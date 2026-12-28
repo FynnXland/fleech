@@ -7,7 +7,7 @@ Protokoll ist die Datei, die man zur Fehlersuche weitergibt, und sie war mit
 
 Seitdem geht jeder Text aus einem Diktat (und jeder Fenstertitel) durch
 `inhalt()`. Ohne ausdrueckliche Freigabe steht dort nur „‹12 Wörter›".
-Freigeben laesst es sich in Einstellungen → Erweitert, fuer die Fehlersuche;
+Freigeben laesst es sich in Allgemein, fuer die Fehlersuche;
 der Schalter sagt dabei, was er tut, und der Start schreibt eine Warnzeile.
 """
 

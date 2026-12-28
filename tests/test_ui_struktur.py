@@ -2,7 +2,7 @@
 
 `ui/main_window.py` war 2970 Zeilen lang: vier Seiten, vier Dialoge, funfzehn
 Widgets und das Fenstergeruest in einer Datei. Aufgeteilt in `theme` (Farben),
-`widgets` (Bausteine), `dialogs` und `pages/`.
+`widgets` (Bausteine), `dialogs` und je Seite eigene Dateien in `weg/`.
 
 Solche Aufteilungen halten nur, wenn etwas dagegen wacht. Ohne Test waechst die
 naechste Seite wieder dort, wo gerade Platz ist — und niemand merkt es, weil
@@ -31,13 +31,9 @@ def _zeilen(pfad: pathlib.Path) -> int:
 def test_die_teile_existieren():
     for name in ("theme.py", "widgets.py", "dialogs.py"):
         assert (UI / name).exists(), f"{name} fehlt"
-    for name in ("home.py", "insights.py", "apps.py", "profiles.py"):
-        assert (UI / "pages" / name).exists(), f"pages/{name} fehlt"
-    for name in ("allgemein.py", "ki_text.py", "woerterbuch.py", "pille_toene.py",
-                 "ruhe.py", "datenschutz.py", "aufnahme.py", "audiofokus.py",
-                 "overlay.py", "sounds.py", "benachrichtigungen.py", "ausgabe.py",
-                 "advanced.py", "common.py", "mehr.py"):
-        assert (UI / "settings" / name).exists(), f"settings/{name} fehlt"
+    for name in ("station_text.py", "station_stimme.py", "station_woerter.py",
+                 "station_format.py", "seite_statistik.py", "seite_allgemein.py"):
+        assert (UI / "weg" / name).exists(), f"weg/{name} fehlt"
     for name in ("profil.py", "freihand.py", "modelle.py", "nachbereitung.py",
                  "updatepruefung.py", "lebenszyklus.py", "modellpruefung.py"):
         assert (UI / "desktopapp" / name).exists(), f"desktopapp/{name} fehlt"
@@ -46,14 +42,15 @@ def test_die_teile_existieren():
         assert (UI / "overlaypille" / name).exists(), f"overlaypille/{name} fehlt"
 
 
-# Obergrenzen der drei Dateien, aus denen wiederholt Monolithen geworden sind.
+# Obergrenzen der Dateien, aus denen wiederholt Monolithen geworden sind.
 # Grosszuegig gewaehlt: Sie sollen nicht bei jeder Zeile anschlagen, sondern
 # verhindern, dass wieder ein ganzes Thema hier einzieht. Wer eine Grenze reisst,
 # soll NICHT die Zahl erhoehen, sondern das neue Thema dorthin legen, wo es
-# hingehoert (pages/, settings/, desktopapp/).
+# hingehoert (weg/, desktopapp/).
 OBERGRENZEN = {
-    "main_window.py": (500, "Fenstergeruest — Seiten nach pages/, Bausteine nach widgets.py"),
-    "settings_window.py": (700, "Panel und Widget-Bauer — Seiten nach settings/"),
+    "main_window.py": (450, "Fenstergeruest — Seiten nach weg/, Bausteine nach widgets.py"),
+    "einstellungsdienst.py": (150, "Speichern und anwenden, ohne Oberflaeche"),
+    "widgets.py": (350, "Bausteine fuer mehrere Fenster — was nur eine Seite braucht, nach weg/"),
     "desktop.py": (1200, "Verdrahtung und Aufnahme-Lebenszyklus — Themen nach desktopapp/"),
     "overlay_qt.py": (450, "Fenster, Hintergrund, Qt-Ereignisse — Themen nach overlaypille/"),
 }
@@ -67,6 +64,15 @@ def test_die_grossen_dateien_bleiben_schlank(datei):
         f"{datei} hat {n} Zeilen (Grenze {grenze}). Gehoert der neue Code wirklich "
         f"hierher? {wohin}."
     )
+
+
+# Der Ordner als Ganzes: Hier kommt mit jeder Seite etwas dazu.
+GRENZE_WEG = 550
+
+
+def test_die_seiten_bleiben_schlank():
+    zu_lang = {d.name: _zeilen(d) for d in (UI / "weg").glob("*.py") if _zeilen(d) >= GRENZE_WEG}
+    assert not zu_lang, f"ueber {GRENZE_WEG} Zeilen: {zu_lang} — gib dem neuen Thema eine eigene Datei"
 
 
 def test_nur_das_fenstergeruest_liegt_im_hauptfenster():
@@ -96,7 +102,7 @@ def test_theme_haengt_an_nichts_aus_der_app():
 
 @pytest.mark.parametrize("modul", [
     "onboarding.py", "profilepicker.py", "setuppage.py",
-    "updatedialog.py", "settings_window.py",
+    "updatedialog.py", "einstellungsdienst.py",
 ])
 def test_kein_dialog_haengt_mehr_am_hauptfenster(modul):
     quelle = (UI / modul).read_text(encoding="utf-8")
@@ -109,14 +115,14 @@ def test_kein_dialog_haengt_mehr_am_hauptfenster(modul):
 def test_seiten_kennen_das_hauptfenster_nicht():
     """Eine Seite, die ihr Fenster kennt, ist keine Seite mehr — und der naechste
     Zyklus im Importgraph ist nur eine Zeile entfernt."""
-    for datei in (UI / "pages").glob("*.py"):
-        quelle = datei.read_text(encoding="utf-8")
-        assert "main_window" not in quelle, f"pages/{datei.name} nennt main_window"
+    for datei in (UI / "weg").glob("*.py"):
+        for k in ast.walk(_baum(datei)):
+            if isinstance(k, ast.ImportFrom):
+                assert "main_window" not in (k.module or "") \
+                    and all(a.name != "main_window" for a in k.names), f"weg/{datei.name}"
 
 
 @pytest.mark.parametrize("ordner,verboten,hinweis", [
-    ("settings", "settings_window",
-     "der gemeinsame Hinweis-Bauer und die Hilfetexte liegen in settings/common.py"),
     ("desktopapp", "desktop",
      "die Mixins definieren Methoden AUF DesktopApp, kennen die Klasse aber nicht"),
     ("overlaypille", "overlay_qt",
@@ -170,37 +176,94 @@ def test_keine_importzyklen_in_der_oberflaeche():
         assert not (z := zyklus(start, [start])), f"Importzyklus: {' -> '.join(z)}"
 
 
-# -- Was von aussen erreichbar war, bleibt erreichbar ----------------------------------
+# -- Nichts bleibt liegen ----------------------------------------------------------------
 
 
-@pytest.mark.parametrize("name", [
-    # Seiten und Fenster
-    "MainWindow", "InsightsPage", "AppsPage", "ProfilesPage",
-    # Dialoge — desktop.py und Tests holen sie hier ab
-    "DictionarySuggestionDialog", "PromptDialog",
-    # Widgets und Helfer, die Tests direkt importieren
-    "UsageBar", "StreakCalendar", "HelpBadge",
-    "_dauer", "_diktierzeit_text", "_passt",
-    # Farben und Buttons
-    "ACCENT", "ACCENT_DIM", "CARD", "TEXT", "MUTED", "style_button", "button_qss",
-])
-def test_alter_importweg_funktioniert_weiter(name):
-    """Aufraeumen darf nichts brechen, was heute laeuft. Diese Namen wurden vor
-    der Aufteilung aus `main_window` gezogen — von Tests, von `desktop.py` und
-    von Hilfsskripten, die Screenshots rendern. Sie bleiben dort erreichbar."""
-    import fleech.ui.main_window as mw
-
-    assert hasattr(mw, name), f"{name} ist aus main_window verschwunden"
+def _importierte_module(pfad: pathlib.Path, module: set[str]) -> set[str]:
+    """Was `pfad` importiert, auch innerhalb von Funktionen."""
+    wurzel = UI.parent.parent
+    paket = [] if wurzel not in pfad.parents else list(pfad.relative_to(wurzel).parent.parts)
+    gefunden = set()
+    for k in ast.walk(_baum(pfad)):
+        if isinstance(k, ast.Import):
+            gefunden |= {a.name for a in k.names}
+        elif isinstance(k, ast.ImportFrom):
+            stamm = paket[:len(paket) - k.level + 1] if k.level else []
+            ziel = ".".join([*stamm, *((k.module or "").split(".") if k.module else [])])
+            gefunden |= {ziel} | {f"{ziel}.{a.name}" for a in k.names}
+    return gefunden & module
 
 
-def test_die_farben_sind_ueberall_dieselben():
-    """Re-Export heisst dasselbe Objekt, nicht eine zweite Kopie mit eigenem Wert
-    — sonst driften Fenster und Dialoge irgendwann farblich auseinander."""
-    from fleech.ui import main_window as mw
-    from fleech.ui import theme
+def test_kein_ungenutztes_modul_in_der_oberflaeche():
+    """Beim Umbau auf die Stationen blieben die alten Seiten Schritt fuer Schritt stehen.
+    Damit so etwas nicht wieder unbemerkt liegen bleibt: Jedes Modul unter `fleech/ui`
+    muss vom Programmstart aus erreichbar sein. Tests und Hilfsskripte zaehlen nicht."""
+    wurzel = UI.parent.parent
+    dateien = {}
+    for d in (wurzel / "fleech").rglob("*.py"):
+        teile = d.relative_to(wurzel).with_suffix("").parts
+        dateien[".".join(teile[:-1] if teile[-1] == "__init__" else teile)] = d
+    offen = [d for n, d in dateien.items() if not n.startswith("fleech.ui")]
+    offen += [*wurzel.glob("*.py"), *(wurzel / "packaging").glob("*.py")]
+    erreicht, module = set(), set(dateien)
+    while offen:
+        for name in _importierte_module(offen.pop(), module) - erreicht:
+            erreicht.add(name)
+            offen.append(dateien[name])
+            for k in range(1, name.count(".") + 1):          # die Pakete darueber laufen mit
+                erreicht.add(name.rsplit(".", k)[0])
+    ungenutzt = sorted(n for n in module - erreicht if n.startswith("fleech.ui"))
+    assert not ungenutzt, f"benutzt niemand mehr: {ungenutzt}"
 
-    for name in ("ACCENT", "CARD", "TEXT", "MUTED", "SIDEBAR", "BORDER_HAIRLINE"):
-        assert getattr(mw, name) is getattr(theme, name)
+
+def test_kein_widget_fragt_nach_seinem_bildschirm():
+    """`widget.screen()` haengt das Bildschirm-Objekt in PySide an dieses Widget. Fragen zwei
+    und eines stirbt, ist der Heap beschaedigt, und Fleech stuerzt spaeter irgendwo ab
+    (moeglich etwa beim Zuklappen eines Formats). Stattdessen `QGuiApplication.screenAt(punkt)`.
+    Die Pille darf: Sie ist die Einzige, die fragt, und lebt so lange wie die App."""
+    for datei in UI.rglob("*.py"):
+        if datei.name == "geometrie.py":
+            continue
+        for k in ast.walk(_baum(datei)):
+            if isinstance(k, ast.Call) and isinstance(k.func, ast.Attribute) and not k.args:
+                assert k.func.attr != "screen" or datei.name == "x11tools.py", \
+                    f"{datei.relative_to(UI).as_posix()}:{k.lineno}"
+
+
+def test_niemand_greift_mit_item_at_in_ein_layout():
+    """Zweiter Weg zum selben Absturz wie im naechsten Test: `itemAt` legt ein Python-Objekt um
+    ein Element, das Qt gehoert. Stattdessen `weg.tabfolge.teile_von`. Gilt auch fuer Tests, sie
+    teilen sich einen Prozess."""
+    funde = [f"{d.name}:{k.lineno}"
+             for d in [*UI.rglob("*.py"), *pathlib.Path(__file__).parent.glob("*.py")]
+             for k in ast.walk(_baum(d))
+             if isinstance(k, ast.Call) and isinstance(k.func, ast.Attribute)
+             and k.func.attr in ("itemAt", "itemAtPosition")]
+    assert not funde, funde
+
+
+def test_layouts_erst_einhaengen_dann_fuellen():
+    """`reihe.addWidget(…)` und danach `lay.addLayout(reihe)`: PySide legt dabei je Element ein
+    zweites Python-Objekt an, das dem aeusseren Layout gehoert. Raeumt Python das Fenster ab,
+    gibt es die Elemente manchmal doppelt frei, und Fleech stuerzt ab. Andersherum nicht."""
+    fuellen = {"addWidget", "addLayout", "addItem", "addStretch", "addSpacing", "insertWidget"}
+    funde = []
+    for datei in UI.rglob("*.py"):
+        for fn in ast.walk(_baum(datei)):
+            if not isinstance(fn, ast.FunctionDef):
+                continue
+            rufe = [k for k in ast.walk(fn)
+                    if isinstance(k, ast.Call) and isinstance(k.func, ast.Attribute)]
+            for k in rufe:
+                if k.func.attr not in ("addLayout", "insertLayout"):
+                    continue
+                for teil in k.args:
+                    name = ast.unparse(teil)
+                    if isinstance(teil, ast.Call) or any(
+                            r.func.attr in fuellen and ast.unparse(r.func.value) == name
+                            and r.lineno < k.lineno for r in rufe):
+                        funde.append(f"{datei.relative_to(UI).as_posix()}:{k.lineno} {name}")
+    assert not funde, "erst einhaengen: " + ", ".join(funde)
 
 
 # -- Keine neuen Monsterfunktionen -----------------------------------------------------
@@ -218,7 +281,7 @@ GRENZE = 200
 
 def test_keine_funktion_waechst_ins_unermessliche():
     """`_build_pages` hatte 674 Zeilen — mehr als die halbe Klasse in einer
-    Funktion. Zerlegt in neun Methoden, eine je Einstellungsseite.
+    Funktion.
 
     Die Grenze steht bei 200 und nicht hoeher, weil eine Grenze, die nichts
     faengt, auch nichts schuetzt."""
@@ -237,99 +300,10 @@ def test_keine_funktion_waechst_ins_unermessliche():
     assert not zu_lang, "Zu lange Funktionen:\n  " + "\n  ".join(zu_lang)
 
 
-def test_die_einstellungsseiten_sind_je_ein_modul():
-    """Eine Seite, ein Modul in `ui/settings/` — und jedes bietet `build(panel)`.
+def test_umbruch_antwortet_auch_noch_beim_abraeumen(qapp):
+    """Python leert das Objekt, bevor Qt fertig ist; Qt fragt dann noch einmal."""
+    from fleech.ui.umbruch import Umbruch
 
-    Bis 5.5.1 war je Seite eine Methode in settings_window.py; die Datei kam damit
-    auf 1379 Zeilen. Der Test prueft weiter dasselbe: dass keine Seite ohne eigenen
-    Ort dazukommt und die Navigation nicht mehr Eintraege hat als es Seiten gibt."""
-    from fleech.ui import settings as seiten
-    from fleech.ui.settings_window import SettingsPanel
-
-    assert len(seiten.SEITEN) == len(SettingsPanel.PAGES), (
-        f"{len(SettingsPanel.PAGES)} Eintraege in der Navigation, aber "
-        f"{len(seiten.SEITEN)} Seitenmodule"
-    )
-    ohne_build = [m.__name__ for m in seiten.SEITEN if not callable(getattr(m, "build", None))]
-    assert not ohne_build, f"Seitenmodule ohne build(panel): {ohne_build}"
-
-
-def test_alle_seiten_werden_wirklich_gebaut(qapp, tmp_path, monkeypatch):
-    """Die Zerlegung darf keine Seite verschlucken — eine vergessene Zeile in
-    `_build_pages` faellt sonst erst auf, wenn jemand die Seite sucht."""
-    import fleech.usersettings as us
-
-    monkeypatch.setattr(us, "SETTINGS_PATH", tmp_path / "settings.json")
-    from fleech.ui.settings_window import SettingsPanel
-    from fleech.usersettings import UserSettings
-
-    panel = SettingsPanel(UserSettings(), lambda s: None, lambda: ["Mikrofon A"])
-    assert panel._pages.count() == len(SettingsPanel.PAGES)
-    for idx in range(panel._pages.count()):
-        seite = panel._pages.widget(idx)
-        assert seite is not None
-        # Eine leer gebliebene Seite haette keine Kind-Widgets
-        assert seite.findChildren(object), f"Seite {SettingsPanel.PAGES[idx]} ist leer"
-
-
-# -- Alle Hauptseiten halten dieselben Masse ---------------------------------------------
-
-
-def test_alle_hauptseiten_haben_dieselben_raender(qapp):
-    """Beim Umschalten darf das Layout nicht springen.
-
-    Apps war herausgewachsen: Rand 28/24/28/20 statt 20/18/20/18, Titel 17 pt
-    statt 12 pt, Kartenabstand 14 statt 12. Sichtbar wurde das an den Pillen, die
-    dort plötzlich weiter vom Rand standen — genau so gemeldet.
-    """
-    import tempfile
-    from pathlib import Path
-
-    from PySide6.QtWidgets import QLabel
-
-    from fleech.history import HistoryStore
-    from fleech.ui.pages.apps import AppsPage
-    from fleech.ui.pages.home import HomePage
-    from fleech.ui.pages.insights import InsightsPage
-    from fleech.ui.pages.profiles import ProfilesPage
-    from fleech.ui.theme import PAGE_MARGINS, PAGE_SPACING, PAGE_TITLE_PT
-    from fleech.usersettings import UserSettings
-
-    store = HistoryStore(Path(tempfile.mkdtemp()) / "h.db")
-    s = UserSettings()
-    seiten = {
-        "home": HomePage(s, store),
-        "insights": InsightsPage(store),
-        "profiles": ProfilesPage(s, store),
-        "apps": AppsPage(s, store),
-    }
-    for name, seite in seiten.items():
-        lay = getattr(seite, "_inhalt", seite).layout()   # Verlauf: Liste neben Detail
-        m = lay.contentsMargins()
-        assert (m.left(), m.top(), m.right(), m.bottom()) == PAGE_MARGINS, \
-            f"{name} hat eigene Ränder"
-        assert lay.spacing() == PAGE_SPACING, f"{name} hat eigenen Abstand"
-
-        titel = [l for l in seite.findChildren(QLabel)
-                 if "font-weight: 600" in (l.styleSheet() or "")
-                 and "font-size" in (l.styleSheet() or "")]
-        assert titel, f"{name} hat keinen erkennbaren Seitentitel"
-        groesse = titel[0].styleSheet().split("font-size:")[1].split("pt")[0].strip()
-        assert float(groesse) == PAGE_TITLE_PT, \
-            f"{name}: Titel {groesse}pt statt {PAGE_TITLE_PT}pt"
-
-
-def test_seitenmasse_stehen_nur_an_einer_stelle():
-    """Wächter gegen den Rückfall: Wer die Zahlen wieder direkt hinschreibt,
-    baut den nächsten Ausreisser."""
-    import re
-    from pathlib import Path
-
-    for datei in Path("fleech/ui/pages").glob("*.py"):
-        code = [z for z in datei.read_text(encoding="utf-8").splitlines()
-                if not z.strip().startswith("#")]
-        for zeile in code:
-            assert not re.search(r"setContentsMargins\(\s*20,\s*18,\s*20,\s*18\s*\)", zeile), \
-                f"{datei.name}: Rand hart hingeschrieben statt PAGE_MARGINS"
-            assert "font-size: 12pt; font-weight: 600" not in zeile, \
-                f"{datei.name}: Titelgrösse hart hingeschrieben statt page_title_qss()"
+    reihe = Umbruch()
+    reihe.__dict__.clear()
+    assert reihe.count() == 0 and reihe.takeAt(0) is None

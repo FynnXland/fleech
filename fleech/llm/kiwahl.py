@@ -1,7 +1,6 @@
 """Die Wahl der KI in den Einstellungen: umstellen, Modelle erfragen, testen. Ohne Qt.
 
-Die bisherige Seite „KI & Text“ und die Station Format benutzen dieselben Funktionen. Was
-ins Netz geht, läuft beim Aufrufer im Hintergrund und gibt einen Satz zurück, der sich
+Was ins Netz geht, läuft beim Aufrufer im Hintergrund und gibt einen Satz zurück, der sich
 anzeigen lässt. Schlüssel liest und schreibt nur `apikeys`; hier steht nie einer im Log.
 """
 

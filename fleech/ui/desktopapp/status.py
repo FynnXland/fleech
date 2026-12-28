@@ -25,7 +25,7 @@ def melde_erkennung(app, ok: bool) -> None:
 
 
 def merke_freigabe(app, grund: str, prozess: str = "") -> None:
-    """Fuer „Zuletzt freigegeben" (Einstellungen → Leistung). Nur im Speicher: Was in
+    """Fuer „Zuletzt freigegeben" (Allgemein → Tempo). Nur im Speicher: Was in
     welchem Programm lief, muss nicht auf die Platte."""
     import time
     from collections import deque

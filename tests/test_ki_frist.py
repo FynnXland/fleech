@@ -260,29 +260,3 @@ def test_haken_waehrend_der_aufnahme_beendet_sie_wie_bisher():
 
 
 # -- Die Einstellung -------------------------------------------------------------------
-
-def test_ausweiche_steht_nur_bei_lokaler_ki_und_ist_aus(qapp, tmp_path, monkeypatch):
-    import fleech.usersettings as us
-    from fleech.ui.settings import ki_ausweichen
-    from fleech.ui.settings_window import SettingsPanel
-    from fleech.usersettings import UserSettings
-    from PySide6.QtWidgets import QComboBox
-
-    monkeypatch.setattr(us, "SETTINGS_PATH", tmp_path / "settings.json")
-    monkeypatch.setattr(ki_ausweichen, "modelle_abrufen", lambda *a, **k: [])
-    geaendert = []
-    panel = SettingsPanel(UserSettings(), geaendert.append, lambda: [])
-    seite = panel._pages.widget(SettingsPanel.PAGES.index("KI & Text"))
-    boxen = seite.findChildren(QComboBox)
-    haupt = next(b for b in boxen if b.findData("ollama") >= 0)
-    ausweiche = next(b for b in boxen if b.itemData(0) == "" and b.findData("gemini") > 0)
-
-    assert ausweiche.currentData() == "" and panel.settings.ki.ausweichen == ""
-    assert not ausweiche.isHidden()
-    assert ausweiche.findData("ollama") < 0 and ausweiche.findData("custom") < 0
-
-    ausweiche.setCurrentIndex(ausweiche.findData("gemini"))
-    assert panel.settings.ki.ausweichen == "gemini" and geaendert[-1] == "ki"
-
-    haupt.setCurrentIndex(haupt.findData("openai"))     # Cloud als Haupt-KI
-    assert ausweiche.isHidden()

@@ -14,8 +14,8 @@ from ...auswertung import DIAGRAMMTAGE, TAGE, Auswertung
 from ...i18n import N_, dezimal, tr
 from ...kennzahlen import NEUN_VON_ZEHN_AB, Tageswert
 from ...milestones import word_milestone
-from ..pages.anzeigetext import datum, ganzzahl
-from ..pages.wartezeitdiagramm import satz as tagessatz
+from ..anzeigetext import datum, ganzzahl
+from .wartezeitdiagramm import satz as tagessatz
 from ..widgets import _dauer
 
 log = logging.getLogger(__name__)
@@ -33,8 +33,6 @@ TAGESZEITEN = {
 # `history.Stats.productive_weekday` liefert den deutschen Namen, übersetzt wird beim Anzeigen.
 WOCHENTAGE = (N_("Montag"), N_("Dienstag"), N_("Mittwoch"), N_("Donnerstag"),
               N_("Freitag"), N_("Samstag"), N_("Sonntag"))
-
-
 def diktate(n: int) -> str:
     return tr("1 Diktat") if n == 1 else tr("{n} Diktate", n=ganzzahl(n))
 

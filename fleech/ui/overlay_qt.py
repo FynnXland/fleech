@@ -36,7 +36,7 @@ from .overlaypille.einblendungen import EinblendungenMixin
 from .overlaypille.geometrie import GeometrieMixin, preset_position  # noqa: F401
 from .overlaypille.konstanten import (  # noqa: F401  (Farben/Masse: Tests + Settings-UI)
     _ACCENT, _BAR_DIM, _BG, _BG_ARMED, _BG_PAUSED, _BG_PROMPT, _PROMPT_ACCENT,
-    OVERLAY_PRESETS, PILL_HEIGHT, PILL_WIDTH, SIZE_FACTORS,
+    PILL_HEIGHT, PILL_WIDTH, SIZE_FACTORS,
 )
 from .overlaypille.zustand import ZustandMixin
 from .state import AppState  # noqa: F401  (Teilgebiete und Aufrufer holen es hier)

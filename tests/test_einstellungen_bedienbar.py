@@ -43,25 +43,25 @@ KNOEPFE = {"preset:right_center", "preset:left_center", "preset:top_center",
 
 @pytest.fixture
 def app(qapp, tmp_path, monkeypatch):
-    fenster, panel, _store, settings, _ = make_main_window(tmp_path, monkeypatch)
+    fenster, dienst, _store, settings, _ = make_main_window(tmp_path, monkeypatch)
     fenster.gerufen = gerufen = []
-    panel._overlay_hooks = {
+    dienst.overlay_hooks = {
         "edit_toggle": lambda: gerufen.append("edit") or len(gerufen) % 2 == 1,
         "reset": lambda: gerufen.append("reset"),
         "apply_preset": lambda k: gerufen.append(f"preset:{k}")}
-    panel._test_hooks = {"toast": lambda: gerufen.append("toast"),
+    dienst.test_hooks = {"toast": lambda: gerufen.append("toast"),
                          "sound": lambda: gerufen.append("sound")}
-    yield fenster, panel, settings
+    yield fenster, dienst, settings
     fenster.hide()
 
 
 def test_jede_einstellung_behaelt_eine_bedienung(app):
-    _fenster, panel, settings = app
-    assert FELDER <= set(flach(settings)), "Feld gibt es nicht mehr"
-    gefunden = aenderbare_felder(panel, settings, panel.commit)
-    assert not FELDER - gefunden, f"ohne Bedienung: {sorted(FELDER - gefunden)}"
-    neu = {f for f in gefunden - FELDER if not f.startswith(("profiles.", "interface."))}
-    assert not neu, f"neu bedienbar, bitte oben eintragen: {sorted(neu)}"
+    """Welche Station welches Feld ändert, halten die Tests darunter durch Bedienen fest;
+    zusammen ist das alles, was sich je einstellen ließ, und nichts zweimal."""
+    orte = (STIMME, WOERTER, ALLGEMEIN, FORMAT)
+    assert FELDER <= set(flach(app[2])), "Feld gibt es nicht mehr"
+    assert set().union(*orte) == FELDER
+    assert sum(map(len, orte)) == len(FELDER)
 
 
 # Was davon an der Station Stimme steht. Diktiersprache, Spracherkennung und die Tasten für
@@ -92,22 +92,16 @@ FORMAT = {f for f in FELDER if f.startswith("ki.")} | {
 
 
 def test_seite_allgemein_aendert_alles_uebrige(app):
-    fenster, _panel, settings = app
+    fenster, _dienst, settings = app
     seite = fenster.allgemein
     assert aenderbare_felder(seite, settings, seite.commit) == ALLGEMEIN
-
-
-def test_auf_den_neuen_seiten_fehlt_nichts_und_nichts_steht_doppelt(app):
-    orte = (STIMME, WOERTER, ALLGEMEIN, FORMAT)
-    assert set().union(*orte) == FELDER
-    assert sum(map(len, orte)) == len(FELDER)
 
 
 def test_station_format_aendert_ki_eingriff_und_tasten(app, monkeypatch):
     from fleech.llm import kiwahl
 
     monkeypatch.setattr(kiwahl, "ausweichmodell", lambda _ident: ("probe-klein", ""))
-    fenster, _panel, settings = app
+    fenster, _dienst, settings = app
     seite = fenster.format
     gefunden = aenderbare_felder(seite, settings, seite.commit)
     assert {f for f in gefunden if not f.startswith("profiles.")} == FORMAT
@@ -115,7 +109,7 @@ def test_station_format_aendert_ki_eingriff_und_tasten(app, monkeypatch):
 
 
 def test_station_woerter_aendert_alles_was_zu_den_woertern_gehoert(app):
-    fenster, _panel, settings = app
+    fenster, _dienst, settings = app
     settings.output.dictionary_ignores[:] = ["kimano => kimono"]
     woerter = fenster.woerter
     woerter.refresh()
@@ -123,22 +117,15 @@ def test_station_woerter_aendert_alles_was_zu_den_woertern_gehoert(app):
 
 
 def test_station_stimme_aendert_alles_was_zur_stimme_gehoert(app):
-    fenster, _panel, settings = app
+    fenster, _dienst, settings = app
     stimme = fenster.stimme
     assert aenderbare_felder(stimme, settings, stimme.commit) == STIMME
 
 
-def test_knoepfe_der_pille_und_des_tons_wirken_an_beiden_stellen(app):
+def test_knoepfe_der_pille_des_tons_und_der_benachrichtigung_wirken(app):
     from PySide6.QtWidgets import QPushButton
 
-    fenster, panel, _settings = app
-    texte = ("Rechts", "Links", "Oben", "Unten", "Pille bearbeiten", "Position zurücksetzen",
-             "Test-Benachrichtigung", "Ton testen")
-    for knopf in panel.findChildren(QPushButton):
-        if knopf.text() in texte:
-            knopf.click()
-    assert set(fenster.gerufen) == KNOEPFE
-    fenster.gerufen.clear()
+    fenster, _dienst, _settings = app
     aenderbare_felder(fenster.stimme, fenster.settings, fenster.stimme.commit)
     for knopf in fenster.stimme.findChildren(QPushButton):
         knopf.click()
@@ -161,23 +148,3 @@ def test_verzeichnis_und_station_nennen_dieselben_felder(app):
                                      "overlay.edge_bottom", "math.auto_latex"}
     assert set(felder) == erwartet | {"overlay.position"}
     assert set(felder) <= set(flach(app[2]))
-
-
-def test_jede_bisherige_bezeichnung_steht_im_verzeichnis(app):
-    """Die Suche (Schritt 7) muss auch finden, was früher anders hieß."""
-    from PySide6.QtWidgets import QFormLayout
-
-    from fleech.ui.weg.verzeichnis import EINSTELLUNGEN
-    from fleech.ui.widgets import _bezeichnung
-
-    # „Sitzung“ ist nur ein Hinweis unter Wayland, „Bearbeiten“ ein zweiter Weg zu den Formaten.
-    # „Ausgeblendetes“ holt Karten zurück, die es in Verlauf und Statistik nicht mehr gibt.
-    woanders = {"Bearbeiten", "Sitzung", "Ausgeblendetes", ""}
-    bekannt = {wort for e in EINSTELLUNGEN.values() for wort in e.suche}
-    panel = app[1]
-    for i in range(len(panel.PAGES)):
-        for form in panel._pages.widget(i).findChildren(QFormLayout):
-            for zeile in range(form.rowCount()):
-                label = form.itemAt(zeile, QFormLayout.LabelRole)
-                name = _bezeichnung(label.widget()) if label else ""
-                assert name in bekannt | woanders, name

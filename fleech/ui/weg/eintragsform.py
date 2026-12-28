@@ -43,6 +43,7 @@ class Eintragsform(QWidget):
         lay.setContentsMargins(0, 6, 0, 8)
         lay.setSpacing(6)
         self._reihe = QBoxLayout(QBoxLayout.LeftToRight)
+        lay.addLayout(self._reihe)
         self._reihe.setSpacing(8)
         self.rechts = _Mehrzeilig() if quelle.mehrzeilig else QLineEdit()
         self.links = QLineEdit()
@@ -50,16 +51,14 @@ class Eintragsform(QWidget):
         # Baustein das Kürzel.
         felder = [(self.links, links_name), (self.rechts, rechts_name)]
         for feld, name in (felder if quelle.links_noetig else felder[::-1]):
-            self._reihe.addLayout(self._beschriftet(feld, name), 1)
+            self._beschrifte(feld, name)
             feld.textChanged.connect(self._getippt)
-        lay.addLayout(self._reihe)
         self.hinweis = QLabel()
         self.hinweis.setTextFormat(Qt.PlainText)
         self.hinweis.setWordWrap(True)
         self.hinweis.setStyleSheet(f"color: {FEHLER}; font-size: {FS_TEXT}pt;")
         self.hinweis.setHidden(True)
         lay.addWidget(self.hinweis)
-        taten = Umbruch(abstand_x=6, abstand_y=4)
         self.merken = Knopf(tr("Speichern") if stelle >= 0 else tr("Hinzufügen"),
                             "merken", "rahmen")
         knoepfe = [self.merken]
@@ -73,9 +72,10 @@ class Eintragsform(QWidget):
             knopf.setze_flach(True)
             knopf.getan.connect(self._getan)
         if stelle >= 0:
+            taten = Umbruch(abstand_x=6, abstand_y=4)
+            lay.addLayout(taten)
             for knopf in knoepfe:
                 taten.addWidget(knopf)
-            lay.addLayout(taten)
         else:
             self._reihe.addWidget(self.merken, 0, Qt.AlignLeft | Qt.AlignBottom)
         for feld in (self.links, self.rechts):
@@ -83,8 +83,9 @@ class Eintragsform(QWidget):
                 feld.returnPressed.connect(self._merken)
         self._getippt()
 
-    def _beschriftet(self, feld, name: str) -> QVBoxLayout:
+    def _beschrifte(self, feld, name: str) -> None:
         spalte = QVBoxLayout()
+        self._reihe.addLayout(spalte, 1)
         spalte.setSpacing(3)
         titel = QLabel(name)
         titel.setWordWrap(True)
@@ -103,7 +104,6 @@ class Eintragsform(QWidget):
         spalte.addWidget(feld)
         if self._quelle.mehrzeilig:
             spalte.addStretch(1)
-        return spalte
 
     def fuelle(self, links: str, rechts: str) -> None:
         self.links.setText(links)

@@ -1,4 +1,4 @@
-"""Gerüst der Seiten, die Einstellungen als Sätze zeigen: Stimme, Wörter, Allgemein.
+"""Gerüst der Seiten, die Einstellungen als Sätze zeigen: Stimme, Wörter, Format, Allgemein.
 
 Eine Seite nennt in `baue()` ihre Gruppen. Rollen, Umbruch im schmalen Fenster, Speichern
 und die Meldung, wenn das Speichern scheitert, stehen hier.
@@ -6,14 +6,13 @@ und die Meldung, wenn das Speichern scheitert, stehen hier.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, QPoint, Qt, Signal
+from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtWidgets import (
     QBoxLayout, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
 from ...i18n import tr
 from ...usersettings import letzter_speicherfehler
-from ..settings.fusszeile import Fusszeile
 from ..theme import (
     AUF_WARNUNG, BG, FS_TEXT, FS_WORT, MUTED, RADIUS_KLEIN, TEXT, WARNUNG_FLAECHE, style_button,
 )
@@ -21,6 +20,7 @@ from .anspringen import Anspringen
 from .bindung import Bindungen
 from .masse import SCHMAL_UNTER
 from .satz import HOECHSTBREITE, Satz
+from .speicherfuss import Speicherfuss
 from .verzeichnis import EINSTELLUNGEN
 
 TITELSPALTE = 200
@@ -50,11 +50,11 @@ class Gruppe(QWidget):
         innen.addStretch(1)
         # In einer eigenen Reihe: Untereinander fragte Qt sonst nach der Höhe bei voller Breite,
         # obwohl die Spalte vorher endet, und dem letzten Satz fehlte eine Zeile.
+        self._lay.addWidget(self._titel)
         reihe = QHBoxLayout()
+        self._lay.addLayout(reihe, 1)          # erst einhängen, dann füllen (test_ui_struktur)
         reihe.addWidget(spalte, 1)
         reihe.addStretch(0)
-        self._lay.addWidget(self._titel)
-        self._lay.addLayout(reihe, 1)
 
     def ordne(self, schmal: bool) -> None:
         self._lay.setDirection(QBoxLayout.TopToBottom if schmal else QBoxLayout.LeftToRight)
@@ -93,17 +93,16 @@ class Warnzeile(QLabel):
 
 
 class Satzseite(Anspringen, QWidget):
-    seite_gewuenscht = Signal(str)       # Name einer der alten Einstellungsseiten
     NAME = "satzseite"
 
-    def __init__(self, settings, panel):
+    def __init__(self, settings, dienst):
         super().__init__()
-        self.settings, self._panel = settings, panel
+        self.settings, self._dienst = settings, dienst
         self._saetze: dict[str, Satz] = {}
         self._schmal: bool | None = None
         self.setObjectName(self.NAME)
         self.setStyleSheet(f"QWidget#{self.NAME}, QWidget#{self.NAME}Inhalt {{ background: {BG}; }}")
-        self.felder = Bindungen(settings, panel._hotkey_capture_guard, self)
+        self.felder = Bindungen(settings, dienst.hotkey_capture_guard, self)
         self.felder.geaendert.connect(self._nach_bedienung)
 
         self._gruppen = self.baue()
@@ -119,7 +118,7 @@ class Satzseite(Anspringen, QWidget):
         self.rollbereich.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.rollbereich.setFocusPolicy(Qt.NoFocus)
         self.rollbereich.setWidget(inhalt)
-        self._fuss = Fusszeile(self._erneut, mit_hinweis=False)
+        self._fuss = Speicherfuss(self._erneut)
         aussen = QVBoxLayout(self)
         aussen.setContentsMargins(0, 0, 0, 0)
         aussen.setSpacing(0)
@@ -139,9 +138,10 @@ class Satzseite(Anspringen, QWidget):
         return {}
 
     def refresh(self) -> None:
-        """Den gespeicherten Stand zeigen: Tray, Einführung und alte Seiten ändern ihn auch."""
+        """Den gespeicherten Stand zeigen: Tray und Einführung ändern ihn auch."""
         self.felder.lade()
         self._passe_saetze_an()
+        self._melde_speichern()              # auch wenn es auf einer anderen Seite scheiterte
 
     # -- Bausteine ------------------------------------------------------------------------
 
@@ -171,18 +171,15 @@ class Satzseite(Anspringen, QWidget):
     # -- Speichern --------------------------------------------------------------------------
 
     def _speichere(self, abschnitt: str) -> None:
-        self._panel.uebernimm(abschnitt)
+        self._dienst.uebernimm(abschnitt)
         self._melde_speichern()
 
     def _melde_speichern(self) -> None:
-        gescheitert = self._panel._fuss.zeigt_fehler()
+        gescheitert = self._dienst.gescheitert
         self._fuss.melde(not gescheitert, letzter_speicherfehler() if gescheitert else None)
 
     def _erneut(self) -> None:
-        # `_save_now` übernimmt auch die Textfelder der alten Seiten. Ohne das Nachziehen
-        # schriebe es dort veraltete Werte über das, was hier eben geändert wurde.
-        self._panel.zieh_nach()
-        self._panel._save_now()
+        self._dienst.versuche_erneut()
         self._melde_speichern()
 
     def _nach_bedienung(self, feld: str, abschnitt: str) -> None:

@@ -7,6 +7,7 @@ import time
 
 from fleech.history import DictationRecord, HistoryStore
 from fleech.usersettings import UserSettings
+from fleech.version import APP_VERSION
 
 # Die Form eines gewachsenen Bestands: acht Profile, eins eigen benannt, eine feste App,
 # eine Titel-Ausnahme, Schnellwechsel fuer eine App, Farben, alte Felder.
@@ -28,50 +29,61 @@ PROFILE = [
 
 
 def test_oberflaeche_anschauen_aendert_keine_einstellung(qapp, tmp_path, monkeypatch):
+    """Laden, jede Seite in jeder Breite ansehen, alles aufklappen, speichern: Danach steht in
+    der Datei Feld für Feld dasselbe, auch wo es längst keine Bedienung mehr gibt."""
+    import dataclasses
+
     import fleech.usersettings as us
+    from fleech.ui.einstellungsdienst import Einstellungsdienst
     from fleech.ui.main_window import MainWindow
-    from fleech.ui.settings_window import SettingsPanel
+    from fleech.ui.weg.ausserdem import Ausserdem
 
     pfad = tmp_path / "settings.json"
     monkeypatch.setattr(us, "SETTINGS_PATH", pfad)
     monkeypatch.setattr("fleech.ui.windowsfocus.list_visible_window_processes", lambda: [])
     pfad.write_text(json.dumps({
-        "general": {"display_name": "Alex", "onboarding_done": True},
+        "general": {"display_name": "Alex", "onboarding_done": True, "verlauf_tage": 45,
+                    "last_version": APP_VERSION},
+        "recording": {"hotkey": "f8", "mode": "nudge", "undo_hotkey": "ctrl+f9",
+                      "blocked_devices": ["Loopback"]},
         "profiles": {"enabled": True, "active": "", "items": PROFILE,
-                     "app_quick": {"code.exe": ["Mein Code", "KI-Prompt", "Stichpunkte"]}},
-        "output": {"dictionary": ["Fleech", "github => GitHub"],
-                   "dictionary_ignores": ["matrize => matrix"]},
+                     "app_quick": {"code.exe": ["Mein Code", "KI-Prompt", "Stichpunkte"]},
+                     "vorschlag_ignores": ["spiel.exe"]},
+        "output": {"dictionary": ["Fleech", "github => GitHub", "# Notiz"],
+                   "dictionary_ignores": ["matrize => matrix"],
+                   "dictionary_usage": {"github": 7}, "textbausteine": ["mfg => Viele Grüße"]},
         "advanced": {"llm_keep_warm": "smart", "llm_idle_unload_minutes": 10},
-        "interface": {"home_show_welcome": False, "insights_show_top_words": True},
-        "overlay": {"live_preview": True},
+        "interface": {**{f.name: False for f in dataclasses.fields(us.InterfaceSettings)
+                         if "_show_" in f.name}, "profiles_advanced": True},
+        "freihand": {"startwort": "Kimono\nApfel", "stille_s": 2.5},
+        "overlay": {"live_preview": True, "position": "custom", "x": 40, "y": 60},
         "focus": {"gaming_exceptions": ["Demo.exe"]},
     }), encoding="utf-8")
     s = UserSettings.load(pfad)
-    vorher = copy.deepcopy(s)
+    vorher = dataclasses.asdict(s)
+    assert vorher["interface"]["insights_show_streak"] is False
+    assert vorher["interface"]["profiles_advanced"] is True
 
     store = HistoryStore(tmp_path / "history.db")
     nr = store.add(DictationRecord(ts=time.time(), raw="roh", cleaned="Sauber.",
                                    audio_seconds=2.0, app="Code.exe", profile="Mein Code"))
-    panel = SettingsPanel(s, lambda _s: None, lambda: ["Mikrofon A"])
-    fenster = MainWindow(s, store, panel, lambda: None)
-    for seite in ("home", "profiles", "apps", "insights", "settings", "stimme", "woerter",
-                  "format", "allgemein", "home"):
+    gemeldet = []
+    fenster = MainWindow(s, store, Einstellungsdienst(s, gemeldet.append, lambda: ["Mikrofon A"]),
+                         lambda: None)
+    for seite in fenster.PAGE_KEYS:
         fenster.show_page(seite)
+        for teil in getattr(fenster, seite).findChildren(Ausserdem):
+            teil.oeffne()
         for b in (720, 1280):
             fenster.resize(b, 800)
             fenster.grab()
-    for i in range(len(panel.PAGES)):
-        panel._nav.setCurrentRow(i)
-    panel.commit()
-    s.save()
-    nachher = UserSettings.load(pfad)
-    for teil in ("general", "profiles", "output", "advanced", "overlay", "focus", "recording",
-                 "sounds", "ki", "audio_focus", "math"):
-        # last_version schreibt jeder Versionswechsel, das ist gewollt.
-        a, b = vars(getattr(vorher, teil)), vars(getattr(nachher, teil))
-        assert {k: v for k, v in a.items() if k != "last_version"} == \
-            {k: v for k, v in b.items() if k != "last_version"}, teil
-    assert nachher.profiles.items == PROFILE
+    for zeile in list(fenster.format.formate.zeilen):
+        zeile.kopf.click()
+        fenster.grab()
+    fenster.show_page("home")
+    assert s.save() and not gemeldet
+    assert dataclasses.asdict(UserSettings.load(pfad)) == vorher
+    assert s.profiles.items == PROFILE
     assert store.recent()[0]["id"] == nr and store.raw_text(nr) == "roh"
 
 

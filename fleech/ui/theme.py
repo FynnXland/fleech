@@ -2,8 +2,7 @@
 
 Bewusst ein eigenes Modul und bewusst OHNE Abhaengigkeiten in die App hinein: Bis
 5.4.0 standen diese Werte in `main_window.py`, und sechs andere Module zogen sie
-von dort (`onboarding`, `profilepicker`, `settings_window`, `setuppage`,
-`updatedialog` und ein inzwischen entfallener Dialog). Damit hing halb die Oberflaeche am Hauptfenster,
+von dort (`onboarding`, `profilepicker`, `setuppage`, `updatedialog` …). Damit hing halb die Oberflaeche am Hauptfenster,
 obwohl sie nur eine Farbe brauchte — eine verdrehte Richtung, die jeden Umbau am
 Hauptfenster unnoetig gefaehrlich machte.
 
@@ -39,7 +38,6 @@ SCHWEBEND = _farbe("#363E43", "#FFFFFF")
 # Petrol. Das Blau selbst traegt dort das Band (BAND).
 ACCENT = _farbe("#35C0D8", "#0A6172")
 ACCENT_DIM = _farbe("#219FB8", "#1B7F92")   # nur Flaechen und Rahmen, keine Schrift
-ACCENT_HELL = _farbe("#6FD6E8", "#084C59")  # hebt sich vom Akzent ab: Hover, AKZENT_FLAECHE
 ON_ACCENT = _farbe("#0E2126", "#FFFFFF")    # Glyphe/Schrift AUF Akzentflaeche
 
 # Das Band (Kopfbereich der neuen Oberflaeche), Marker und Hauptaktion.
@@ -59,9 +57,7 @@ MUTED = _farbe("#B4BDC2", "#4F595F")        # Hinweise, Nebenangaben: ueberall >
 TEXT_2 = _farbe("#CBD3D7", "#3A4449")       # Zweittext: Rohfassung, Navigation
 TRACK = _farbe("#3F494E", "#CFD8DC")        # Linien, Spuren von Balken und Reglern
 NAV_ACTIVE_BG = _farbe("#27474F", "#C3E6ED")
-AUSWAHL_BG = _farbe("#2A3F46", "#D6EEF3")   # gewaehlte Zeile in Listen
 ROW_HOVER = _farbe("#363E43", "#E4EBEE")    # Zeilen-/Control-Hover
-AKZENT_FLAECHE = _farbe("#1B3E47", "#C9EAF0")  # aktiver Filter-Chip (Zeitraum)
 
 
 def toenung(anteil: float) -> str:
@@ -71,7 +67,6 @@ def toenung(anteil: float) -> str:
 
 
 BORDER_HAIRLINE = toenung(0.12)  # Hairline fuer Knoepfe/Trenner (Felder: BORDER_CONTROL)
-BORDER_CARD = toenung(0.07)      # noch dezenter: Karten-Rahmen
 # Rahmen von Bedienelementen, die man sonst nicht als solche erkennt: Eingabefelder,
 # Auswahllisten, Checkbox-Kaestchen. WCAG 1.4.11 verlangt 3:1 gegen die Flaeche drumherum.
 BORDER_CONTROL = _farbe("#8D999F", "#6F7C83")
@@ -126,7 +121,7 @@ MODUS_FARBEN = {"math": "#AA78F0", "prompt": "#E8A13C",
 #   FS_UNTERTITEL  15 px  Ueberschrift innerhalb einer Seite
 #   FS_WORT        16 px  deine Worte und die Einstellungssaetze (fleech/ui/weg)
 #   FS_WORT_GROSS  22 px  das geoeffnete Diktat (fleech/ui/weg)
-#   FS_TITEL       20 px  Seitentitel und Kennzahlen (= FS_ZAHL)
+#   FS_TITEL       20 px  Seitentitel und Kennzahlen
 #
 # Dazu FS_MARKE fuer den Schriftzug „Fleech" neben dem Logo — Teil der Marke,
 # keine Textstufe. `tests/test_design_token.py` haelt fest, dass ausserhalb dieser
@@ -138,7 +133,6 @@ FS_UNTERTITEL = 11.25
 FS_WORT = 12
 FS_WORT_GROSS = 16.5
 FS_TITEL = 15
-FS_ZAHL = FS_TITEL
 FS_MARKE = 11.25
 FS_START = 40          # Schriftzug im Startfenster, ebenfalls Teil der Marke
 SCHRIFTSTUFEN = (FS_KLEIN, FS_TEXT, FS_UNTERTITEL, FS_WORT, FS_TITEL,
@@ -164,37 +158,9 @@ def rund(hoehe: int) -> int:
     return hoehe // 2
 
 
-# -- Formulare ----------------------------------------------------------------------
-#
-# Feste Breite der Bezeichnungsspalte aller Einstellungsseiten. Bis 6.6.4 nahm
-# jede Seite ihre laengste Bezeichnung — die Feldspalte sprang beim Durchklicken
-# zwischen x≈488 und x≈623. Die laengste Bezeichnung samt „?" passt hinein
-# (tests/test_design_token.py misst nach).
-FORM_LABEL_W = 240
-
 # Aktivitaetsraster, von „nichts" bis „viel" — viel hebt sich am staerksten vom Grund ab.
 _STREAK_SHADES = [_farbe("#3F494E", "#DCE4E7"), _farbe("#1F6673", "#8CCBD7"),
                   _farbe("#219FB8", "#1B7F92"), _farbe("#35C0D8", "#0A6172")]
-
-# -- Seitenmasse ---------------------------------------------------------------------
-#
-# Jede Hauptseite (Home, Insights, Profile, Apps) haelt denselben Rand, denselben
-# Abstand zwischen den Bloecken und dieselbe Titelgroesse. Vorher standen die
-# Werte viermal einzeln im Code, und Apps war dabei herausgewachsen: Rand
-# 28/24/28/20 statt 20/18/20/18 und ein 17-pt-Titel gegen sonst 12 pt. Beim
-# Umschalten sprang dadurch das ganze Layout — sichtbar an den Pillen, die
-# ploetzlich weiter vom Rand standen.
-#
-# Als Konstante und nicht als Zahl in jeder Datei, damit genau das nicht wieder
-# passiert; `tests/test_ui_struktur.py` haelt es zusaetzlich fest.
-PAGE_MARGINS = (24, 18, 24, 16)     # links, oben, rechts, unten
-PAGE_SPACING = 12                   # Karten-Grid-Gap des Design-Systems
-PAGE_TITLE_PT = FS_TITEL            # Seitentitel („Insights", „Profile", „Apps")
-
-
-def page_title_qss() -> str:
-    """Stil fuer den Seitentitel — eine Zeile, damit alle vier gleich aussehen."""
-    return f"color: {TEXT}; font-size: {PAGE_TITLE_PT}pt; font-weight: 600;"
 
 
 def button_qss(variant: str = "default") -> str:

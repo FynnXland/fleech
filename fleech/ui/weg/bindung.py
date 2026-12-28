@@ -2,7 +2,7 @@
 
 Eine Station legt ihre Wörter, Haken und Textfelder hier an. `lade()` zeigt, was
 gespeichert ist; jede Bedienung schreibt ihr Feld und meldet es mit `geaendert`. Die
-Station reicht den Abschnitt ans `SettingsPanel` weiter, das wie bisher sofort speichert.
+Station reicht den Abschnitt an den `Einstellungsdienst` weiter, der sofort speichert.
 
 Kein Bedienelement hält eine Funktion, die auf Station oder Bindungen zeigt: Solche Ringe
 haben Fleech schon zum Absturz gebracht (CLAUDE.md, „Referenzzyklus-Crash“).
@@ -32,7 +32,7 @@ TIPP_PAUSE_MS = 800
 class _Bindung(NamedTuple):
     widget: QWidget
     feld: str
-    abschnitt: str                    # was `SettingsPanel` und App unter der Änderung verstehen
+    abschnitt: str                    # was die App unter der Änderung versteht
     zeige: Callable                   # Bedienelement ← Wert
     hole: Callable                    # Einstellungen → Wert
     setze: Callable                   # Einstellungen, Wert → gespeichert

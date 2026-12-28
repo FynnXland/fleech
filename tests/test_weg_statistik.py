@@ -590,3 +590,25 @@ def test_aufgeklappt_haelt_jede_groesse(qapp, tmp_path, monkeypatch, sprache):
         for feld in (seite.antwort, seite.grundlage, seite.zeitgrundlage, seite.tageserklaerung,
                      seite.gesprochen, seite.tageswerte):
             assert feld.height() >= feld.heightForWidth(feld.width()), f"{b}x{h}: {feld.text()}"
+
+
+@pytest.mark.parametrize("voll, kurz, erwartet", [
+    ("ein-modell", "ein-modell", ("ohne KI", "kurzer Weg", "voller Weg")),
+    ("grosses", "kleines", ("ohne KI", "schnelles Modell", "großes Modell")),
+    (None, None, ("ohne KI", "kurzer Weg", "voller Weg")),       # Konfiguration unlesbar
+])
+def test_wege_versprechen_kein_zweites_modell(monkeypatch, voll, kurz, erwartet):
+    """„schnelles Modell“ heißt es nur, wenn wirklich zwei verschiedene laufen."""
+    import types
+
+    def lade(*_a, **_k):
+        if voll is None:
+            raise RuntimeError("kein Zugriff")
+        return types.SimpleNamespace(llm_cleanup=types.SimpleNamespace(model=voll),
+                                     llm_cleanup_fast=types.SimpleNamespace(model=kurz))
+
+    monkeypatch.setattr("fleech.config.load_config", lade)
+    werte = types.SimpleNamespace(tier_shares={"trivial": .1, "simple": .2, "complex": .7},
+                                  fallback_rate=0.04)
+    a, b, c = erwartet
+    assert saetze.verarbeitung(werte) == f"10 % {a}, 20 % {b}, 70 % {c} · 4 % als Rohtext"

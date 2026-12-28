@@ -6,14 +6,13 @@ immer derselbe und nie stiller als hier sichtbar:
 
     pruefen (automatisch) → laden (automatisch erlaubt) → INSTALLIEREN NUR AUF KLICK
 
-Qt: Der Download laeuft in einem Thread und meldet ueber Signale (`_Bridge`) — kein
-Qt-Zugriff aus dem Worker, keine Lambdas mit `self`-Fang in Kind-Widgets.
+Qt: Der Download laeuft ueber `Hintergrund` und meldet den Fortschritt per `_Fortschritt` —
+kein Qt-Zugriff aus dem Worker, keine Lambdas mit `self`-Fang in Kind-Widgets.
 """
 
 from __future__ import annotations
 
 import logging
-import threading
 
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import (
@@ -22,6 +21,7 @@ from PySide6.QtWidgets import (
 
 from ..i18n import tr
 from ..usersettings import SETTINGS_DIR
+from .hintergrund import Hintergrund
 from .theme import (
     ACCENT, BORDER_HAIRLINE, CARD, FS_LESE, FS_TEXT, FS_TITEL, MUTED, RADIUS_MITTEL, TEXT, rund,
     style_button, toenung,
@@ -33,9 +33,10 @@ log = logging.getLogger(__name__)
 UPDATE_DIR = SETTINGS_DIR / "updates"
 
 
-class _Bridge(QObject):
-    progress = Signal(int, str)
-    done = Signal(str)          # Pfad der geladenen Datei ("" = fehlgeschlagen)
+class _Fortschritt(QObject):
+    """Ohne Elternfenster: Er muss noch melden koennen, wenn der Dialog schon weg ist."""
+
+    stand = Signal(int, str)
 
 
 class UpdateDialog(QDialog):
@@ -50,15 +51,13 @@ class UpdateDialog(QDialog):
         self._info = dict(info or {})
         self._on_quit = on_quit
         self._datei = fertige_datei
-        self._thread = None
 
         self.setWindowTitle(tr("Update verfügbar"))
         self.setMinimumWidth(460)
         self.setStyleSheet(f"QDialog {{ background: {CARD}; }}")
 
-        self._bridge = _Bridge(self)
-        self._bridge.progress.connect(self._on_progress)
-        self._bridge.done.connect(self._on_done)
+        self._bote = Hintergrund()              # bringt den Pfad der Datei, "" = gescheitert
+        self._bote.da.connect(self._on_done)
 
         lay = QVBoxLayout(self)
         lay.setContentsMargins(24, 20, 24, 16)
@@ -108,6 +107,7 @@ class UpdateDialog(QDialog):
         lay.addWidget(self._status)
 
         knoepfe = QHBoxLayout()
+        lay.addLayout(knoepfe)
         self._spaeter = style_button(QPushButton(tr("Später")))
         self._spaeter.clicked.connect(self.reject)
         knoepfe.addWidget(self._spaeter)
@@ -115,7 +115,6 @@ class UpdateDialog(QDialog):
         self._btn = style_button(QPushButton(tr("Herunterladen")), "primary")
         self._btn.clicked.connect(self._on_button)
         knoepfe.addWidget(self._btn)
-        lay.addLayout(knoepfe)
 
         if self._datei is not None:
             self._bereit()
@@ -135,14 +134,18 @@ class UpdateDialog(QDialog):
         else:
             self._laden()
 
+    def laedt(self) -> bool:
+        return self._bote.laeuft
+
     def _laden(self) -> None:
-        if self._thread is not None and self._thread.is_alive():
+        if self.laedt():
             return
         self._btn.setEnabled(False)
         self._btn.setText(tr("Lädt …"))
         self._bar.show()
         self._bar.setRange(0, 100)
-        bridge = self._bridge                  # nur die Bridge fangen, nicht `self`
+        fortschritt = _Fortschritt()
+        fortschritt.stand.connect(self._on_progress)
         info = dict(self._info)
 
         def arbeite():
@@ -150,18 +153,16 @@ class UpdateDialog(QDialog):
             try:
                 pfad = download_update(
                     info.get("url", ""), UPDATE_DIR,
-                    on_progress=lambda p, t: bridge.progress.emit(int(p), str(t)),
+                    on_progress=lambda p, t: fortschritt.stand.emit(int(p), str(t)),
                     expected_size=int(info.get("size") or 0),
                     expected_sha256=str(info.get("sha256") or ""),
                     dateiname=str(info.get("name") or ""),
                 )
             except Exception:
                 log.exception("Update-Download fehlgeschlagen.")
-            bridge.done.emit(str(pfad) if pfad else "")
+            return str(pfad) if pfad else ""
 
-        self._thread = threading.Thread(target=arbeite, daemon=True,
-                                        name="fleech-update-download")
-        self._thread.start()
+        self._bote.starte(arbeite, "fleech-update-download")
 
     def _installieren(self) -> None:
         self._btn.setEnabled(False)
@@ -190,7 +191,6 @@ class UpdateDialog(QDialog):
         self._status.setText(text)
 
     def _on_done(self, pfad: str) -> None:
-        self._thread = None
         self._bar.hide()
         if not pfad:
             self._btn.setText(tr("Erneut versuchen"))

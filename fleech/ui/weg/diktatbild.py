@@ -13,7 +13,7 @@ import numpy as np
 from ...i18n import tr
 from ...profiles import anzeigename
 from ...wortvergleich import vergleiche
-from ..pages.anzeigetext import dauer, formatname, ganzzahl
+from ..anzeigetext import dauer, formatname, ganzzahl
 
 PEGEL = 96               # so fein wird die Aufnahme gemessen; das Band fasst zusammen
 

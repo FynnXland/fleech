@@ -85,7 +85,10 @@ class UpdateMixin:
             self._check_updates_async()
             return
         vorhanden = getattr(self, "_update_dialog", None)
-        if vorhanden is not None and vorhanden.isVisible():
+        # Laedt noch einer im Hintergrund, kommt er wieder: Ein zweiter schriebe zugleich
+        # in dieselbe Datei.
+        if vorhanden is not None and (vorhanden.isVisible() or vorhanden.laedt()):
+            vorhanden.show()
             vorhanden.raise_()
             vorhanden.activateWindow()
             return

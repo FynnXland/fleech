@@ -16,7 +16,7 @@ log = logging.getLogger(__name__)
 
 class DatenschutzMixin:
     def _wende_datenschutz_an(self) -> None:
-        """Einstellungen → Allgemein/Erweitert: Frist und Protokolltext sofort anwenden."""
+        """Allgemein → Deine Daten: Frist und Protokolltext sofort anwenden."""
         from ...protokolltext import zeige_inhalte
 
         zeige_inhalte(self.settings.advanced.protokoll_inhalte)

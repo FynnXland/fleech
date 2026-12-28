@@ -17,7 +17,7 @@ into GIFs with ffmpeg. Nothing here is a screen recording.
 | `settings-recording.png` | Station Voice |
 | `profiles.png` | Station Format with one format open |
 | `settings-ai.png` | Station Format, the AI settings |
-| `insights.png` | Statistics |
+| `insights.png` | Statistics: the answer in a sentence, where the time goes, where it got stuck, a suggestion |
 | `pill-states.en.png`, `pill-states.de.png` | A sheet of the pill's states |
 
 The window images without a language in their name show the English interface; each has a German
@@ -44,8 +44,13 @@ counterpart ending in `.de.png`.
   + ChatGPT?"): the same model and transcripts, once with the one-line prompt stored
   under `vergleich._prompt` and once through Fleech's pipeline. The sentences were chosen
   to show typical failures of the one-line prompt.
-- The history mixes German and English dictations. The level bars in the Voice station come from
-  generated noise, not from a recording. Statistics are computed from the invented history.
+- The German windows show German dictations only. The English ones show English dictations first;
+  the older entries behind their statistics are German. The level bars in the Voice station come from
+  generated noise, not from a recording. Statistics are computed from the
+  invented history: the recognition times in it are random numbers between 0.18 and 0.32 seconds, the
+  AI times were recorded with `examples.json` (0.43 seconds where one is missing), and inserting has
+  no value. The section with the memory use stays closed, because opening it would measure
+  the computer that renders the image.
 - The windows show the dark theme. `profiles.gif` and `math.gif` use the German interface.
 - GIF time is compressed. In the app, the cleanup takes about half a second to a
   second; the GIFs hold each step long enough to read it.

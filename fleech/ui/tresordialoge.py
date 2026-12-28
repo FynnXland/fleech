@@ -12,7 +12,7 @@ irgendetwas Einstellungen, Verlauf oder Gedaechtnis oeffnet. Zwei Faelle:
 * Klartext von frueher: die einmalige Umstellung (`tresor.umstellung`).
 
 `CodeDialog` zeigt den Wiederherstellungscode — nach der Umstellung einmal von
-selbst, sonst ueber Einstellungen → Allgemein.
+selbst, sonst ueber Allgemein → Deine Daten.
 """
 
 from __future__ import annotations
@@ -82,6 +82,7 @@ class CodeDialog(QDialog):
                               AMBER, FS_KLEIN))
 
         knoepfe = QHBoxLayout()
+        outer.addLayout(knoepfe)
         self._kopieren = style_button(QPushButton(tr("Kopieren")))
         self._kopieren.clicked.connect(self._kopiere)
         spaeter = style_button(QPushButton(tr("Später")), "ghost")
@@ -92,7 +93,6 @@ class CodeDialog(QDialog):
         knoepfe.addStretch(1)
         knoepfe.addWidget(spaeter)
         knoepfe.addWidget(notiert)
-        outer.addLayout(knoepfe)
 
     def _kopiere(self) -> None:
         from ..clipboard import copy_text   # privat: nicht im Win+V-Verlauf
@@ -137,6 +137,7 @@ class EntsperrDialog(QDialog):
         outer.addWidget(self._meldung)
 
         knoepfe = QHBoxLayout()
+        outer.addLayout(knoepfe)
         neu = style_button(QPushButton(tr("Neu beginnen …")), "danger")
         neu.clicked.connect(self._neu_beginnen)
         beenden = style_button(QPushButton(tr("Beenden")), "ghost")
@@ -147,7 +148,6 @@ class EntsperrDialog(QDialog):
         knoepfe.addStretch(1)
         knoepfe.addWidget(beenden)
         knoepfe.addWidget(entsperren)
-        outer.addLayout(knoepfe)
 
     def _melde(self, text: str) -> None:
         self._meldung.setText(text)

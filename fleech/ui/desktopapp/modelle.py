@@ -428,7 +428,7 @@ class ModelleMixin:
         threading.Thread(target=work, daemon=True).start()
 
     def _wechsle_ki(self) -> None:
-        """KI-Anbieter umstellen (Einstellungen → KI) — ohne Neustart.
+        """KI-Anbieter umstellen (Format → KI) — ohne Neustart.
 
         Die Endpunkte werden aus einer FRISCHEN config.yaml neu aufgebaut: Wer von
         einem Cloud-Anbieter zurueck auf lokal wechselt, braucht wieder Adresse und

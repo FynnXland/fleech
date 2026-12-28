@@ -1,6 +1,6 @@
 # Fleech architecture
 
-Status: 7.7.0. This page is for contributors. It explains how a dictation travels through
+Status: 7.9.0. This page is for contributors. It explains how a dictation travels through
 the code, which thread does what, and where things live. The source code is the final
 authority. For every feature and setting in detail, read [concept.de.md](concept.de.md)
 (German); the deep dives linked below go further on single topics. What happens to a
@@ -156,16 +156,15 @@ a signal.
 | `fleech/usersettings.py`, `einstellungsdatei.py`, `settingsheilung.py`, `einstellungssicherung.py` | `settings.json` dataclasses, atomic save, healing from `.bak`, dated backups |
 | `fleech/tresor/`, `tonarchiv.py` | encryption of all personal data, keys, recovery code; optional audio recordings |
 | `fleech/i18n/` | interface language: German in the code, English in `en/*.json` |
-| `fleech/kennzahlen.py`, `wortvergleich.py` | figures for the statistics; which words were removed or changed |
+| `fleech/auswertung.py`, `kennzahlen.py`, `wortvergleich.py` | everything the statistics show for a period, read in one go; the figures themselves; which words were removed or changed |
 | `fleech/history.py`, `config.py`, `hotkey.py`, `recording_control.py` | SQLite history; `config.yaml`; hotkeys; hold/toggle/nudge |
 | `fleech/provisioning.py`, `ollama_setup.py` | first-run downloads and Ollama install |
 | `fleech/overlay.py`, `app.py`, `selftest.py`, `pipelinetest.py` | live preview model; terminal mode `--cli`; `--audio-selftest`, `--pipeline-selftest` |
 | `fleech/ui/desktop.py` | `DesktopApp`: construction, recording lifecycle, hotkeys, wiring |
 | `fleech/ui/desktopapp/` | `DesktopApp` mixins: `anstupsen`, `datenschutz`, `erkennungswahl`, `freihand`, `keinton`, `lebenszyklus`, `modelle`, `modellpruefung`, `nachbereitung`, `profil`, `status`, `updatepruefung`, `verworfen`, `vorerkennung`, `wachhund` |
 | `fleech/ui/overlay_qt.py`, `ui/overlaypille/` | the pill window; `konstanten`, `bausteine` (widgets), `geometrie`, `einblendungen`, `zustand` (mixins) |
-| `fleech/ui/main_window.py`, `ui/weg/` | window frame and the interface since 7.2, "Weg" (the path of a dictation): `kopfzeile`, `band`, `fusszeile`; the stations `station_stimme`, `station_woerter`, `station_format`, `station_text` and the page `seite_allgemein`; `satz`, `wort`, `haken`, `ausserdem` build settings as sentences, `bindung` connects a control to its field, `verzeichnis` lists every setting with its search terms; `suchquelle`, `suche`, `suchliste`, `sprung` are the search |
-| `fleech/ui/pages/` | the statistics page (`insights`), the previous format and app pages, helpers without Qt |
-| `fleech/ui/settings_window.py`, `ui/settings/` | the previous settings pages, still reachable at the bottom of *General*; each page is a module with `build(panel)`. The new stations save through the same panel |
+| `fleech/ui/main_window.py`, `ui/weg/` | window frame and the interface since 7.2, "Weg" (the path of a dictation): `kopfzeile`, `band`, `fusszeile`; the stations `station_stimme`, `station_woerter`, `station_format`, `station_text` and the page `seite_allgemein`; `satz`, `wort`, `haken`, `ausserdem` build settings as sentences, `bindung` connects a control to its field, `verzeichnis` lists every setting with its search terms; `suchquelle`, `suche`, `suchliste`, `sprung` are the search; `seite_statistik` with `statistiksaetze`, `statistikteile`, `vorschlaege`, `zeitraumwahl` is the statistics page, `hakstellen` maps a reason to the setting that helps. Without Qt: `jetztzeile` (which format applies now, and why), `titelvorschlag`, `appsvorschlaege` |
+| `fleech/ui/einstellungsdienst.py` | how the stations save: `uebernimm(section)` writes `settings.json` at once and tells the app which part changed; also holds the callbacks a station needs from the app (list microphones, move the pill, test a sound). No interface of its own |
 | `fleech/ui/theme.py`, `themenwahl.py`, `grundstil.py` | design tokens with a dark and a light value each; the theme, read once at startup; global style |
 | `fleech/ui/state.py`, `notifications.py`, `windowsfocus.py`, `focusrestore.py` | StateBus; notification policy; focus and fullscreen signals; cursor return |
 
@@ -220,18 +219,20 @@ Fleech never writes API keys into this folder; it stores them in the system keyc
 
 `tests/test_ui_struktur.py` and `tests/test_kernstruktur.py` turn the structure into tests:
 
-- **File size limits:** `main_window.py` < 500 lines, `settings_window.py` < 700,
-  `desktop.py` < 1200, `overlay_qt.py` < 450, `textutils.py` < 150,
-  `usersettings.py` < 700, `textfilter.py` < 800, `pipeline.py` < 1300. No function
-  anywhere in `fleech/` may exceed 200 lines.
+- **File size limits:** `main_window.py` < 450 lines, `einstellungsdienst.py` < 150,
+  `widgets.py` < 350, `desktop.py` < 1200, `overlay_qt.py` < 450, every file in `ui/weg/`
+  < 550, `textutils.py` < 150, `usersettings.py` < 700, `textfilter.py` < 800,
+  `pipeline.py` < 1300. No function anywhere in `fleech/` may exceed 200 lines.
 - **Dependency direction:** the core never imports `ui` (except `__main__.py`);
   `pipeline.py` never imports `usersettings`; `profiles.py` knows neither `usersettings`
   nor `platformpaths`; `textfilter` and `dictionary` don't import each other; `theme.py`
   imports nothing from Fleech; pages don't import `main_window`; there are no import
   cycles in `ui/`.
-- **A part never imports its whole:** `ui/settings/*` never imports `settings_window`,
-  `ui/desktopapp/*` never imports `desktop`, `ui/overlaypille/*` never imports
-  `overlay_qt`.
+- **A part never imports its whole:** `ui/desktopapp/*` never imports `desktop`,
+  `ui/overlaypille/*` never imports `overlay_qt`, `ui/onboardingseiten/*` never imports
+  `onboarding`.
+- **No unused module:** everything under `fleech/ui/` must be reachable by imports from the
+  program start. Tests and helper scripts don't count.
 - **Every setting stays reachable:** `tests/test_einstellungen_bedienbar.py` fails if a field in
   `settings.json` has no control, `tests/test_fenstergroessen.py` if a page overflows at the minimum
   window size (720 × 520) in German or English.

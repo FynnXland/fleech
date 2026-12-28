@@ -42,7 +42,7 @@ def _default_profiles() -> list:
     """Vorgefertigte Profile. Ein Profil = Name + Eingriffsgrad + Stil-Tags +
     zugewiesene Prozessnamen. Das Standardprofil (default=True) ist der globale
     Fallback ("Alle"): es greift, wenn der Ziel-App kein Profil zugewiesen ist —
-    intervention "" heisst dort "wie Einstellungen → Ausgabe".
+    intervention "" heisst dort "wie Format → KI".
     """
     return [
         {"name": N_("Standard"), "default": True, "intervention": "", "tags": [], "apps": []},
@@ -55,7 +55,7 @@ def _default_profiles() -> list:
          "tags": [], "apps": []},
         {"name": N_("Coding"), "intervention": "minimal", "tags": [], "apps": []},
         # Einen Formel-Modus gibt es seit v3.0.0 nicht mehr — Formeln entstehen
-        # global ueber Einstellungen → Ausgabe, nie ueber ein Profil (Befund E-14).
+        # global ueber Wörter, nie ueber ein Profil (Befund E-14).
         # „Mathe" bleibt deshalb ein reines Eingriffsgrad-Profil; die violette
         # Farbe traegt es fest, damit es aussieht wie bisher.
         {"name": N_("Mathe"), "intervention": "standard", "tags": [], "apps": [],
@@ -105,7 +105,7 @@ def _entschaerfe_formel_format(items: list) -> None:
 
     Es gab dafuer nie einen Codepfad — ein Formel-Modus existiert seit v3.0.0
     nicht mehr, `pipeline.auto_latex` kommt ausschliesslich global aus
-    Einstellungen → Ausgabe. Ein Profil damit versprach also etwas, das es nicht
+    Wörter → Zeichen und Befehle. Ein Profil damit versprach also etwas, das es nicht
     halten konnte. Die Migration nimmt nur den wirkungslosen Slot heraus; Name,
     Eingriffsgrad, Apps und Farbe bleiben — die Farbe wird dabei festgeschrieben,
     damit das Profil in der Liste aussieht wie bisher."""
@@ -119,7 +119,7 @@ def _entschaerfe_formel_format(items: list) -> None:
         if not str(item.get("color", "") or "").strip():
             item["color"] = _FORMAT_FARBEN["math"]
         log.info("Profil %r: Ausgabeformat „Formeln“ entfernt — es hat nie gewirkt "
-                 "(Formeln laufen global ueber Einstellungen → KI & Text).",
+                 "(Formeln laufen global ueber Wörter → Zeichen und Befehle).",
                  item.get("name", ""))
 
 
@@ -313,20 +313,6 @@ def profil_fuer_app(items: list, app: str, title: str = "") -> tuple[dict | None
                     return item, str(entry)
 
     return default_item, ""
-
-
-# Ausgabeformate eines Profils: WAS aus dem Diktat wird, nicht nur wie stark
-# geglaettet wird. Ein Diktat ist je nach Ziel etwas anderes — dieselbe Aeusserung
-# gehoert in einer Mail anders formuliert als in einem KI-Chat.
-# Diktiersprachen. "" = automatisch erkennen (Whisper kann das) — sinnvoll fuer
-# wechselnde Sprachen, kostet aber Genauigkeit bei kurzen Diktaten, weil die
-# Erkennung dann selbst raten muss.
-PROFILE_SPRACHEN = [
-    ("", N_("Wie Einstellungen")),
-    ("de", N_("Deutsch")),
-    ("en", N_("Englisch")),
-    ("auto", N_("Automatisch erkennen")),
-]
 
 
 def profile_zielsprachen() -> list[tuple[str, str]]:

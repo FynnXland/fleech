@@ -18,9 +18,11 @@ from fleech.formatpflege import PROMPT_DATEIEN
 from fleech.history import DictationRecord
 from fleech.llm import kiwahl
 from fleech.llm.providers import EIGENER
+from fleech.prompts import save_user_prompt
 from fleech.ui.weg.ausserdem import Ausserdem
 from fleech.ui.weg.knopf import Knopf
 from fleech.ui.weg.satz import Satz
+from fleech.ui.weg.wort import Auswahl
 from uihelpers import make_main_window
 
 FORMATE = [
@@ -106,6 +108,7 @@ def test_zeilen_sagen_wo_und_was(fenster):
     assert kopf["Code"].wo == "in Code"
     assert "Titel mit „Einkauf“ wird Liste" in kopf["Code"].was
     assert kopf["Liste"].wo == "bei bestimmten Fenstertiteln"
+    assert all(w.farbe for w in kopf.values())                      # jedes trägt seinen Punkt
     assert kopf["Brief"].wo == "in Word" and kopf["Standard"].wo == "überall sonst"
 
 
@@ -182,28 +185,20 @@ def _app(f):
     return app
 
 
-@pytest.mark.parametrize("ort", ["station", "alte Seite"])
-def test_umbenennen_behaelt_die_wahl_von_hand(fenster, ort):
+def test_umbenennen_behaelt_die_wahl_von_hand(fenster):
     from fleech.ui.weg.fusszeile import naechstes
     from fleech.usersettings import UserSettings
 
     f, s = fenster, fenster.settings
     s.profiles.active = "Brief"
     s.profiles.app_quick = {"code.exe": ["Code", "Brief"]}
-    app = _app(f)
+    app, pfad = _app(f), f.pfad
     staende = []                                             # was je Speichern auf der Platte ist
-    seite = f.format if ort == "station" else f.profiles
-    seite.profil_aktiv_gewaehlt.connect(lambda name: (
-        staende.append(UserSettings.load(f.pfad).profiles), app._set_profile(name)))
+    f.format.profil_aktiv_gewaehlt.connect(lambda name: (
+        staende.append(UserSettings.load(pfad).profiles), app._set_profile(name)))
 
     def benenne(text):
-        if ort == "station":
-            _tippe(_oeffne(f, s.profiles.active).name, text)
-        else:
-            f.show_page("profiles")
-            f.profiles._profiles_list.setCurrentRow(1)
-            f.profiles._detail_title.setText(text)
-            f.profiles._detail_title.editingFinished.emit()
+        _tippe(_oeffne(f, s.profiles.active).name, text)
 
     for name in ("Schreiben", "schreiben"):                  # auch nur Groß und Klein
         benenne(name)
@@ -215,8 +210,7 @@ def test_umbenennen_behaelt_die_wahl_von_hand(fenster, ort):
         assert naechstes(s, "Code.exe").format == name
     benenne("CODE")                                          # gehört schon einem anderen
     assert s.profiles.items[1]["name"] == s.profiles.active == "schreiben"
-    hinweis = (f.format.formate.offene().innen.vergeben if ort == "station"
-               else f.profiles._name_vergeben)
+    hinweis = f.format.formate.offene().innen.vergeben
     assert not hinweis.isHidden() and "gibt es schon" in hinweis.text()
     assert len(staende) == 2
 
@@ -230,14 +224,13 @@ def test_umbenennen_bei_ausgeschalteten_formaten_meldet_nichts_an_die_pille(fens
     assert p.active == "Schreiben" and gemeldet == []
 
 
-def test_die_app_hoert_auf_beide_seiten():
+def test_die_app_hoert_auf_die_station():
     import inspect
 
     from fleech.ui.desktop import DesktopApp
 
     quelle = inspect.getsource(DesktopApp)
-    assert "for seite in (self.window.profiles, self.window.format):" in quelle
-    assert "seite.profil_aktiv_gewaehlt.connect(self._set_profile)" in quelle
+    assert "self.window.format.profil_aktiv_gewaehlt.connect(self._set_profile)" in quelle
 
 
 # -- Ein Format ---------------------------------------------------------------------------------
@@ -291,11 +284,17 @@ def test_anweisung_oeffnet_den_dialog_und_meldet_die_aenderung(fenster, monkeypa
 
     monkeypatch.setattr(dialogs, "PromptDialog", Dialog)
     gemeldet = []
-    monkeypatch.setattr(fenster.settings_panel, "_on_changed", gemeldet.append)
+    monkeypatch.setattr(fenster._dienst, "on_changed", gemeldet.append)
     _oeffne(fenster, "Liste").ansehen.click()
     assert dateien == [PROMPT_DATEIEN["summary"]]
+    knopf = _oeffne(fenster, "Liste").ansehen
+    assert knopf.text() == "Anweisung ansehen"
+    save_user_prompt(PROMPT_DATEIEN["summary"], "Meine Fassung.")
     fenster.format._dialog.gespeichert.emit()
-    assert gemeldet == ["prompts"]
+    assert gemeldet == ["prompts"] and knopf.text() == "Eigene Anweisung ansehen"
+    save_user_prompt(PROMPT_DATEIEN["summary"], "")
+    fenster.format._dialog.gespeichert.emit()
+    assert knopf.text() == "Anweisung ansehen"
 
 
 # -- Apps -------------------------------------------------------------------------------------------
@@ -352,7 +351,7 @@ def test_titel_der_letzten_fenster_stehen_zur_wahl(fenster):
 
 
 def test_wenn_du_jetzt_diktierst(fenster, monkeypatch):
-    from fleech.ui.pages.jetztzeile import jetzt_satz
+    from fleech.ui.weg.jetztzeile import jetzt_satz
 
     s = fenster.settings
     assert jetzt_satz(s, "Code.exe", "", "Code").endswith("gilt Code, weil die App ihm "
@@ -363,6 +362,30 @@ def test_wenn_du_jetzt_diktierst(fenster, monkeypatch):
     assert "gilt Brief, weil du es von Hand" in jetzt_satz(s, "Code.exe", "", "Code")
     s.profiles.active = "Weg"
     assert "gilt kein Format" in jetzt_satz(s, "Code.exe", "", "Code")
+    assert jetzt_satz(s, "", "", "").startswith("Wechsle einmal zu einer anderen App")
+    s.profiles.enabled = False
+    assert jetzt_satz(s, "Code.exe", "", "Code") == ""
+
+
+def test_die_jetztzeile_meint_nie_fleech_selbst_und_laeuft_nur_sichtbar(fenster, monkeypatch):
+    """Wer die Seite ansieht, hat Fleech vorn. Gemeint ist die App, aus der er kam."""
+    from PySide6.QtGui import QHideEvent, QShowEvent
+
+    from fleech.ui.weg.jetztzeile import ist_fleech_selbst
+
+    zeile, vorn = fenster.format.jetzt, ["Code.exe", "Einkauf"]
+    monkeypatch.setattr("fleech.ui.windowsfocus.foreground_now", lambda: tuple(vorn))
+    zeile.aktualisiere()
+    vorn[:] = ["Fleech.exe", "Fleech"]
+    zeile.aktualisiere()
+    assert "gilt Liste, weil „Einkauf“" in zeile.text()
+    assert ist_fleech_selbst("Fleech.exe") and not ist_fleech_selbst("Code.exe")
+    assert not ist_fleech_selbst("")
+    zeile.hideEvent(QHideEvent())
+    assert not zeile.takt.isActive()
+    zeile.showEvent(QShowEvent())
+    assert zeile.takt.isActive()
+    zeile.hideEvent(QHideEvent())
 
 
 def test_vorschlag_annehmen_ablehnen_und_wieder_zulassen(fenster):
@@ -426,27 +449,6 @@ def test_sichern_und_einlesen_vergibt_keine_app_doppelt(fenster, tmp_path, monke
 
 
 # -- Beide Orte ----------------------------------------------------------------------------------------
-
-
-def test_alte_seiten_und_station_zeigen_denselben_stand(fenster):
-    _waehle(_oeffne(fenster, "Brief").dazu, "Neu.exe")
-    fenster.show_page("profiles")
-    liste = fenster.profiles._profiles_list
-    zeile = next(i for i in range(liste.count()) if "Brief" in repr(liste.item(i).data(
-        Qt.AccessibleTextRole)) + liste.item(i).text())
-    liste.setCurrentRow(zeile)
-    assert "Neu" in " ".join(w.text() + w.accessibleName() for w in
-                             fenster.profiles._chips.findChildren(QPushButton))
-    assert _apps(fenster, "Brief") == ["Word.exe", "Neu.exe"]
-    fenster.settings.profiles.items.append({"name": "Drüben", "apps": []})
-    fenster.show_page("format")
-    assert "Drüben" in [z.kopf.werte.name for z in fenster.format.formate.zeilen]
-    _waehle(fenster.format.ki, "aus")
-    fenster.show_page("settings")
-    assert fenster.settings.ki.anbieter == "aus"
-    fenster.settings_panel._nav.setCurrentRow(1)
-    fenster.settings_panel.commit()
-    assert fenster.settings.ki.anbieter == "aus"
 
 
 # -- KI -------------------------------------------------------------------------------------------------
@@ -585,24 +587,6 @@ def test_schluessel_aus_der_umgebung_nennt_seine_herkunft(
     assert "OPENAI_API_KEY" in _ki(fenster)[satz]
 
 
-def test_alte_seite_zeigt_den_schluessel_nach_dem_entfernen_nicht_mehr(
-        fenster, schluesselbund, antworte):
-    from PySide6.QtWidgets import QLabel
-
-    def steht_da():
-        fenster.show_page("settings")
-        fenster.settings_panel._nav.setCurrentRow(1)
-        seite = fenster.settings_panel._pages.widget(1)
-        return any("Gespeichert (" in w.text() for w in seite.findChildren(QLabel))
-
-    knopf = _ort(fenster, "anbieter", schluesselbund)[1]
-    fenster.show()
-    assert steht_da()
-    fenster.show_page("format")
-    knopf.click()
-    assert not steht_da()
-
-
 def test_modelle_laden_stellt_nichts_von_selbst_um(fenster, qapp, monkeypatch):
     f = fenster
     monkeypatch.setattr(kiwahl, "modellliste", lambda *_: (["modell-a", "modell-b"], ""))
@@ -632,8 +616,32 @@ def test_verbindung_testen_zeigt_erfolg_und_fehler(fenster, qapp, monkeypatch):
     for antwort in ((True, "Antwort nach 0,4 s."), (False, "Nicht erreichbar.")):
         monkeypatch.setattr(kiwahl, "verbindungstest", lambda _s, a=antwort: lambda: a)
         f.format.testen.click()
+        assert not f.format.testen.isEnabled()              # kein zweiter Test dazwischen
         _warte(qapp, lambda: f.format.testen.isEnabled())
         assert f.format.test_stand.text() == antwort[1]
+
+
+def test_ausweiche_steht_nur_bei_lokaler_ki_und_ist_aus(fenster):
+    seite, ki = fenster.format, fenster.settings.ki
+    satz = seite._saetze["ausweichen"]
+    wort = next(w for w in satz.findChildren(Auswahl) if w.name == "Wenn die lokale KI hängt")
+    werte = [w for w, *_ in wort._optionen]
+    assert ki.ausweichen == "" == werte[0] and "gemini" in werte and not satz.isHidden()
+    assert not {"ollama", "custom", "aus"} & set(werte)
+    _waehle(wort, "gemini")
+    assert ki.ausweichen == "gemini" and fenster.gemeldet[-1] == "ki"
+    _waehle(seite.ki, "openai")
+    assert satz.isHidden()
+
+
+def test_unlesbare_konfiguration_laesst_den_knopf_frei(fenster, monkeypatch):
+    def kaputt(*_a):
+        raise ValueError("config.yaml kaputt")
+
+    monkeypatch.setattr(kiwahl, "verbindungstest", kaputt)
+    fenster.format.testen.click()
+    assert fenster.format.testen.isEnabled()
+    assert "Konfiguration ließ sich nicht lesen" in fenster.format.test_stand.text()
 
 
 def test_ausweichen_prueft_erst_mit_schluessel(fenster, qapp, monkeypatch):
@@ -719,6 +727,17 @@ def test_enter_klappt_auf(fenster, qapp):
     kopf.setFocus()
     QTest.keyClick(kopf, Qt.Key_Return)
     assert fenster.format.formate.offene() and kopf.accessibleDescription() == "aufgeklappt"
+
+
+def test_abgebrochener_dateidialog_aendert_nichts(fenster, monkeypatch):
+    from PySide6.QtWidgets import QFileDialog
+
+    vorher = copy.deepcopy(fenster.settings.profiles)
+    for frage in ("getSaveFileName", "getOpenFileName"):
+        monkeypatch.setattr(QFileDialog, frage, lambda *_a, **_k: ("", ""))
+    fenster.format._sichere()
+    fenster.format._lies_ein()
+    assert fenster.settings.profiles == vorher
 
 
 def test_gespeichertes_ist_gueltiges_json(fenster):

@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QWidget
 from .ausserdem import Ausserdem
 from .satz import Satz
 from .suchquelle import norm
-from .tabfolge import lesefolge
+from .tabfolge import lesefolge, teile_von
 
 
 class Anspringen:
@@ -85,8 +85,8 @@ def _bedienelement(teil: QWidget, suchtext: str) -> QWidget | None:
 def _danach(teil: QWidget) -> QWidget | None:
     """Ein Satz ohne Bedienelement erklärt, was unter ihm steht."""
     lay = teil.parentWidget().layout()
-    for i in range(lay.indexOf(teil) + 1, lay.count()):
-        w = lay.itemAt(i).widget()
-        if w is not None and w.isVisible() and (gefunden := _bedienbare(w)):
+    folge = teile_von(lay)
+    for w in folge[folge.index(teil) + 1:] if teil in folge else ():
+        if isinstance(w, QWidget) and w.isVisible() and (gefunden := _bedienbare(w)):
             return gefunden[0]
     return None

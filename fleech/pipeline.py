@@ -173,7 +173,7 @@ class Pipeline:
         # als Rueckfallebene. Neue Formate brauchen nur eine Prompt-Datei.
         self.format_prompts: dict = {}
         # Kontext fuer umformulierende Formate — der Absendername unter der Mail.
-        # Kommt aus Einstellungen → Allgemein → Anzeigename.
+        # Kommt aus Allgemein → Außerdem („Name unter E-Mails“).
         self.author_name = ""
         self.tracker = tracker if tracker is not None else DocumentTracker()
         # Projekt-Gedaechtnis: gelerntes Fachvokabular je App/Fenster. Optional —
@@ -223,14 +223,14 @@ class Pipeline:
         # nicht sagen, ob ein Rueckfall an Ollama, an der Sinnumkehr oder am
         # Kontextfenster lag (H-2). Texte in `fleech/gruende.py`.
         self.last_reason = ""
-        # Fuer die Historie (Home/Insights): was ist beim letzten process() passiert?
+        # Fuer die Historie (Verlauf/Statistik): was ist beim letzten process() passiert?
         self.last_raw = ""
         self.last_injected = ""
         self.in_ablage_statt_eingefuegt = False
         self.in_ablage_text = ""
         self.last_mode = "cleanup"
         self.last_tier = ""
-        self.last_stt_ms = 0       # Latenz-Telemetrie (lokal, fuer Insights)
+        self.last_stt_ms = 0       # Latenz-Telemetrie (lokal, fuer die Statistik)
         self.last_llm_ms = 0
         # [(latex, war_geraten)] des letzten Durchlaufs — Grundlage der Formel-
         # Vorschau in der Pille.

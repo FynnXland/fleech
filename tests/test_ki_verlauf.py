@@ -14,7 +14,7 @@ from fleech.history import DictationRecord, HistoryStore
 from fleech.llm.frist import FristAbgelaufen, KiFrist, Uebersprungen
 from fleech.llm.mitschnitt import KiAufruf, aufrufe_von
 from fleech.textutils import wrap_transcript
-from fleech.ui.pages.verlaufbestand import bestand_zeile, groesse_text
+from fleech.ui.weg.verlaufbestand import bestand_zeile, groesse_text
 from pipelinehelpers import AUDIO, CLEAN_NONTRIVIAL, RAW_NONTRIVIAL, FakeLLM, make_pipeline
 
 
@@ -196,14 +196,6 @@ def test_bestandszeile():
 
 def test_dialoge_zeigen_den_austausch(qapp):
     from fleech.ui.kiaustauschdialog import KiAustauschDialog, kopfzeile
-    from fleech.ui.pages.verlaufdetail import VerlaufDetail
-
-    eintrag = {"id": 1, "ts": time.time(), "cleaned": "Sauber.", "words": 1}
-    detail = VerlaufDetail()
-    detail.zeige(eintrag)
-    assert detail._ki.isHidden()
-    detail.zeige(eintrag, aufrufe=[{"nr": 1}])
-    assert not detail._ki.isHidden()
 
     aufruf = {"nr": 1, "anbieter": "ollama", "modell": "gemma3:4b", "system": "SYS",
               "eingabe": "roh", "antwort": "", "fehler": "Zeitgrenze überschritten",

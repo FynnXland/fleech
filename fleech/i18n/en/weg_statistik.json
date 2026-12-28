@@ -78,5 +78,6 @@
   "Immer so schreiben": "Always write it like this",
   "Ersetzt künftig jedes „{falsch}“ durch „{richtig}“, in jedem Diktat.": "From now on replaces every “{falsch}” with “{richtig}”, in every dictation.",
   "{diktate}, zusammen {woerter}.": "{diktate}, {woerter} in total.",
-  "Ein Kästchen je Tag, je kräftiger, desto mehr. Am meisten waren es am {tag}: {diktate}.": "One box per day, stronger means more. The busiest day was {tag}: {diktate}."
+  "Ein Kästchen je Tag, je kräftiger, desto mehr. Am meisten waren es am {tag}: {diktate}.": "One box per day, stronger means more. The busiest day was {tag}: {diktate}.",
+  "{n} weitere": "{n} more"
 }

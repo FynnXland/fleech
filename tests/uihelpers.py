@@ -30,8 +30,8 @@ def make_main_window(tmp_path, monkeypatch, with_data=False):
 
     monkeypatch.setattr(us, "SETTINGS_PATH", tmp_path / "settings.json")
     from fleech.history import DictationRecord, HistoryStore
+    from fleech.ui.einstellungsdienst import Einstellungsdienst
     from fleech.ui.main_window import MainWindow
-    from fleech.ui.settings_window import SettingsPanel
 
     settings = UserSettings()
     # Wie in der App, dort kommen sie immer aus `load()`: Ohne Version gälte eine
@@ -46,6 +46,6 @@ def make_main_window(tmp_path, monkeypatch, with_data=False):
                 app=app_name,
             ))
     changed = []
-    panel = SettingsPanel(settings, changed.append, lambda: ["Mikrofon A"])
-    window = MainWindow(settings, store, panel, lambda: changed.append("tray"))
-    return window, panel, store, settings, changed
+    dienst = Einstellungsdienst(settings, changed.append, lambda: ["Mikrofon A"])
+    window = MainWindow(settings, store, dienst, lambda: changed.append("tray"))
+    return window, dienst, store, settings, changed

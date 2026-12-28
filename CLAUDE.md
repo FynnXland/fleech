@@ -32,7 +32,7 @@ wacht über die gröbsten Fälle).
    seit 6.4.0 `gemma3:4b` ohne Bildteil, von Fleech selbst gebaut (`fleech/llm/schlank.py`:
    Ollamas GGUF lesen, `v.*`/`mm.*` weglassen, Textgewichte byte-gleich über `/api/blobs` +
    `/api/create` anmelden; scheitert es, läuft das Original und der Nutzer erfährt den Grund).
-   Seit 6.1.0 wählbar (Einstellungen → KI, `fleech/llm/providers.py`): Cloud-Anbieter
+   Seit 6.1.0 wählbar (Format → KI, `fleech/llm/providers.py`): Cloud-Anbieter
    mit eigenem API-Schlüssel (OpenAI-Form oder Anthropic nativ, Schlüssel im
    Schlüsselbund via `fleech/llm/apikeys.py`) oder „Ohne KI" (`Pipeline.ki_aus`). Formeln entstehen
    im deterministischen Parser, ohne Modell.
@@ -98,75 +98,74 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   gegen Fleech-Module mit `APPDATA` auf ein Wegwerf-Verzeichnis starten, sonst legen sie
   einen echten Schlüssel an.
 - `fleech/protokolltext.py` — Diktattext und Fenstertitel gehen nur durch `inhalt()` ins Log
-  (sonst „‹12 Wörter›"); Freigabe zur Fehlersuche: Einstellungen → Advanced.
+  (sonst „‹12 Wörter›"); Freigabe zur Fehlersuche: Allgemein → Fehlersuche.
 - `fleech/i18n/` — Sprache der Oberfläche (6.6.0): Deutsch steht im Code und ist der Schlüssel,
   `tr("…", platzhalter=…)` beim Anzeigen (nie auf Modulebene, Konstanten mit `N_()`), Englisch in
   `fleech/i18n/en/<bereich>.json`. **Neuer sichtbarer Text = `tr()` + englischer Eintrag**
   (`tests/test_i18n.py` wacht; Suchhilfe `python -m fleech.i18n.pruefung --offen <pfad>`).
   Logs und Prompts nie durch `tr()`. Umschalten wirkt nach Neustart. Wörter nach
   `docs/glossar.de.md` (Pille, Töne, Taste, „Nicht stören“ … — der Test kennt die verbotenen).
-- `fleech/history.py` — SQLite-Verlauf (`history.db`), Stats für Insights; je Eintrag seit 5.10.4
+- `fleech/history.py` — SQLite-Verlauf (`history.db`), Stats für die Statistik; je Eintrag seit 5.10.4
   auch `reason`/`profile`/`title`/`dropped`. `fleech/gruende.py` — die Grund-Texte dazu.
 - `fleech/ui/` — `desktop.py` (Aufbau, Aufnahme-Lebenszyklus, Hotkeys, Verdrahtung),
-  `main_window.py` (Fenstergerüst), `settings_window.py` (Panel + Widget-Bauer),
+  `main_window.py` (Fenstergerüst), `einstellungsdienst.py` (speichert und wendet an, ohne Oberfläche),
   `overlay_qt.py` (das Pillen-Fenster: Aufbau, Hintergrund, Qt-Ereignisse),
   `state.py` (StateBus-Signale), `theme.py`, `widgets.py`, `dialogs.py`,
-  `titlebar.py`, `chevron.py`, `focusrestore.py`, `windowsfocus.py`, `notifications.py`.
+  `titlebar.py`, `chevron.py`, `focusrestore.py`, `windowsfocus.py`, `notifications.py`,
+  `hintergrund.py` (Langsames im Thread: **nie** `threading.Thread` direkt aus einem Fenster),
+  `kitext.py`, `anzeigetext.py`, `umbruch.py` (Reihen, die umbrechen statt abzuschneiden).
   `grundstil.py` (Fusion, Palette und globales QSS der ganzen App — jede Farbe aus `theme.py`),
   `fokusring.py` (sichtbarer Tastaturfokus: eigener Ring nur bei Tab, nie bei Klick; Qts
   QSS-`outline` verdeckt den Text). **Rahmen von Eingabefeldern = `BORDER_CONTROL`** (3:1),
   `BORDER_HAIRLINE` nur für Knöpfe, Karten und Nur-Lese-Anzeigen (`tests/test_theme_kontrast.py`).
   Löschen = sofort + `widgets.RueckgaengigLeiste`, keine Rückfrage, wenn es umkehrbar ist
   (Profile, Verlauf via `HistoryStore.entnehme`/`lege_zurueck`, Titel-Ausnahmen); nur „alles
-  löschen“ fragt. Neue Felder ohne QFormLayout-Zeile bekommen `setAccessibleName`.
+  löschen“ fragt. Neue Felder bekommen `setAccessibleName`.
   **Hell und dunkel** (7.1.2): `themenwahl.py` liest das App-Thema von Windows einmal beim Start,
   jeder Farb-Token in `theme.py` nennt beide Werte (`_farbe(dunkel, hell)`), durchscheinende
   Flächen über `toenung()`. Ansehen mit `FLEECH_THEMA=hell|dunkel`. Pille, Schnellwechsel und Tray
   nehmen nur themenfeste Werte (`PILLE_*`, `TRAY_*`; `tests/test_themen.py`).
   **Schriftgröße, Radius, Farbe nur als Token aus `theme.py`** (`FS_*`-Skala mit fünf Stufen
   nach Rolle, `RADIUS_*`, `rund(hoehe)` für runde Formen, `ERFOLG`/`WARNUNG`/`FEHLER` …) —
-  `tests/test_design_token.py` findet jede Zahl und jeden Hex-Wert außerhalb. Formulare der
-  Einstellungen: `mehr.angleichen` setzt die Spalte auf `FORM_LABEL_W`, Knöpfe ungestreckt.
-- **`fleech/ui/weg/`** — die neue Oberfläche „Weg“ (7.2.0, Bauplan in neun Schritten, die Seiten
-  darunter sind noch die von 7.0). Rahmen: `kopfzeile`, `band` (Navigation und gezeigtes Diktat),
+  `tests/test_design_token.py` findet jede Zahl und jeden Hex-Wert außerhalb.
+- **`fleech/ui/weg/`** — die Oberfläche „Weg“ (7.2.0 bis 7.9.0; die Seiten davor sind entfernt). Rahmen: `kopfzeile`, `band` (Navigation und gezeigtes Diktat),
   `fusszeile` (Zustand, nächstes Format und Grund, „Doch erkennen“; gespeist aus
   `desktopapp/status.py`), `masse` (drei Höhenstufen), `diktatbild` (ohne Qt: was das Band zeigt),
   `wortspur` (zeichnet Balken und Striche). Einstellungen als Sätze: `satz`, `wort`, `haken`,
   `ausserdem` — Sätze ohne parent bauen und in Lesefolge ins Layout legen, sonst stimmt Tab nicht.
-  Station Text (7.3.0, ersetzt `pages/home.py`): `station_text` (Seite, Auswahl, Rückgängig) mit
+  Station Text (7.3.0): `station_text` (Seite, Auswahl, Rückgängig) mit
   `diktatliste` (Rollen, Nachladen), `eintrag` (ein Diktat, zu und offen), `worttext` (anklickbare
   Wörter), `besser` („Wort verbessern“), `einzelheiten` („Mehr“), `eintragstaten`, `verlaufsleiste`,
   `leerstand`, `knopf`. Das Band folgt `StationText.diktat_gewaehlt`.
   Station Stimme (7.4.0): `station_stimme`; `bindung` verbindet Bedienelement und Feld, `verzeichnis`
-  nennt je Einstellung Satz, Feld, Station und Suchwörter. Gespeichert wird über
-  `SettingsPanel.uebernimm`; `ui/settings/nachziehen.py` baut veraltete alte Seiten beim Öffnen neu.
+  nennt je Einstellung Satz, Feld, Station und Suchwörter. Gespeichert wird sofort
+  über `Einstellungsdienst.uebernimm(abschnitt)`, kein Speichern-Knopf; `speicherfuss` meldet nur echte
+  Fehlschläge (`UserSettings.save()` gibt `bool` zurück, Grund in `letzter_speicherfehler()`).
   `tests/test_einstellungen_bedienbar.py` wacht: Kein Feld verliert seine Bedienung.
   Station Wörter und Seite Allgemein (7.5.0): `station_woerter`, `seite_allgemein` (Mixins
   `deine_daten`, `tempo`), Gerüst aller drei Satzseiten in `satzseite`. Listen: `wortliste` mit
   `listenzeilen` (gezeichnet, Hunderte Einträge), `eintragsform` und `listenquelle` (ohne Qt, rohe
-  Zeilen bleiben erhalten). `eingabe` = getipptes Wort im Satz, `hintergrund` = Langsames im Thread.
-  Die alten Einstellungsseiten erreicht man nur noch unten auf Allgemein.
+  Zeilen bleiben erhalten). `eingabe` = getipptes Wort im Satz,
+  `freigaben` = zuletzt freigegebener Speicher.
   Station Format (7.6.0): `station_format` mit `formatliste` → `formatzeile` → `formatinnen`,
   `titelausnahme`, `appwechsel`, `ki_saetze` (Mixin), `schluesselwort`; `formatquelle` liest, ohne Qt.
-  Logik für alte und neue Seite gemeinsam: `fleech/formatpflege.py` (anlegen, umbenennen samt
+  `jetztleiste`/`jetztzeile` („Wenn du jetzt diktierst“), `appsvorschlaege` (App einem Format zuordnen),
+  `titelvorschlag` (Fenstertitel übernehmen). Logik ohne Qt: `fleech/formatpflege.py` (anlegen, umbenennen samt
   Schnellwechsel und Handwahl, löschen), `fleech/appzuordnung.py` (Apps, Titel-Ausnahmen,
   Schnellwechsel), `fleech/llm/kiwahl.py` (Anbieter, Modelle, Test).
   Suche (7.7.0): `suchquelle` (ohne Qt, was gefunden wird), `suche` (Feld, Tipp-Pause, Thread),
   `suchliste` (Treffer), `sprung`/`anspringen` (Ziel öffnen, hinrollen, Fokus). Neue Einstellung =
   Eintrag in `verzeichnis` mit Suchwörtern, sonst ist sie nicht zu finden. Der Suchtext geht nie ins Log.
   Statistik (7.8.0): `seite_statistik` mit `statistiksaetze`, `statistikteile`, `vorschlaege`,
-  `zeitraumwahl`; gerechnet wird ohne Qt in `fleech/auswertung.py`. `hakstellen.ABHILFE` ordnet einem
+  `zeitraumwahl`, `wartezeitdiagramm`; gerechnet wird ohne Qt in `fleech/auswertung.py`. `hakstellen.ABHILFE` ordnet einem
   Grund die passende Einstellung zu — neuer Grund = dort eintragen, falls es eine gibt.
   `fleech/wortvergleich.py` sagt, welche Wörter gestrichen oder geändert sind.
   `desktopapp/verworfen.py`: verworfene Aufnahme bis zum nächsten Diktat im Arbeitsspeicher.
-- **Oberfläche 7.0:** `zweispalter.py` (Liste +
-  Detail; unter 860 px Seitenbreite Detail statt Liste — Verlauf, Formate und Apps erben davon),
-  `spaltenliste.py` (QListWidget-Zeilen in Spalten), `umbruch.py` (Reihen, die umbrechen statt
-  abzuschneiden), `tonwiedergabe.py`. Schriften in `assets/fonts` (Inter, Geist Mono), geladen von
+- `tonwiedergabe.py`; Schriften in `assets/fonts` (Inter, Geist Mono), geladen von
   `grundstil.lade_schriften`. **Jede Seite hält ab `MINDESTGROESSE` (720 × 520) ohne Überlauf** —
   `tests/test_fenstergroessen.py` prüft alle Seiten in Deutsch und Englisch; neue Seite = dort eintragen.
   Mit der mitgelieferten Schrift misst auch `offscreen` echte Breiten.
-- Sichtbar heißen Profile seit 7.0 **Formate**, Home **Verlauf**, Insights **Statistik**
+- Sichtbar heißen Profile seit 7.0 **Formate**, `home` **Verlauf**, `insights` **Statistik**
   (`docs/glossar.de.md`); Module, Klassen und `settings.json` behalten die alten Namen.
 - `fleech/ui/startfenster.py` + `startfortschritt.py` (ohne Qt) — Startfenster (7.1.2), hängt über
   `status.verbinde_startfenster` an `bus.erkennung_geladen`/`ki_status`; mit `--autostart` bleibt es weg.
@@ -175,14 +174,6 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   eigenes Fenster auf (`tests/test_kein_aufblitzen.py`).
 - `fleech/kennzahlen.py` — Kennzahlen je Zeitraum, Wartezeit je Tag, Tempo je KI-Modell.
   `fleech/speicherbedarf.py` — Grafik-/Arbeitsspeicher von Fleech und KI, gemessen bei Windows (PDH).
-- `fleech/ui/pages/` — die Seiten (home = Verlauf, insights = Statistik, profiles + apps = die zwei
-  Reiter von „Formate“, gemeinsamer Kopf in `formatkopf`); `verlaufdetail`, `tageszeile`,
-  `wartezeitdiagramm`, `vorschlagskarte` (Mixin der Statistik);
-  dazu `verlauffilter` (Suche/Zeitraum/Export der Home-Timeline), `jetztzeile`
-  („Wenn du jetzt diktierst …" auf der Apps-Seite, ohne Qt prüfbar), `titelvorschlag`
-  (Titel per Knopf übernehmen), `appsvorschlaege` (Zuordnungs-Karte der Apps-Seite) und
-  `titelregeln` (Titel-Ausnahmen: Zeile mit ×, Entfernen/Zurücklegen ohne Qt) und
-  `verlaufzeile` (eine Verlaufszeile: ein Tab-Stopp für die Liste, Pfeile, Enter, Entf).
 - `fleech/varianten.py` — Schreibvarianten desselben Begriffs (Cloud-Code/Claude Code)
   für die Vorschlagskarte; `fleech/profilexport.py` — Profile als JSON sichern/einlesen;
   `fleech/settingsheilung.py`, `fleech/gruende.py` s. o.
@@ -193,14 +184,6 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   von GitHub `main` gelesen — **Empfehlungen dort pflegen**, erreicht alle ohne Update).
 - `fleech/ui/onboarding.py` (Rahmen, Navigation, Mikrofon) + `fleech/ui/onboardingseiten/`
   (je Seite ein Modul: willkommen/Sprache, ki, taste, modi, verlauf, probediktat).
-- `fleech/ui/settings/` — seit 7.0 acht Seiten (`diktieren`, `ki_text`, `woerterbuch`, `pille_toene`,
-  `ruhe`, `leistung`, `datenschutz`, `allgemein`; `navigation` = Liste links bzw. Auswahl oben), je Seite ein `build(panel)`, oben das Nötige, der Rest unter „Mehr Optionen“
-  (`mehr.py`). Die alten Seitenmodule (`aufnahme`, `ki`, `ausgabe`, `overlay`, `sounds`, `audiofokus`,
-  `benachrichtigungen`, `advanced`) sind Bausteine mit `zeilen(panel, form, mehr)`. Neue Einstellung =
-  im Zweifel unter „Mehr Optionen“ (`tests/test_ui_settings_mehr.py` deckelt die sichtbaren Zeilen).
-  Ein Speichermodell (6.6.3): Jede Änderung speichert sofort, kein Speichern-Knopf; `fusszeile.py`
-  meldet nur echte Fehlschläge (`UserSettings.save()` gibt `bool` zurück, Grund in
-  `letzter_speicherfehler()`). Feldnamen für Bildschirmleser setzt `widgets.benenne_felder`.
 - `fleech/ui/desktopapp/` — die Teilgebiete von `DesktopApp` als **Mixins**: `profil`,
   `freihand`, `anstupsen` (Stille-Wache des Nudge-Modus), `keinton` (Wache: Mikrofon
   liefert nichts), `modelle`, `modellpruefung` (Wochen-Check auf neuere Modelle), `nachbereitung`,
@@ -234,7 +217,7 @@ entscheidet die Plattform, auf der du gerade arbeitest:
 
 **Windows** (venv im Projekt: `.venv`):
 
-1. **Volle Testsuite grün**: `.venv/Scripts/python -m pytest -q` (aktuell rund 1800 Tests).
+1. **Volle Testsuite grün**: `.venv/Scripts/python -m pytest -q` (aktuell rund 2400 Tests).
    Neue Logik = neue/angepasste Tests. Fehlschläge nennst du mit Output, nicht verschweigen.
 2. **EXE bauen**: `.venv/Scripts/python packaging/build.py`.
 3. **Syncen + Neustart** (PowerShell): Fleech **beenden** (robocopy hängt sonst am
@@ -316,6 +299,9 @@ halten (`platformpaths`, `clipboard`, `audiofocus.default_playback_sessions`,
   `focusChanged` (oder einem Ereignisfilter) frei, stirbt es, während Qt noch darauf zugreift → Heap
   beschädigt, Absturz ganz woanders. Fix: Referenz per `QTimer.singleShot(0, …)` abgeben. Findet sich nur,
   wenn **alle Tests in einem Prozess** laufen (wie auf GitHub) — vor jedem Release einmal so laufen lassen.
+- **Layouts in PySide** (7.9.0): Ein schon gefülltes Layout einzuhängen, `layout.itemAt()` und
+  `widget.screen()` lassen Python Objekte halten, die Qt gehören → Heap beschädigt beim Abbau. Layout
+  **erst einhängen, dann füllen**; Kinder über `tabfolge.teile_von` lesen (`tests/test_ui_struktur.py`).
 - **Edit-Falle**: Eine Methode mitten in `__init__` einfügen schiebt Konstruktor-Code in
   den Methodenrumpf (gleiche Einrückung) → `AttributeError` → Access Violation. Methoden
   ans Klassenende hängen oder den ganzen Konstruktor als `old_string` nehmen.

@@ -661,9 +661,10 @@ def test_nichts_laeuft_ueber(qapp, store, sprache, breite, hoehe, rahmen):
             assert 0 < b.y() - (a.y() + a.height()) <= 20
     reihe = s.liste._reihe
     assert all(b.y() == a.y() + a.height() for a, b in zip(reihe, reihe[1:]))
+    from fleech.ui.weg.tabfolge import teile_von
+
     lay = s.leiste.findChild(QHBoxLayout)
-    felder = [lay.itemAt(i).widget() for i in range(lay.count()) if lay.itemAt(i).widget()]
-    felder = [w for w in felder if not w.isHidden()]
+    felder = [w for w in teile_von(lay) if not w.isHidden()]
     assert all(b.x() >= a.x() + a.width() for a, b in zip(felder, felder[1:]))
 
 

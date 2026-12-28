@@ -10,14 +10,13 @@ import weakref
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QComboBox, QListWidget, QSlider
+from PySide6.QtWidgets import QListWidget
 
 from fleech.hotkey import HotkeySpec
 from fleech.i18n import setze
-from fleech.ui.hotkey_recorder import HotkeyField
 from fleech.ui.weg.ausserdem import Ausserdem
 from fleech.ui.weg.station_stimme import sekunden
-from fleech.ui.weg.wort import Auswahl, Regler, Taste
+from fleech.ui.weg.wort import Auswahl, Taste
 from uihelpers import make_main_window
 
 
@@ -41,12 +40,6 @@ def _waehle(wort, wert):
 
 def _satz(fenster, schluessel) -> str:
     return fenster.stimme._saetze[schluessel].vorgelesen()
-
-
-def _alte_auswahl(fenster, seite, wert) -> QComboBox:
-    panel = fenster.settings_panel
-    return next(b for b in panel._pages.widget(panel.PAGES.index(seite)).findChildren(QComboBox)
-                if b.findData(wert) >= 0)
 
 
 # -- Sätze -------------------------------------------------------------------------------------
@@ -141,9 +134,13 @@ def test_gescheitertes_speichern_steht_an_der_station(fenster, monkeypatch):
     with monkeypatch.context() as m:
         m.setattr(type(fenster.settings), "save", lambda *_a, **_k: False)
         _waehle(_wort(fenster, Auswahl, "Bedienmodus"), "toggle")
-        assert fenster.stimme._fuss.zeigt_fehler() and not fenster.stimme._fuss.isHidden()
-    fenster.stimme._fuss._erneut.click()
-    assert not fenster.stimme._fuss.zeigt_fehler()
+        assert not fenster.stimme._fuss.isHidden()
+        fenster.show_page("woerter")                  # wer weiterblättert, sieht es auch dort
+        assert not fenster.woerter._fuss.isHidden()
+    fenster.woerter._fuss._erneut.click()
+    assert fenster.woerter._fuss.isHidden()
+    fenster.show_page("stimme")
+    assert fenster.stimme._fuss.isHidden()
 
 
 def test_getippte_liste_gilt_auch_ohne_enter_beim_verlassen(fenster):
@@ -174,68 +171,14 @@ def test_doppelte_taste_warnt_an_beiden_stellen_und_verschwindet_wieder(fenster)
 # -- Zwei Orte, ein Wert -----------------------------------------------------------------------------
 
 
-def test_alte_seite_zeigt_was_an_der_station_geaendert_wurde(fenster):
-    panel = fenster.settings_panel
-    _waehle(_wort(fenster, Auswahl, "Bedienmodus"), "nudge")
-    _waehle(fenster.stimme.wann, "auto_hide")
-    _waehle(_wort(fenster, Regler, "Restlautstärke anderer Apps"), 60)
-    fenster.stimme.taste.belegt.emit(HotkeySpec.parse("f8"))
-    fenster.show_page("settings")
-    assert _alte_auswahl(fenster, "Diktieren", "nudge").currentData() == "nudge"
-    assert _alte_auswahl(fenster, "Pille & Töne", "auto_hide").currentData() == "auto_hide"
-    ruhe = panel._pages.widget(panel.PAGES.index("Ruhe & Spiele"))
-    assert ruhe.findChildren(QSlider)[0].value() == 60
-    tasten = panel._pages.widget(0).findChildren(HotkeyField)
-    assert tasten[0].spec().serialize() == "f8"
-    assert panel._pages.count() == len(panel.PAGES)
-
-
-def test_station_zeigt_was_auf_der_alten_seite_geaendert_wurde(fenster):
-    fenster.show_page("settings")
-    box = _alte_auswahl(fenster, "Diktieren", "nudge")
-    box.setCurrentIndex(box.findData("toggle"))
-    fenster.show_page("stimme")
-    assert "umschalten" in _satz(fenster, "taste")
-
-
-def test_alte_seiten_bleiben_stehen_wenn_sich_nichts_geaendert_hat(fenster):
-    panel = fenster.settings_panel
-    fenster.show_page("settings")
-    seiten = [panel._pages.widget(i) for i in range(panel._pages.count())]
-    box = _alte_auswahl(fenster, "Diktieren", "nudge")
-    box.setCurrentIndex(box.findData("toggle"))       # eigene Änderung ist kein Grund
-    fenster.settings.overlay.x = 77                   # die Pille wandert mit der Maus
-    fenster.show_page("home")
-    fenster.show_page("settings")
-    assert [panel._pages.widget(i) for i in range(panel._pages.count())] == seiten
-
-
-def test_neu_gebaute_seite_speichert_weiter_und_sagt_wo_man_ist(fenster, qapp):
-    from PySide6.QtWidgets import QLabel, QPlainTextEdit
-
-    panel = fenster.settings_panel
-    for wert in ("toggle", "hold", "nudge"):          # mehrmals neu bauen
-        fenster.show_page("stimme")
-        _waehle(_wort(fenster, Auswahl, "Bedienmodus"), wert)
-        fenster.show_page("settings")
-        qapp.processEvents()
-        gc.collect()
-    assert [panel._pages.widget(i).findChildren(QLabel)[0].text()
-            for i in range(8)] == [p for p in panel.PAGES]
-    panel._pages.widget(0).findChild(QPlainTextEdit).setPlainText("Loopback")
-    panel.commit()
-    assert fenster.settings.recording.blocked_devices == ["Loopback"]
-
-
-def test_pille_bearbeiten_heisst_ueberall_gleich(fenster):
-    panel, laeuft = fenster.settings_panel, []
-    panel._overlay_hooks = {"edit_toggle": lambda: laeuft.append(1) or len(laeuft) % 2 == 1}
+def test_pille_bearbeiten_sagt_ob_es_laeuft(fenster):
+    dienst, laeuft = fenster._dienst, []
+    dienst.overlay_hooks = {"edit_toggle": lambda: laeuft.append(1) or len(laeuft) % 2 == 1}
     fenster.stimme.bearbeiten.click()
     assert fenster.stimme.bearbeiten.text() == "Fertig – Position speichern"
     _waehle(fenster.stimme.wann, "always")
-    fenster.show_page("settings")                     # Seite neu gebaut, Zustand bleibt
-    assert panel._overlay_edit_btn.text() == "Fertig – Position speichern"
-    panel.set_overlay_editing(False)                  # Fenster ging zu
+    assert fenster.stimme.bearbeiten.text() == "Fertig – Position speichern"
+    dienst.setze_pille_in_arbeit(False)               # Fenster ging zu
     assert fenster.stimme.bearbeiten.text() == "Pille bearbeiten"
 
 
@@ -300,7 +243,7 @@ def test_station_stirbt_ohne_ringe(qapp, tmp_path, monkeypatch):
         gc.enable()
 
 
-def test_alte_seiten_und_station_sind_nicht_ueber_das_mikrofon_verschieden(fenster):
+def test_abgezogenes_mikrofon_bleibt_lesbar(fenster):
     """Ein abgezogenes Mikrofon bleibt an der Station lesbar statt still zu wechseln."""
     fenster.settings.recording.microphone = "Headset, gerade abgezogen"
     fenster.stimme.refresh()

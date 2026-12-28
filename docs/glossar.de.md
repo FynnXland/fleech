@@ -14,18 +14,23 @@ schlägt an, wenn ein Wort aus der rechten Spalte wieder in einem sichtbaren Tex
 | Töne, Ton | Sounds, UI-Sounds | sounds, sound |
 | Taste, Diktiertaste, Formattaste | Hotkey, Profiltaste | key, dictation key, format key |
 | Format (was aus dem Diktat wird) | Profil | format |
-| Verlauf · Formate · Statistik (Hauptseiten) | Home, Profile/Apps, Insights | History · Formats · Statistics |
+| Text · Stimme · Wörter · Format (Stationen im Band) | Home, Einstellungen (als Seite) | Text · Voice · Words · Format |
+| Statistik · Allgemein (Seiten daneben) | Insights, Advanced | Statistics · General |
+| Verlauf (die gespeicherten Diktate) | Home, Historie | history |
+| Rufwort | Safe-Word, Signalwort | trigger word |
 | Halten · Umschalten · Anstupsen (Bedienmodi) | Hold-to-talk, Toggle, Nudge | Hold · Toggle · Nudge |
 | „Nicht stören“ (so heißt es in Windows) | Do Not Disturb, DND | Do Not Disturb |
 | Vollbild, Spiel | Fullscreen, Gaming | fullscreen, game |
 | Benachrichtigung | Toast | notification |
 | Wörter pro Minute | WPM | words per minute |
 
-Entschieden mit 7.0: Die Hauptseiten heißen *Verlauf*, *Formate* (mit den Reitern *Formate* und *Apps*),
-*Statistik* und *Einstellungen*. Im Code und in `settings.json` heißen Formate weiter „Profile“, damit
+Im Code und in `settings.json` heißen Formate weiter „Profile“, das Rufwort `trigger_word`, damit
 bestehende Daten ohne Umstellung gelten.
 
-Mit „Weg“ (ab 7.2): Die Einstellungen stehen an den Stationen *Stimme*, *Wörter*, *Format* und
-*Text*, alles Übrige auf der Seite *Allgemein*. Das gesprochene Auslösewort für Befehle heißt dort
-*Rufwort* (englisch *trigger word*); die alten Seiten sagen bis zu ihrem Wegfall „Safe-Word“. Die
-Suche kennt beide Wörter (`fleech/ui/weg/verzeichnis.py`).
+**Station** ist ein Wort für uns, nicht für die Oberfläche: Das Band zeigt den Weg eines Diktats durch
+*Stimme*, *Wörter*, *Format* und *Text*, und jede Einstellung steht dort, wo sie wirkt. Alles Übrige
+steht auf *Allgemein*. Wege im Text heißen so, wie man sie geht: „Format → KI“, „Allgemein → Außerdem“.
+Eine Seite „Einstellungen“ gibt es nicht mehr; das Wort meint nur noch die Einstellungen selbst.
+
+Wer die alten Namen im Kopf hat, findet mit ihnen weiter ans Ziel: Die Suche kennt sie
+(`fleech/ui/weg/verzeichnis.py`), sonst stehen sie nirgends mehr.

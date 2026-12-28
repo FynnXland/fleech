@@ -3,7 +3,7 @@
 Bis 5.10.3 stand jeder dieser Faelle NUR im Protokoll: `status` im Verlauf kennt
 zwei Werte, und ein Rueckfall wegen Ollama-Zeitueberschreitung sah aus wie einer
 wegen Sinnumkehr (Befunde H-2/F-9). Die Pipeline haelt den Grund jetzt in
-`last_reason` fest, der Verlauf speichert ihn, und Detail-Dialog und Insights
+`last_reason` fest, der Verlauf speichert ihn, und „Mehr“ am Diktat und Statistik
 zeigen ihn.
 
 Eigene Datei und nicht in `pipeline.py`: Die Texte werden an drei Orten
@@ -80,7 +80,7 @@ IN_ABLAGE = N_("Nicht eingefügt — lag nur in der Zwischenablage (spät fertig
 KI_GELADEN = N_("Die KI musste erst geladen werden")
 OHNE_ANGABE = N_("Unbereinigt eingefügt, der Grund ist nicht aufgezeichnet")
 
-# Etikett fuer die Zaehlzeile der Insights („Rückfälle: 2× Ollama, 1× Sinnumkehr").
+# Etikett fuer die Zaehlzeile der Statistik („Rückfälle: 2× Ollama, 1× Sinnumkehr").
 # Der volle Satz gehoert in den Einzelfall, nicht in eine Aufzaehlung.
 KURZFORM = {
     OLLAMA: "Ollama",

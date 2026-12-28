@@ -1,7 +1,7 @@
 """Schreibvarianten desselben Begriffs finden — die Quelle fuer Vokabular-Fragen.
 
 Warum es das gibt (V-14/H-6, Befunde H-B1 und H-B3): Die Vorschlagskarte der
-Insights speist sich aus dem Diff „roh gegen bereinigt". Der findet Grammatik
+Statistik speist sich aus dem Diff „roh gegen bereinigt". Der findet Grammatik
 („kann → koennen"), nicht Eigennamen. Was der Nutzer wirklich braucht, steht
 woanders: In 1399 echten Diktaten stand „Cloud-Code" 18-mal und „Claude Code"
 10-mal — derselbe Begriff, zwei Schreibweisen, und das Projekt-Gedaechtnis hat

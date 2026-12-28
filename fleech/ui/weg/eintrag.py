@@ -25,7 +25,7 @@ from PySide6.QtWidgets import QLabel, QWidget
 from ...gruende import anzeige as grund_text
 from ...i18n import tr
 from ...profiles import anzeigename
-from ..pages.anzeigetext import formatname
+from ..anzeigetext import formatname
 from ..theme import (
     AUF_WARNUNG, BG, CARD, FS_TEXT, FS_TITEL, FS_WORT, FS_WORT_GROSS, MUTED, RADIUS_KLEIN,
     ROW_HOVER, TEXT, WARNUNG_FLAECHE,

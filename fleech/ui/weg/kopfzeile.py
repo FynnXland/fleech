@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QWidget
 
 from ...i18n import tr
 from ..marke import zeichen_pixmap
-from ..pages.anzeigetext import datum
+from ..anzeigetext import datum
 from ..theme import (
     AUF_BAND, AUF_BAND_2, BAND, BAND_TIEF, FS_MARKE, FS_TEXT, RADIUS_MITTEL,
 )

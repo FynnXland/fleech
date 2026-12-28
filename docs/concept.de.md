@@ -1,6 +1,6 @@
 # Fleech — Gesamtkonzept, Funktionen und technische Umsetzung
 
-> Stand: Version 7.7.0 · Diese Datei ist die Gesamtdarstellung des Projekts: Idee,
+> Stand: Version 7.9.0 · Diese Datei ist die Gesamtdarstellung des Projekts: Idee,
 > Bedienung, jede Funktion, jede Einstellung und die technische Umsetzung dahinter.
 > Was sich von Version zu Version geändert hat, steht im
 > [CHANGELOG](../CHANGELOG.md); bei Verhaltensfragen ist der Quellcode maßgeblich.
@@ -130,7 +130,7 @@ scheitert → der Text geht an den aktuellen Fokus. Instanz-Sperre nicht setzbar
 ungeschützt starten als fälschlich blockieren.
 
 **7. Kompaktheit in der Oberfläche.**
-Dichte Layouts, kurze Texte hinter „?“-Badges statt Fließtext neben jedem Regler, eine
+Einstellungen als kurze Sätze, Selteneres zugeklappt unter „Außerdem“, eine
 kleine Pille statt einer Werkzeugleiste. Die Bedienoberfläche soll beim Arbeiten nicht
 auffallen.
 
@@ -799,7 +799,8 @@ Das Routing läuft **immer**. Bis 5.10.x gab es dazu den Schalter „Adaptive
 Geschwindigkeit (Cleanup)“; er ist in 5.11.0 entfallen (Befund E-4): Er stand bei jedem
 Nutzer auf „an“ und konnte nichts bewirken, weil beide Stufen dasselbe Modell fahren —
 an einer Nahtstelle kann der Nutzer nichts entscheiden, nur falsch informiert werden.
-Die Stufe steht weiter an jedem Diktat in der Datenbank.
+Wie oft welche Stufe lief, steht in der Statistik unter „Tempo je KI-Modell“ („kurzer Weg“,
+„voller Weg“).
 
 **Gemessene Größenordnungen** (RTX 4070): Erkennung ~0,2 s bei warmem Modell, nach dem
 Loslassen dank der Abschnitte (13.1) meist 0,3–0,4 s; Bereinigung mit warmem
@@ -929,20 +930,21 @@ mitlaufend ein Satz, was ein Diktat *jetzt* ergäbe: die Ziel-App, das Format un
 gilt. Vorher ließ sich nur durch Ausprobieren herausfinden, ob und welche Regel
 gerade greift.
 
-**Titel per Knopf übernehmen.** Beim Anlegen einer Titel-Bedingung trägt „Aktuellen
-Titel übernehmen“ den Fenstertitel der zuletzt im Vordergrund gewesenen fremden
-Anwendung ein (Fleech selbst zählt nicht) — angezeigt statt still eingetragen, das Feld
-bleibt editierbar. Dazu Segment-Knöpfe für den stabilen Teil eines Titels (z. B.
+**Titel anklicken statt abtippen.** Wer am aufgeklappten Format unter „Außerdem“ eine
+Ausnahme nach Fenstertitel anlegt, sieht unter „Zuletzt dort im Titel“ die Titel der
+zuletzt benutzten Fenster dieser App. Ein Klick trägt einen davon ein, das Feld
+bleibt editierbar. Zuerst steht dort der stabile Teil eines Titels (z. B.
 „fleech“ aus „apps.py - Fleech - Visual Studio Code“ statt des ganzen, meist zu
 genauen Titels), gespeist aus den zuletzt gesehenen Fenstern und den von `kontext.db`
 gelernten Titelsegmenten der Anwendung.
 
-**Zuordnungsvorschläge aus dem eigenen Verlauf.** Auf der bisherigen Seite „Apps“ kann eine
-Karte stehen, etwa: „In notepad.exe hast du 120 Diktate gemacht (40 % aller). Kein
-Format zugewiesen.“ (Zahlen erfunden) mit Knöpfen zum Zuweisen oder dauerhaften
-Ignorieren („Nicht mehr fragen“). Die Regel dahinter:
+**Zuordnungsvorschläge aus dem eigenen Verlauf.** An der Station *Format* kann über der
+Liste eine Frage stehen, etwa: „In Notepad hast du 120 Diktate gemacht (40 % aller). Kein
+Format zugeordnet.“ (Zahlen erfunden) mit Knöpfen zum Zuordnen und „Nicht mehr fragen“.
+Abgelehnte Apps stehen unten bei „Wechseln und sichern“ und lassen sich dort
+zurückholen. Die Regel dahinter:
 mindestens 25 Diktate in dieser Anwendung, keine bestehende Zuordnung (auch eine reine
-Titel-Ausnahme zählt) und nicht ignoriert; höchstens zwei Karten gleichzeitig.
+Titel-Ausnahme zählt) und nicht abgelehnt; höchstens zwei Fragen gleichzeitig.
 Vorbelegt wird — in dieser Reihenfolge — mit dem dort häufig von Hand gewählten Format
 (mindestens 8 Diktate und mindestens 70 %), sonst mit dem dort tatsächlich gelaufenen
 Ausgabeformat, sonst mit dem Standardformat. Zugewiesen wird **nie automatisch**.
@@ -1015,8 +1017,8 @@ gewöhnlichem Text („# oder“). „Raute“, „Unterstrich“, „Schrägstr
 Diktaten waren beide gemessenen Fehltreffer genau von dieser Art
 („zeichne eine Raute darunter“ wurde sonst zu „zeichne eine #darunter“).
 
-Die Vorschlagskarte in der Statistik, die aus wiederholten Korrekturen eine
-Wörterbuch-Regel macht, und das dabei ebenfalls einzeln vergessbare gelernte Vokabular
+Die Vorschläge in der Statistik, die aus wiederholten Korrekturen eine
+Wörterbuch-Regel machen, und das dabei ebenfalls einzeln vergessbare gelernte Vokabular
 des Projekt-Gedächtnisses sind in [9](#9-verlauf-und-statistiken) bzw.
 [20](#20-projekt-gedächtnis-seit-510) beschrieben.
 
@@ -1060,7 +1062,8 @@ Platzhalter-Familie.
 Jedes Diktat wird lokal in einer SQLite-Datei gespeichert (abschaltbar, jederzeit
 löschbar). Gespeichert werden Zeitpunkt, Rohtranskript, eingefügter Text, Wortzahl,
 Anzahl korrigierter Wörter, Sprechdauer, Ziel-App, Modus, Modell-Stufe, Status, die
-beiden Latenzen — und seit 5.10.4 der **erklärende Teil**: `reason` (Grund, falls das
+Zeiten für Erkennen und KI, seit 7.8.0 auch fürs Einfügen (bei älteren Diktaten fehlt der
+Wert) — und seit 5.10.4 der **erklärende Teil**: `reason` (Grund, falls das
 Diktat nicht glatt lief), `profile` (welches Format galt), `title` (gekürzter
 Fenstertitel) und `dropped` (Text, den die Roh-Guards am Ende des Transkripts
 verworfen haben). Am offenen Diktat steht der Grund, unter
@@ -1071,22 +1074,28 @@ Diktat im Verlauf, das nicht eingefügt wurde, sondern nur in der Zwischenablage
 (Grund „Nicht eingefügt — lag nur in der Zwischenablage“, siehe 12.1) — genau dort
 sucht man es später.
 
-Daraus berechnet Fleech die Statistik:
+Daraus berechnet Fleech die Statistik (`fleech/auswertung.py`, `fleech/kennzahlen.py`):
 
-| Kennzahl | Berechnung |
+| Angabe | Berechnung |
 |---|---|
-| **Diktate, Wörter** | Anzahl und Summe im gewählten Zeitraum |
-| **Gespart** | Tippzeit für dieselben Wörter (Vorgabe 40 Wörter pro Minute, einstellbar) gegenüber der tatsächlichen Zeit |
-| **Wartezeit** | vom Loslassen der Taste bis zum Text: **Median** und der Wert, unter dem neun von zehn Diktaten lagen (kein Mittelwert — der wird von Kaltstarts verzerrt); als Diagramm je Tag |
+| **Wartezeit** | vom Loslassen der Taste bis zum Text, also Erkennen, KI und Einfügen, soweit gemessen: **Median**, dazu ab 10 Diktaten der Wert, den neun von zehn nicht überschritten (kein Mittelwert — der wird von Kaltstarts verzerrt) |
+| **Glatt angekommen** | Diktate ohne Grund im Verlauf, die nicht unbereinigt eingefügt wurden und für die die KI nicht erst geladen werden musste (Ladezeit ab 0,5 s) |
+| **Wo die Zeit bleibt** | je Schritt der Median über die Diktate, in denen er gemessen ist. Die drei Werte ergeben zusammen deshalb nicht genau die Wartezeit |
+| **Wo es hakte** | jeder Grund mit der Zahl seiner Diktate; ein Diktat kann mehrere Gründe haben |
+| **Wartezeit je Tag** | Median und Neun-von-zehn-Wert je Tag, über 14 Tage (bei „Heute“ und „7 Tage“), 30 oder 90 |
 | **Wörter pro Minute** | Wörter geteilt durch **Sprechzeit** (nicht Wanduhrzeit) |
-| **Korrigiert oder entfernt** | Wort-Diff Roh → bereinigt, **nur** Diktate im Modus `cleanup` |
-| **Formate, Apps** | Diktate je Format, Wortanteil je Ziel-App |
-| **Tempo je KI-Modell** | Median der KI-Zeit, ohne Diktate, bei denen sie nicht gebraucht wurde |
-| **Wo es hakte** | wie oft ein Diktat nicht glatt lief, und warum |
+| **Verbessert oder entfernt** | Wort-Diff Roh → bereinigt, **nur** Diktate im Modus `cleanup` |
+| **Gespart** | Tippzeit für dieselben Wörter (Vorgabe 40 Wörter pro Minute, einstellbar) abzüglich Sprech- und Wartezeit |
+| **Formate, Apps** | Diktate je Format, Wörter und Wortanteil je Ziel-App; die sechs häufigsten offen, der Rest unter „weitere“ |
+| **Tempo je KI-Modell** | Median der KI-Zeit, ohne Diktate, bei denen sie erst geladen werden musste |
 | **Serie** | aufeinanderfolgende Tage mit Diktat; heute noch nichts diktiert bricht die Serie **nicht** sofort |
-| **Deine Muster** | häufigste Tageszeit und Wochentag — erst ab **5 Diktaten**; Befehlsarten stehen hier als eigene Zeile |
+| **Deine Muster** | häufigste Tageszeit und Wochentag, erst ab **5 Diktaten** und nur, wenn der Zeitraum lang genug ist; dazu die Befehlsarten |
 
-Große Zahlen tragen einen Tausenderpunkt. Die Tageszeit-Einteilung ist bewusst grob
+„Heute“ beginnt um Mitternacht. Von Diktaten, deren Aufbewahrung abgelaufen ist, bleiben nur Anzahl,
+Wörter und Sprechzeit; die Statistik sagt dazu, wie viele das sind. Lässt sich der Verlauf nicht
+lesen, steht das da, statt Nullen zu zeigen.
+
+Die Tageszeit-Einteilung ist bewusst grob
 (morgens 5–11, mittags 11–14, nachmittags 14–18, abends 18–23, sonst nachts), damit
 sich schon bei kleiner Historie ein stabiles Muster zeigt.
 
@@ -1097,7 +1106,8 @@ den Titel.
 
 **Verlauf durchsuchen und ausgeben.** Die Station *Text* filtert nach Wort
 (auch nach Wörtern, die die Bereinigung entfernt hat — gesucht wird über Roh- **und**
-bereinigten Text), Anwendung und Zeitraum; die Treffer lassen sich als Markdown-Datei
+bereinigten Text), Anwendung und Zeitraum; aus der Statistik heraus auch nach dem Grund, an dem es
+hakte. Die Treffer lassen sich als Markdown-Datei
 speichern. Der Knopf dafür sagt, dass darin der volle Wortlaut unverschlüsselt steht.
 
 **Die letzte Aufnahme bleibt im Arbeitsspeicher**, bis die nächste beginnt — auch dann,
@@ -1107,15 +1117,15 @@ Festplatte kommt sie nur, wenn man sie ausdrücklich sichert.
 
 ### Vorschläge
 
-Die Karte „Vorschläge“ macht aus Zahlen eine Handlung — zwei Quellen, in dieser
+Der Abschnitt „Vorschläge“ der Statistik macht aus Zahlen eine Handlung — zwei Quellen, in dieser
 Reihenfolge:
 
 **1 · Schreibvarianten** (`fleech/varianten.py`, seit 5.10.5). Der Wort-Diff Roh →
 bereinigt findet Grammatik, aber keine Eigennamen: In 1399 echten Diktaten stand
 „Cloud-Code“ 18-mal und „Claude Code“ 10-mal, derselbe Begriff in zwei Schreibweisen —
 und keine Diff-Zeile zeigt das, weil beide Wörter für sich genommen korrekt bereinigt
-wurden. Die Karte fragt stattdessen: „Cloud-Code 18× · Claude Code 10× — welche
-Schreibweise stimmt?“, mit zwei **gleichwertigen** Knöpfen (die häufigere Form ist
+wurden. Fleech fragt stattdessen, etwa: „steht da ‚Cloud-Code‘ (18-mal) oder ‚Claude Code‘
+(10-mal). Welche Schreibweise stimmt?“, mit zwei **gleichwertigen** Knöpfen (die häufigere Form ist
 ausdrücklich kein Vorschlag — oft ist gerade sie die falsche). Die Antwort legt eine
 Wörterbuch-Regel an und lässt Fleech die falsche Form auch im Projekt-Gedächtnis
 vergessen, damit sie sich nicht über den `initial_prompt` selbst weiter primt (siehe
@@ -1127,21 +1137,22 @@ diese Quelle nur noch **echte Erkennungsfehler** vor — Grammatik („kann“ �
 Formeln und Anführungszeichen sind ausgeschlossen, weil eine übernommene Regel davon
 künftig jedes Diktat verfälscht hätte.
 
-**Als Regel übernehmen** legt die Wörterbuch-Regel an. Der Vorschlag verschwindet
-danach — und zwar ohne eigenen Merkposten: Beim Aufbau der Karte wird jedes Paar
+**Immer so schreiben** legt die Wörterbuch-Regel an. Der Vorschlag verschwindet
+danach — und zwar ohne eigenen Merkposten: Beim Aufbau der Liste wird jedes Paar
 übersprungen, für das bereits eine Regel existiert. Löscht man die Regel später wieder,
 taucht der Vorschlag zu Recht erneut auf.
 
-**Ignorieren** trägt das Paar dauerhaft in die Ignorier-Liste ein — dieselbe Liste, in
+**Nicht mehr fragen** trägt das Paar dauerhaft in die Ignorier-Liste ein — dieselbe Liste, in
 der auch abgelehnte Wörterbuch-Rückfragen landen. Dauerhaft ist vertretbar, *weil* die
 Liste sichtbar ist: Sie steht an der Station **Wörter** unter „Außerdem“
 („Nie vorschlagen“), und eine Zeile dort zu löschen holt den Vorschlag zurück. Ein Fehlklick
-ist damit jederzeit korrigierbar, ohne dass die Vorschläge je von selbst wiederkommen.
-Bei einer Schreibvarianten-Frage gilt „Ignorieren“ für **beide** Richtungen — es steht
+ist damit jederzeit korrigierbar, ohne dass die Vorschläge je von selbst wiederkommen. Solange die
+Seite offen ist, lassen sich beide Entscheidungen auch mit *Rückgängig* zurücknehmen.
+Bei einer Schreibvarianten-Frage gilt „Nicht mehr fragen“ für **beide** Richtungen — es steht
 ja noch nicht fest, welche Seite die falsche ist.
 
-Angezeigt werden höchstens drei Vorschläge, geprüft aber mehr — sonst bliebe die Karte
-leer, sobald die stärksten Paare erledigt sind, obwohl es dahinter weitere gibt.
+Angezeigt werden höchstens drei Vorschläge, davon höchstens zwei Schreibvarianten, geprüft aber mehr —
+sonst bliebe der Abschnitt leer, sobald die stärksten Paare erledigt sind, obwohl es dahinter weitere gibt.
 
 Ein Historien-Fehler kann das Diktat nie stören — jede Datenbankoperation ist gekapselt.
 
@@ -1259,7 +1270,8 @@ gesprochen wurde (mit der Lautstärke, wenn der Ton vorliegt), wie viele Wörter
 gestrichen wurden, welches Format galt und wohin der Text ging. Ein Klick auf eine Station
 öffnet die Einstellungen zu diesem Schritt; *Text* ist der Verlauf.
 
-- **Kopfzeile:** ein Diktat zurück oder vor, das Suchfeld, *Statistik* und *Allgemein*.
+- **Kopfzeile:** ein Diktat zurück oder vor, das Suchfeld, *Statistik* und *Allgemein*. Auf der
+  Statistik steht statt des Diktats der Zeitraum.
 - **Fußzeile:** der Zustand (Bereit, Aufnahme, KI ruht …), das Format des nächsten Diktats
   samt Grund („weil Thunderbird vorn ist“, dort auch umstellbar) und die Diktiertaste. Nach
   einem Abbruch steht hier *Doch erkennen*: Die verworfene Aufnahme bleibt bis zum nächsten
@@ -1300,8 +1312,8 @@ Apps es von selbst gilt, Sprache und Übersetzung:
 
 ![Station Format](media/profiles.de.png)
 
-Die bisherigen Seiten (Einstellungen, Formate und Apps) sind bis auf Weiteres unten auf
-*Allgemein* erreichbar.
+Seit 7.9.0 gibt es die früheren Seiten (Einstellungen, Formate und Apps) nicht mehr; alles steht
+genau einmal da. Unter den alten Namen findet es die Suche.
 
 #### Suche (seit 7.7.0)
 
@@ -1315,11 +1327,24 @@ frühere Namen wie „Hotkey“ oder „Overlay“ führen zum Ziel. Der Suchtex
 
 ![Statistik](media/insights.de.png)
 
-Zeitraum (Heute / 7 Tage / 30 Tage / Alle), darunter die Kennzahlen in einer Reihe: Diktate,
-Wörter, gesparte Zeit gegenüber Tippen (das Tipptempo ist einstellbar), Wartezeit, Sprechtempo
-und korrigierte Wörter. Es folgen Vorschläge, die Wartezeit je Tag, Formate, Apps, Tempo je
-KI-Modell, „Wo es hakte“, die Serie und „Deine Muster“. Einzelne Bereiche lassen sich per
-Rechtsklick ausblenden.
+Seit 7.8.0 beantwortet die Seite zuerst eine Frage: Wie schnell ist mein Text da, und woran liegt es,
+wenn nicht? Solange sie offen ist, steht in der Kopfzeile statt des Diktats der Zeitraum (Heute /
+7 Tage / 30 Tage / Alle), und das Band zeigt dessen Zahlen: Diktate, Zeit fürs Erkennen, Zeit der
+KI, Anteil der glatt angekommenen.
+
+- **Oben ein Satz**, wie lange der Text meist braucht und wie viele Diktate glatt ankamen.
+- **Wo die Zeit bleibt:** Erkennen, KI und Einfügen als Strecke.
+- **Wo es hakte:** jeder Grund mit *Diktate zeigen*, das den Verlauf danach filtert. Gibt es eine
+  Einstellung, die hilft, führt ein zweiter Knopf dorthin (`fleech/ui/weg/hakstellen.py`). Kommen
+  plötzlich viele Diktate unbereinigt an, steht hier eine Warnung.
+- **Vorschläge** fürs Wörterbuch ([Kapitel 9](#9-verlauf-und-statistiken)).
+- **Wartezeit je Tag** als Diagramm, zugeklappt darunter dieselben Werte als Liste.
+- **Was du gesprochen hast:** Diktate, Wörter, Sprechzeit, Tempo, gesparte Zeit (das Tipptempo ist
+  im Satz einstellbar) und der Buchvergleich.
+
+Zugeklappt liegen Formate, Apps, Tempo je KI-Modell, Serie, Muster und Speicher. Den Speicher misst
+Fleech erst, wenn man das aufklappt. Einzelne Bereiche ausblenden kann man nicht mehr. Gerechnet
+wird im Hintergrund.
 
 ### 10.4 Dialoge
 
@@ -1334,7 +1359,8 @@ Rechtsklick ausblenden.
   Rohtext, aus dem gearbeitet wird; danach der neue Text mit dem Hinweis, dass er schon
   in der Zwischenablage liegt — oder der Grund, warum es nicht ging (Kapitel 23).
 - **Anweisung ansehen** — der System-Prompt hinter einem Ausgabeformat, editierbar, mit
-  Rücksetzen auf den Werkszustand (Kapitel 23).
+  Rücksetzen auf den Werkszustand (Kapitel 23). Hast du ihn geändert, heißt der Knopf „Eigene
+  Anweisung ansehen“.
 - **Update** — Version, Notizen, Download-Fortschritt und „Installieren“ (Kapitel 24).
 - **Einführung** (seit v2.0.0) — beim Erststart: Willkommen, falls nötig die
   Einrichtung (Ollama und Modelle laden, mit Fortschritt), Mikrofon (mit
@@ -1379,9 +1405,9 @@ Alle Einstellungen greifen **sofort** und werden unmittelbar gespeichert. Die we
 stehen jeweils dabei. Welche Einstellung wo steht, hält `fleech/ui/weg/verzeichnis.py` fest; daraus
 speist sich auch die Suche (`Strg+K`), der schnellste Weg zu jeder Zeile hier.
 
-Seit 7.6.0 stehen die Einstellungen an den Stationen, zu denen sie gehören. Die früheren Seiten
-(*KI & Text*, *Wörterbuch*, *Pille & Töne* …) gibt es bis auf Weiteres noch unten auf *Allgemein*;
-sie bearbeiten dieselben Werte.
+Die Einstellungen stehen an den Stationen, zu denen sie gehören, alles Übrige auf *Allgemein*. Die
+früheren Seiten (*KI & Text*, *Wörterbuch*, *Pille & Töne* …) sind mit 7.9.0 entfallen; die
+gespeicherten Werte gelten weiter.
 
 ### Stimme
 
@@ -1458,7 +1484,6 @@ Grafikspeicher des lokalen Modells sofort zurück. Details in [13.2](#132-der-ll
 | Autostart | startet Fleech beim Anmelden im Tray | aus |
 | Name unter E-Mails | Unterschrift im Format „E-Mail“ | leer |
 | Einführung | den Rundgang vom ersten Start erneut zeigen | — |
-| Ausgeblendetes | in Verlauf und Statistik ausgeblendete Bereiche zurückholen | — |
 | Bereitschaft der KI | wie lange die lokale KI nach einem Diktat geladen bleibt: *dauerhaft* / *30 Minuten* / *3 Minuten* ([13.3](#133-warmhaltung-und-arbeitsspeicher)); dazu, wie viel Speicher sie gerade belegt | 30 Minuten |
 | Taste für den Rohtext | ersetzt das zuletzt Eingefügte durch das wörtliche Transkript: einmal je Ausgabe, innerhalb von zwei Minuten und nur, solange das Fenster nicht gewechselt wurde | Strg+Alt+Z |
 | Cursor-Rückkehr | fügt den Text dort ein, wo das Diktat begann | an |
@@ -1957,13 +1982,13 @@ Sprechen** geladen, was die Ladezeit größtenteils verdeckt.
 
 ### 14.1 Modulkarte
 
-Rund 250 Dateien, rund 50.000 Zeilen. Der Kern ist bewusst klein geschnitten; die
+Rund 220 Dateien, rund 44.000 Zeilen. Der Kern ist bewusst klein geschnitten; die
 Oberfläche ist der größte Block, weil sie am meisten Fälle abdecken muss.
 
 > **Zur Dateizahl:** Sie ist zwischen 5.4.0 und 5.9.1 von 70 auf 101 gestiegen, ohne
 > dass nennenswert Code dazugekommen wäre — die großen Sammelbecken wurden nach Themen
-> aufgeteilt. `main_window.py` hatte 2970 Zeilen, `desktop.py` 1979 mit 89 Methoden,
-> `overlay_qt.py` 1409, `settings_window.py` 1379, `textutils.py` 898. Die Testsuite
+> aufgeteilt. Davor hatte `main_window.py` 2970 Zeilen, `desktop.py` 1979 mit 89 Methoden,
+> `overlay_qt.py` 1409, das inzwischen entfernte `settings_window.py` 1379, `textutils.py` 898. Die Testsuite
 > wacht seither über die Aufteilung selbst: Obergrenzen je Datei, Richtung der
 > Abhängigkeiten, und dass ein Teil nie sein Ganzes importiert
 > (`tests/test_ui_struktur.py`, `tests/test_kernstruktur.py`). Seit 5.10.3 kommt
@@ -1971,7 +1996,7 @@ Oberfläche ist der größte Block, weil sie am meisten Fälle abdecken muss.
 > die die Oberfläche anbietet, auch einen echten Codepfad hat (Anlass: die
 > Formel-Erkennung zeigte „Automatisch“, ohne dass `auto_latex` je gesetzt wurde). Reißt
 > eine Grenze, ist die Antwort ein neuer Ort für das neue Thema — nicht eine größere
-> Zahl.
+> Zahl. Mit 7.9.0 sind die früheren Seiten und Einstellungsseiten weggefallen.
 
 ```
 fleech/
@@ -2015,7 +2040,8 @@ fleech/
 ├── clipboard.py         Zwischenablage — eine Nahtstelle für beide Systeme
 ├── audiofocus.py        Ducking, Loopback-Erkennung
 ├── history.py           SQLite-Verlauf und Statistiken
-├── kennzahlen.py        Kennzahlen je Zeitraum, Wartezeit je Tag, Tempo je Modell
+├── auswertung.py        alles, was die Statistik zu einem Zeitraum zeigt, in einem Rutsch
+├── kennzahlen.py        Wartezeit, Schritte, Gründe, Wartezeit je Tag, Tempo je Modell
 ├── wortvergleich.py     welche Wörter sind gestrichen oder geändert?
 ├── tonarchiv.py         Tonaufnahmen, verschlüsselt (Vorgabe: aus)
 ├── tresor/              Verschlüsselung der Daten, Schlüssel, Wiederherstellung
@@ -2070,33 +2096,31 @@ fleech/
     │   ├── datenschutz.py    Verlauf und Ton löschen, Fristen
     │   ├── updatepruefung.py Update-Prüfung im Hintergrund, Update-Dialog
     │   └── lebenszyklus.py   Start, IPC, Beenden
-    ├── theme.py         Design-Token, Seitenmaße, Button-Stile — unterste Schicht
-    ├── widgets.py       wiederverwendbare Bausteine (Karten, Suchfeld, Gauge)
+    ├── theme.py         Design-Token und Button-Stile, dunkel und hell — unterste Schicht
+    ├── widgets.py       wiederverwendbare Bausteine (Balken, Suchfeld, Rückgängig-Leiste)
     ├── dialogs.py       Anweisung an die KI, Wörterbuch-Rückfrage, Einsprech-Probe
     ├── nachbearbeitungdialog.py  Fortschritt und Ergebnis von „Neu formen als …"
     ├── main_window.py   das Fenstergerüst: Seitenwechsel, Geometrie
+    ├── einstellungsdienst.py  speichern und anwenden, was an den Stationen eingestellt wird
+    ├── kitext.py        wohin der Text bei welcher KI-Wahl geht, je Wahl ein Satz
+    ├── hintergrund.py   Langsames holen, ohne das Fenster anzuhalten
     ├── themenwahl.py    hell oder dunkel, beim Start gelesen
     ├── startfenster.py  kleines Fenster, solange die Modelle laden
     ├── weg/             das Fenster seit 7.2: der Weg eines Diktats
     │   ├── kopfzeile, band, fusszeile   der Rahmen
     │   ├── station_text, diktatliste, eintrag, worttext, besser   Verlauf, „Wort verbessern“
     │   ├── station_stimme, station_woerter, station_format, seite_allgemein   Einstellungen
-    │   ├── satz, wort, haken, eingabe, ausserdem, bindung   Bausteine der Sätze
+    │   ├── satzseite, satz, wort, haken, eingabe, ausserdem, bindung   Gerüst und Bausteine der Sätze
+    │   ├── speicherfuss     Meldung, wenn das Speichern scheitert
+    │   ├── jetztzeile, jetztleiste   „Wenn du jetzt diktierst“ als Satz, im Sekundentakt
+    │   ├── titelausnahme, titelvorschlag   Ausnahme nach Fenstertitel, Titel zum Anklicken
+    │   ├── appsvorschlaege, appwechsel   Formate für häufige Apps vorschlagen; Schnellwechsel je App
     │   ├── verzeichnis      welche Einstellung steht wo, mit Suchwörtern
-    │   └── suchquelle, suche, suchliste, sprung   die Suche
+    │   ├── suchquelle, suche, suchliste, sprung   die Suche
+    │   ├── seite_statistik, statistiksaetze, statistikteile, vorschlaege, zeitraumwahl,
+    │   │   wartezeitdiagramm, verlaufbestand   Statistik
+    │   └── hakstellen       welche Einstellung bei welchem Grund hilft
     ├── fensterlage.py   liegt die gespeicherte Fensterlage auf einem Bildschirm? ohne Qt
-    ├── pages/           Statistik und die bisherigen Seiten, dazu Qt-freie Helfer
-    │   ├── home.py          der frühere Verlauf (abgelöst durch weg/station_text)
-    │   ├── insights.py      die Statistik
-    │   ├── verlauffilter.py Verlaufssuche (Wort/App/Zeitraum) + Markdown-Export, ohne Qt
-    │   ├── apps.py          welches Profil greift in welchem Programm
-    │   ├── jetztzeile.py    „Wenn du jetzt diktierst" als Satz, ohne Qt
-    │   ├── titelvorschlag.py zuletzt gesehene Fenstertitel + Segmente anbieten, ohne Qt
-    │   ├── appsvorschlaege.py Zuordnungsvorschläge aus dem Verlauf, ohne Qt
-    │   └── profiles.py      Format, Farbe, Sprache, Schnellwechsel, Export/Import
-    ├── settings_window.py  Panel-Gerüst + Widget-Bauer
-    ├── settings/       die bisherigen Einstellungsseiten + Bausteine, dazu common
-    │                   (geteilte Hilfetexte) und wortprobe (Einsprech-Probe)
     ├── overlay_qt.py    die Pille: Aufbau, Hintergrund, Qt-Ereignisse
     ├── overlaypille/    ihre Teile
     │   ├── konstanten.py     Maße, Farben, Zeiten
@@ -2129,7 +2153,7 @@ Stelle, an der die Reihenfolge wirklich zählt:
 theme (Farben, ohne jede Abhängigkeit)
   └─ widgets (Bausteine)
        └─ dialogs
-            └─ pages/ und weg/ (die Seiten)
+            └─ weg/ (Rahmen und Seiten)
                  └─ main_window (Gerüst)
                       └─ desktop (verdrahtet alles)
 ```
@@ -2142,12 +2166,10 @@ die Oberfläche an der Wurzel des Abhängigkeitsbaums. Heute hängen sie an
 dass es dabei bleibt (`tests/test_ui_struktur.py`) — samt Prüfung, dass die
 Oberfläche **keine Importzyklen** enthält.
 
-`theme.py` hält seit 5.9.0 auch die **Seitenmaße** (`PAGE_MARGINS`, `PAGE_SPACING`,
-`PAGE_TITLE_PT`). Anlass war ein sichtbarer Bruch: „Apps“ war herausgewachsen — Rand
-28/24/28/20 statt 20/18/20/18, Titel 17 pt statt 12 pt, Kartenabstand 14 statt 12. Beim
-Umschalten sprang dadurch das Layout. Die Werte standen viermal einzeln im Code; jetzt
-stehen sie an einer Stelle, und ein Test schlägt an, wenn eine Seite wieder ausschert
-oder jemand die Zahlen direkt hinschreibt.
+Damit das Layout beim Umschalten nicht springt, stehen gemeinsame Maße nur an einer Stelle:
+Stimme, Wörter, Format und Allgemein teilen sich das Gerüst `weg/satzseite.py`, die
+Höhen von Kopfzeile, Band und Fußzeile stehen in `weg/masse.py`. Anlass war 5.9.0 ein sichtbarer
+Bruch: Die damalige Seite „Apps“ hatte andere Ränder und eine größere Überschrift als die übrigen.
 
 **Namenskonvention (bewusst gemischt):** Fachbegriffe der Domäne stehen auf Deutsch
 (`freihand`, `kontext`, `profil`, `nachbereitung`, `stillewache`, `bloecke`),
@@ -2382,7 +2404,7 @@ ihre normale Funktion aus.
 **Windows:**
 
 ```powershell
-.venv\Scripts\python -m pytest -q          # Testsuite (rund 1900 Tests)
+.venv\Scripts\python -m pytest -q          # Testsuite (rund 2400 Tests)
 .venv\Scripts\python packaging\build.py    # → dist\Fleech\Fleech.exe
 .venv\Scripts\python packaging\build.py --gpu --installer   # + CUDA + Setup
 ```
@@ -2499,8 +2521,11 @@ und 21.
 | Wert | Bedeutung |
 |---|---|
 | **5 Diktate** | Mindestmenge für Muster-Aussagen |
+| **10 Diktate** | Mindestmenge für „neun von zehn“ (`NEUN_VON_ZEHN_AB`) |
+| **500 ms** | ab dieser Ladezeit gilt „Die KI musste erst geladen werden“ (`LADEN_AB_MS`) |
+| **25 %, 1,5-fach, 5 Diktate** | Warnung bei „Wo es hakte“: so viele kamen in den letzten drei Tagen unbereinigt an, so viel mehr als in den drei davor, bei mindestens so vielen Diktaten |
 | **98 Tage** | Fenster des Aktivitäts-Kalenders |
-| **40 / 200** | Einträge in der Verlaufs-Zeitleiste ohne Filter / mit Suche oder Filter |
+| **50** | so viele Diktate lädt der Verlauf auf einmal, weitere beim Rollen (`SCHUB`) |
 
 ---
 
@@ -2543,7 +2568,7 @@ Verlauf — komplett, oder seit 5.10.5 auch **ein einzelner Begriff** (Station
 *Wörter* → „Außerdem“): In `kontext.db` stehen auch echte Hörfehler
 (`Cloud-Code`, `FLEACH`), die sich über den `initial_prompt` selbst weiter primen; bis
 5.10.5 ließ sich dagegen nur alles auf einmal löschen. Dieselbe Funktion nutzt die
-Schreibvarianten-Vorschlagskarte ([9](#9-verlauf-und-statistiken)): Übernimmt man dort
+Schreibvarianten-Frage in der Statistik ([9](#9-verlauf-und-statistiken)): Übernimmt man dort
 eine Regel, vergisst Fleech die als falsch erkannte Form auch hier.
 
 ---
@@ -2993,8 +3018,8 @@ gestellt wurde.
 
 ---
 
-*Diese Datei beschreibt den Stand von Version 7.7.0 — rund 50.000 Zeilen Programm in rund
-250 Dateien, dazu die Testsuite mit rund 2.500 Tests. Bei Verhaltensfragen ist der Quellcode
+*Diese Datei beschreibt den Stand von Version 7.9.0 — rund 44.000 Zeilen Programm in rund
+220 Dateien, dazu die Testsuite mit rund 2.400 Tests. Bei Verhaltensfragen ist der Quellcode
 maßgeblich: Die Kommentare dort dokumentieren zu fast jeder Konstante auch den Grund
 ihres Werts, meist mit dem konkret aufgetretenen Fehlerbild. Was sich Version für
 Version geändert hat, steht in [CHANGELOG.md](../CHANGELOG.md).*

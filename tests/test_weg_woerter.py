@@ -11,7 +11,7 @@ import weakref
 import pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QCheckBox, QMessageBox, QPlainTextEdit
+from PySide6.QtWidgets import QCheckBox, QMessageBox
 
 from fleech.kontext import KontextSpeicher
 from fleech.ui.weg.ausserdem import Ausserdem
@@ -118,7 +118,7 @@ def test_neueste_zuerst_mit_zaehler_und_stummen_zeilen(fenster):
         "Kubernetes", "# Projekte, Notiz, wirkt nicht"]
 
 
-def test_eintragen_speichert_sofort_und_steht_auch_auf_der_alten_seite(fenster):
+def test_eintragen_speichert_sofort(fenster):
     neu = fenster.woerter.woerter.neu
     assert not neu.merken.isEnabled()
     neu.rechts.setText("Fleech")
@@ -127,18 +127,6 @@ def test_eintragen_speichert_sofort_und_steht_auch_auf_der_alten_seite(fenster):
     assert UserSettings.load().output.dictionary[-1] == "fliech => Fleech"
     assert "dictionary" in fenster.gemeldet
     assert neu.rechts.text() == "" and _texte(fenster.woerter.woerter)[0].startswith("„fliech“")
-    fenster.show_page("settings")
-    fenster.settings_panel._nav.setCurrentRow(2)
-    feld = fenster.settings_panel._pages.currentWidget().findChild(QPlainTextEdit)
-    assert "fliech => Fleech" in feld.toPlainText()
-
-
-def test_die_alte_seite_aendert_die_station(fenster):
-    fenster.show_page("settings")
-    fenster.settings_panel._nav.setCurrentRow(2)
-    fenster.settings_panel._pages.currentWidget().findChild(QPlainTextEdit).setPlainText("Neu")
-    fenster.show_page("woerter")
-    assert _texte(fenster.woerter.woerter) == ["Neu"]
 
 
 def test_doppeltes_wird_gesagt_statt_still_verschluckt(fenster):
@@ -334,15 +322,29 @@ def test_hunderte_eintraege_bleiben_fluessig(fenster, qapp):
 
 
 def test_einsprechen_haengt_die_zeile_an(fenster, monkeypatch):
-    panel, gefragt = fenster.settings_panel, []
-    monkeypatch.setattr(type(panel), "sprich_ein",
-                        lambda self, b: gefragt.append(b) or "gitter hub => GitHub")
+    from fleech.ui import dialogs
+
+    gefragt, gehoert = [], ["gitter hub => GitHub"]
+
+    class Probe:
+        def __init__(self, begriff, probe_fn, _eltern):
+            gefragt.append(begriff)
+            assert probe_fn is fenster._dienst.wortprobe_fn
+            self.vorschlag = gehoert[0]
+
+        def exec(self):
+            return True
+
+        def deleteLater(self):
+            pass
+
+    monkeypatch.setattr(dialogs, "WortprobeDialog", Probe)
     fenster.woerter.woerter._oeffne(2)
     fenster.woerter.woerter._tat("einsprechen")
     assert gefragt == ["GitHub"]
     assert UserSettings.load().output.dictionary[-1] == "gitter hub => GitHub"
     # Sagt das Einsprechen etwas, das schon anders ersetzt wird, steht der Grund da.
-    monkeypatch.setattr(type(panel), "sprich_ein", lambda self, b: "gitt hab => Gitte")
+    gehoert[0] = "gitt hab => Gitte"
     fenster.woerter._sprich_ein("Gitte")
     neu = fenster.woerter.woerter.neu
     assert "steht schon „GitHub“" in neu.hinweis.text() and neu.rechts.text() == "Gitte"
@@ -358,7 +360,6 @@ def speicher(fenster, tmp_path, monkeypatch):
     for _ in range(3):
         s.lerne("code.exe", "Beispielprojekt", "Wir nutzen PySide6")
     s.lerne("comet.exe", "", "PySide6 und der MCP-Server")
-    monkeypatch.setattr(type(fenster.settings_panel), "_kontext_speicher", lambda self: s)
     fenster.woerter.gelernt.quelle._hole = lambda: s
     fenster.woerter.refresh()
     return s
@@ -479,3 +480,15 @@ def test_station_stirbt_ohne_ringe(qapp, tmp_path, monkeypatch):
         assert verweis() is None
     finally:
         gc.enable()
+
+
+def test_rufwort_vorgabe_kommt_aus_der_konfiguration(monkeypatch):
+    import types
+
+    from fleech.ui.weg.station_woerter import rufwort_vorgabe
+
+    befehl = types.SimpleNamespace(command=types.SimpleNamespace(trigger_word="Ananas"))
+    monkeypatch.setattr("fleech.config.load_config", lambda *_a, **_k: befehl)
+    assert rufwort_vorgabe() == "Ananas"
+    monkeypatch.setattr("fleech.config.load_config", lambda *_a, **_k: 1 / 0)
+    assert rufwort_vorgabe() == "Kimono"                # unlesbar: die feste Vorgabe

@@ -135,63 +135,6 @@ def test_waehrend_eines_diktats_wird_nicht_nachbearbeitet(qapp):
     lock.release()
 
 
-def test_eintrag_ohne_rohtranskript_wird_uebersprungen(qapp, tmp_path, monkeypatch):
-    """Alte Einträge können ohne `raw` in der Datenbank stehen."""
-    from fleech.ui.pages.home import HomePage
-    from fleech.history import HistoryStore
-    from fleech.usersettings import UserSettings
-
-    gerufen = []
-    store = HistoryStore(tmp_path / "h.db")
-    seite = HomePage(UserSettings(), store, on_reprocess=lambda *a: gerufen.append(a))
-    monkeypatch.setattr(store, "raw_text", lambda _id: "")
-    seite._reprocess({"id": 1, "cleaned": "Text"}, "email", "E-Mail")
-    assert gerufen == []
-    # Uebersprungen heisst nicht stumm: Wer klickt, erfaehrt warum nichts kommt.
-    dialog = seite._nachbearbeitung_dialog
-    assert not dialog.isHidden()
-    assert "kein Rohtranskript" in dialog._ergebnis.toPlainText()
-    dialog.close()
-
-
-def test_kontextmenue_bietet_die_ausgabeformate(qapp, tmp_path):
-    """Angeboten werden die FORMATE, nicht die Profilnamen: Zwei Profile mit
-    demselben Format ergäben denselben Text — eine Auswahl ohne Unterschied."""
-    from PySide6.QtWidgets import QMenu
-
-    from fleech.history import HistoryStore
-    from fleech.ui.pages.home import HomePage
-    from fleech.usersettings import UserSettings
-
-    store = HistoryStore(tmp_path / "h.db")
-    seite = HomePage(UserSettings(), store, on_reprocess=lambda *a: None)
-    # Gebaut, nicht geöffnet — `exec` startet eine Event-Loop.
-    haupt = seite._baue_eintrag_menue({"id": 1, "ts": 0, "cleaned": "Text"})
-    menues = seite.findChildren(QMenu)
-    beschriftungen = [a.text() for a in haupt.actions() if a.text()]
-    assert "Neu bereinigen als …" in beschriftungen
-    assert "Rohtext kopieren" in beschriftungen
-    assert "Eintrag löschen" in beschriftungen
-
-    unter = next(m for m in menues
-                 if m is not haupt and any("E-Mail" == a.text() for a in m.actions()))
-    formate = [a.text() for a in unter.actions()]
-    assert "E-Mail" in formate and "Stichpunkte" in formate
-    # „Formeln" gehört nicht dazu: Der Formel-Parser braucht das Audio-Timing,
-    # nachträglich aus dem Rohtext ergäbe das keinen sinnvollen Lauf.
-    assert "Formeln" not in formate
-
-
-def test_kopieren_legt_text_in_die_zwischenablage(qapp, tmp_path, zwischenablage):
-    from fleech.history import HistoryStore
-    from fleech.ui.pages.home import HomePage
-    from fleech.usersettings import UserSettings
-
-    seite = HomePage(UserSettings(), HistoryStore(tmp_path / "h.db"))
-    seite._kopiere("Der bereinigte Text")
-    assert zwischenablage == ["Der bereinigte Text"]
-
-
 # -- Das Fortschritts-Fenster ----------------------------------------------------------
 
 def _dialog(qapp, roh="roher text", name="KI-Prompt"):
@@ -241,28 +184,3 @@ def test_fenster_haelt_auch_einen_eintrag_ohne_zeitstempel_aus(qapp):
     d = NachbearbeitungDialog("roh", "E-Mail", {})
     assert "wird neu bereinigt" in d._ergebnis.toPlainText()
     d.close()
-
-
-def test_startseite_oeffnet_das_fenster_VOR_dem_auftrag(qapp, tmp_path):
-    """Reihenfolge: erst das Fenster, dann die Arbeit. Andersherum koennte eine
-    sehr schnelle Antwort da sein, bevor es jemanden gibt, der sie anzeigt."""
-    from fleech.history import HistoryStore
-    from fleech.ui.pages.home import HomePage
-    from fleech.usersettings import UserSettings
-
-    reihenfolge = []
-    store = HistoryStore(tmp_path / "h.db")
-
-    def auftrag(*_a):
-        seite = getattr(page, "_nachbearbeitung_dialog", None)
-        reihenfolge.append("fenster" if seite is not None else "kein fenster")
-
-    page = HomePage(UserSettings(), store, on_reprocess=auftrag)
-    page.store.raw_text = lambda _id: "roher text"
-    page._reprocess({"id": 1, "ts": 0, "cleaned": "Text"}, "prompt", "KI-Prompt")
-    assert reihenfolge == ["fenster"]
-
-    # Und das Ergebnis findet den Weg hinein.
-    page.melde_nachbearbeitung("Fertig.", "")
-    assert page._nachbearbeitung_dialog._ergebnis.toPlainText() == "Fertig."
-    page._nachbearbeitung_dialog.close()

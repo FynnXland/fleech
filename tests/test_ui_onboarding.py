@@ -146,45 +146,6 @@ def test_willkommenstext_nennt_keine_schrittzahl(qapp):
 
 # -- Autostart-Wunsch bewahren (v2.1.0) --------------------------------------------
 
-def test_fehlgeschlagenes_schreiben_loescht_den_wunsch_nicht(qapp, monkeypatch):
-    """Der reale Fehler: Scheiterte das Schreiben einmal, setzte Fleech den Wunsch
-    auf False — und der naechste Start LOESCHTE den Eintrag dann aktiv."""
-    from fleech.ui import settings_window
-    from fleech.usersettings import UserSettings
-
-    monkeypatch.setattr(UserSettings, "save", lambda self, path=None: None)
-    # Schreiben schlaegt fehl: set_autostart tut nichts, Abfrage bleibt False.
-    monkeypatch.setattr(settings_window.autostart, "set_autostart", lambda e: False)
-    monkeypatch.setattr(settings_window.autostart, "is_autostart_enabled", lambda: False)
-    monkeypatch.setattr(settings_window.autostart, "blocked_by_system", lambda: False)
-
-    settings = UserSettings()
-    panel = settings_window.SettingsPanel(
-        settings, on_changed=lambda s: None, list_microphones=lambda: ["M"])
-    panel._apply_autostart(True)
-
-    assert settings.general.autostart is True      # Wunsch bleibt erhalten!
-    assert not panel._autostart_warn.isHidden()    # aber ehrlich gewarnt
-
-def test_warnung_bei_deaktivierung_im_taskmanager(qapp, monkeypatch):
-    from fleech.ui import settings_window
-    from fleech.usersettings import UserSettings
-
-    monkeypatch.setattr(UserSettings, "save", lambda self, path=None: None)
-    monkeypatch.setattr(settings_window.autostart, "set_autostart", lambda e: True)
-    monkeypatch.setattr(settings_window.autostart, "is_autostart_enabled", lambda: True)
-    monkeypatch.setattr(settings_window.autostart, "blocked_by_system", lambda: True)
-
-    settings = UserSettings()
-    panel = settings_window.SettingsPanel(
-        settings, on_changed=lambda s: None, list_microphones=lambda: ["M"])
-    panel._apply_autostart(True)
-
-    assert settings.general.autostart is True
-    assert not panel._autostart_warn.isHidden()
-    assert "Task-Manager" in panel._autostart_warn.text()
-
-
 # -- Formel-Warnung ist von der Transkript-Anzeige unabhaengig (v3.0.2) -----------
 
 class _FakeEndpoint:

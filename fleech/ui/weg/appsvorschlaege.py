@@ -2,8 +2,8 @@
 
 In 1399 Diktaten über 25 Anwendungen ist **keine einzige** App→Profil-Zuordnung
 entstanden — obwohl die Mechanik seit Langem steht und derselbe Nutzer 220-mal von
-Hand ein Profil gewählt hat. Die Zuordnung verlangt heute, dass man von selbst auf
-die Apps-Seite geht, die richtige Anwendung in dreißig Zeilen findet und weiß,
+Hand ein Profil gewählt hat. Ohne Nachfrage verlangt sie, dass man von selbst auf
+die Formate geht, die richtige Anwendung in dreißig Zeilen findet und weiß,
 welches Profil passt. Was Vorab-Handarbeit verlangt, passiert nicht.
 
 Deshalb eine Karte, die die Frage stellt, statt auf sie zu warten:

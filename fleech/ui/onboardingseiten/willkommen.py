@@ -2,7 +2,7 @@
 
 Die Sprache steht vorn, weil alles Weitere davon abhaengt: die Erkennung, das
 Beispiel fuer das Probediktat. Die Oberflaeche folgt seit 6.6.0 der Systemsprache
-(Einstellungen → Allgemein); die Namen der Diktiersprachen gehen durch `tr()`.
+(Allgemein, Station Stimme); die Namen der Diktiersprachen gehen durch `tr()`.
 """
 
 from __future__ import annotations

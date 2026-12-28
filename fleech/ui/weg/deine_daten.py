@@ -8,15 +8,70 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QMessageBox
 
-from ...i18n import tr
-from ..settings.datenschutz import (
-    AUFBEWAHRUNG, CODE_OFFEN, CODE_ZWECK, aufnahmen_bestand, loesche_aufnahmen, tresor_zeile,
-    zeige_code,
-)
+from ...i18n import N_, tr
 from .ausserdem import Ausserdem
 from .satz import Satz
 from .satzseite import Gruppe, Warnzeile, notiz
+from .verlaufbestand import groesse_text
 from .wort import Auswahl
+
+# 0 = unbegrenzt. Die Vorgabe (90) steht in GeneralSettings/history.
+AUFBEWAHRUNG = (30, 90, 180, 365, 0)
+
+CODE_ZWECK = N_("Der Code öffnet deine Daten, falls das Windows-Konto verloren geht "
+                "(Neuinstallation, neuer Rechner). Ohne ihn sind sie dann nicht mehr lesbar.")
+CODE_OFFEN = N_("Noch nicht notiert. Ohne Code sind die Daten nach einer Neuinstallation weg.")
+
+
+def tresor_zeile() -> str:
+    """Ein Satz: was verschluesselt ist und wo der Schluessel liegt."""
+    try:
+        from ...tresor import schluessel
+
+        return tr("Verlauf, gelerntes Vokabular und Einstellungen liegen verschlüsselt "
+                  "(AES-256); der Schlüssel ist {ort}.",
+                  ort=tr(schluessel.ablage().beschreibung()))
+    except Exception:
+        return tr("Verschlüsselung: Status nicht abrufbar.")
+
+
+def ton_bestand(anzahl: int, groesse: int) -> str:
+    """„12 Aufnahmen · 9,4 MB" — ohne Qt pruefbar."""
+    if not anzahl:
+        return tr("Keine Aufnahmen gespeichert.")
+    return (tr("{n} Aufnahme", n=anzahl) if anzahl == 1 else tr("{n} Aufnahmen", n=anzahl)
+            ) + " · " + groesse_text(groesse)
+
+
+def aufnahmen_bestand() -> str:
+    from ...tonarchiv import TonArchiv
+
+    return ton_bestand(*TonArchiv().bestand())
+
+
+def loesche_aufnahmen(fenster) -> str:
+    """Nachfragen und loeschen. Gibt den Bestand danach zurueck."""
+    from ...tonarchiv import TonArchiv
+
+    archiv = TonArchiv()
+    anzahl, groesse = archiv.bestand()
+    if anzahl and QMessageBox.question(
+            fenster, tr("Aufnahmen löschen"),
+            tr("{bestand} endgültig löschen? Die Texte im Verlauf bleiben.",
+               bestand=ton_bestand(anzahl, groesse))) == QMessageBox.Yes:
+        archiv.leere()
+    return aufnahmen_bestand()
+
+
+def zeige_code(settings, fenster) -> None:
+    """Den Wiederherstellungscode zeigen und merken, wenn er notiert ist."""
+    from ..tresordialoge import CodeDialog
+
+    def notiert() -> None:
+        settings.general.wiederherstellung_notiert = True
+        settings.save()
+
+    CodeDialog(fenster, on_notiert=notiert).exec()
 
 
 def frist_text(tage) -> str:
@@ -30,7 +85,7 @@ class DeineDaten:
 
     def _daten(self) -> Gruppe:
         self.frist = Auswahl(tr("Verlauf aufbewahren"),
-                             [(tage, frist_text(tage)) for tage, _text in AUFBEWAHRUNG], None,
+                             [(tage, frist_text(tage)) for tage in AUFBEWAHRUNG], None,
                              fremd=frist_text)
         self.frist.gewaehlt.connect(self._frist_gewaehlt)
         self.code_offen = Warnzeile(tr(CODE_OFFEN))
@@ -80,7 +135,7 @@ class DeineDaten:
         self._zeige_daten()
 
     def _loesche_verlauf(self) -> None:
-        loeschen = self._panel._on_clear_history       # fragt mit getipptem „Delete“ nach
+        loeschen = self._dienst.on_clear_history        # fragt mit getipptem „Delete“ nach
         if loeschen is not None:
             loeschen()
         self._zeige_daten()

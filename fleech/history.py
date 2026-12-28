@@ -1,15 +1,15 @@
 """Lokale Diktat-Historie + Statistiken (SQLite in %APPDATA%/Fleech/history.db).
 
-Grundlage fuer Home (Verlauf) und Insights (Kennzahlen) — komplett lokal, keine
+Grundlage fuer Verlauf und Statistik — komplett lokal, keine
 Cloud, kein Login. Alle Flow-artigen Kennzahlen sind aus den Rohdaten ableitbar:
 Woerter/Minute (Woerter / Sprechdauer), Korrekturen (Diff roh↔bereinigt),
 App-Nutzung (Ziel-App pro Diktat), Serie (Tage mit >= 1 Diktat).
 
-Datenschutz: abschaltbar (Einstellungen → Allgemein), jederzeit loeschbar, nach
+Datenschutz: abschaltbar (Allgemein → Deine Daten), jederzeit loeschbar, nach
 `aufbewahrung_tage` automatisch geloescht (Einstellung, Vorgabe 90) und die ganze Datei per
 SQLCipher verschluesselt (`fleech/tresor`). Was nach Ablauf der Frist bleibt, sind
 reine Zahlen je Tag (`tagesbilanz`) — damit Serie, Lebenszeit-Woerter und die
-Gesamtsummen der Insights nicht mit dem Text verschwinden.
+Gesamtsummen der Statistik nicht mit dem Text verschwinden.
 Schreibzugriffe kommen aus dem Pipeline-Worker-Thread — jede Operation nutzt ihre
 eigene kurzlebige Verbindung (SQLite ist dafuer sicher, Volumen ist winzig).
 """
@@ -528,7 +528,7 @@ class HistoryStore:
             return []
         return [r[0] for r in rows]
 
-    # -- Aktionable Auswertungen (Insights-Vorschlaege) --------------------------------
+    # -- Aktionable Auswertungen (Vorschlaege der Statistik) --------------------------------
     #
     # Kennzahlen allein sagen dem Nutzer nicht, was er TUN kann. Diese drei Abfragen
     # liefern Beobachtungen, aus denen eine konkrete Handlung folgt.
@@ -646,37 +646,6 @@ class HistoryStore:
             log.exception("Historie: Fallback-Trend nicht ermittelbar.")
             return 0.0, 0.0, 0
         return recent, previous, count
-
-    def reasons(self, since: float | None = None) -> Counter:
-        """{Grund: Anzahl} — warum lief etwas nicht glatt?
-
-        Zaehlt die Rueckfaelle (`status='fallback'`) UND die Kuerzungen am
-        Rohtext, denn beide sind erklaerungsbeduerftig: Ein gekuerztes Diktat
-        traegt einen gruenen Haken und hat trotzdem Woerter verloren. Ein
-        Eintrag kann mehrere Gruende tragen (Trenner `gruende.TRENNER`); die
-        werden einzeln gezaehlt, sonst entstuende fuer jede Kombination eine
-        eigene Kategorie.
-
-        Altzeilen ohne die Spalte bleiben leer und faerben nichts ein.
-        """
-        from .gruende import TRENNER
-
-        where = " AND ts >= ?" if since else ""
-        p: tuple = (since,) if since else ()
-        try:
-            with self._connect() as con:
-                rows = con.execute(
-                    "SELECT reason FROM dictations WHERE reason != ''" + where, p
-                ).fetchall()
-        except Exception:
-            log.exception("Historie: Gruende nicht ermittelbar.")
-            return Counter()
-        counts: Counter = Counter()
-        for (reason,) in rows:
-            for teil in str(reason or "").split(TRENNER):
-                if teil.strip():
-                    counts[teil.strip()] += 1
-        return counts
 
     def latency_by_day(self, days: int = 14) -> list[tuple[str, int]]:
         """[(Datum, Ø KI-Latenz in ms)] — macht Modell-Kaltstarts sichtbar."""

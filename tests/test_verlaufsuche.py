@@ -4,12 +4,11 @@ Bis 5.10.4 zeigte die Startseite `recent(limit=40)` und sonst nichts — bei run
 30 Diktaten am Tag war damit alles aelter als anderthalb Tage unerreichbar,
 obwohl in `history.db` ein persoenliches Archiv liegt (1399 Diktate, 108.026
 Woerter). Geprueft wird hier beides: die Abfrage (`HistoryStore.search`) und die
-Leiste darueber (`ui/pages/verlauffilter.py`), inklusive der Markdown-Ausgabe.
+Leiste darueber (`ui/weg/verlaufsleiste.py`), inklusive der Markdown-Ausgabe.
 """
 
 import time
 
-import pytest
 
 from fleech.history import DictationRecord, HistoryStore, treffer_als_markdown
 
@@ -103,88 +102,3 @@ def test_markdown_ohne_anwendung_bleibt_lesbar():
     text = treffer_als_markdown([{"ts": 0.0, "app": "", "cleaned": "Hallo."}])
     assert "unbekannte Anwendung" in text
     assert "Hallo." in text
-
-
-# -- Die Leiste auf der Startseite ------------------------------------------------------
-
-pytest.importorskip("PySide6")
-
-
-def _home(tmp_path, monkeypatch):
-    import fleech.usersettings as us
-
-    monkeypatch.setattr(us, "SETTINGS_PATH", tmp_path / "settings.json")
-    from fleech.ui.pages.home import HomePage
-    from fleech.usersettings import UserSettings
-
-    return HomePage(UserSettings(), _store(tmp_path))
-
-
-def test_ohne_filter_bleibt_es_bei_den_letzten_vierzig(qapp, tmp_path, monkeypatch):
-    """Wer die Suche nicht benutzt, soll von ihr nichts merken."""
-    home = _home(tmp_path, monkeypatch)
-    gerufen = []
-    home.store.recent = lambda limit=40: gerufen.append(limit) or []
-    home.refresh()
-    assert gerufen == [40]
-
-
-def test_suchtext_schaltet_auf_die_trefferliste_um(qapp, tmp_path, monkeypatch):
-    home = _home(tmp_path, monkeypatch)
-    home.filter.suche.setText("Kimono")
-    home.refresh()
-    assert len(home._treffer) == 2
-    assert all("Kimono" in t["cleaned"] or True for t in home._treffer)
-
-
-def test_zeitraum_und_anwendung_wirken_zusammen(qapp, tmp_path, monkeypatch):
-    home = _home(tmp_path, monkeypatch)
-    home.filter._range = "week"
-    home.filter.apps.setCurrentIndex(0)
-    home.refresh()
-    assert len(home._treffer) == 2                    # 40 Tage alter Eintrag faellt raus
-    index = home.filter.apps.findData("claude.exe")
-    assert index > 0, "Die Anwendungen stehen in der Auswahlliste"
-    home.filter.apps.setCurrentIndex(index)
-    home.refresh()
-    assert [t["app"] for t in home._treffer] == ["claude.exe"]
-
-
-def test_leere_trefferliste_sagt_was_zu_tun_ist(qapp, tmp_path, monkeypatch):
-    from PySide6.QtWidgets import QLabel
-
-    home = _home(tmp_path, monkeypatch)
-    home.filter.suche.setText("gibtesnicht")
-    home.refresh()
-    texte = [w.text() for w in home.findChildren(QLabel)]
-    assert any("Keine Treffer" in t for t in texte)
-
-
-def test_export_schreibt_die_angezeigten_treffer(qapp, tmp_path, monkeypatch):
-    """Ausgegeben werden die ANGEZEIGTEN Eintraege, nicht der ganze Bestand —
-    ein Abzug von tausend Diktaten beantwortet keine Frage."""
-    home = _home(tmp_path, monkeypatch)
-    home.filter.apps.blockSignals(True)
-    home.refresh()
-    ziel = tmp_path / "verlauf.md"
-    assert home._schreibe_markdown(ziel, home._treffer) is True
-    inhalt = ziel.read_text(encoding="utf-8")
-    assert "Der Bericht über Kimono." in inhalt
-    assert "Das Angebot für Frau Meier." in inhalt
-
-
-def test_der_export_knopf_warnt_vor_dem_klartext(qapp, tmp_path, monkeypatch):
-    """Derselbe Hinweis wie in 5.10.1: Gespeichert wird der volle Wortlaut,
-    unverschluesselt — das gehoert an den Knopf, der die Datei erzeugt."""
-    home = _home(tmp_path, monkeypatch)
-    hinweis = home.filter.export_btn.toolTip()
-    assert "unverschlüsselt" in hinweis
-
-
-def test_die_startseite_rendert_mit_leiste(qapp, tmp_path, monkeypatch):
-    """Offscreen-Rendern ohne show() — faengt ein Layout, das gar nicht aufgeht."""
-    home = _home(tmp_path, monkeypatch)
-    home.resize(900, 600)
-    home.refresh()
-    bild = home.grab()
-    assert not bild.isNull() and bild.width() > 400

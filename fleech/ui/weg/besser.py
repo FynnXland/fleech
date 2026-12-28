@@ -38,6 +38,7 @@ class Besser(QWidget):
         lay.setContentsMargins(12, 10, 12, 8)
         lay.setSpacing(6)
         reihe = QHBoxLayout()
+        lay.addLayout(reihe)
         reihe.setSpacing(8)
         self.feld = QLineEdit(falsch)
         self.feld.setAccessibleName(tr("Richtige Schreibweise für „{wort}“", wort=falsch))
@@ -54,12 +55,12 @@ class Besser(QWidget):
         self._haupt = self.merken if self._regel_zuerst else self.hier
         self._haupt.art = "haupt"
         reihe.addWidget(self._haupt)
-        lay.addLayout(reihe)
         self.hinweis = QLabel()
         self.hinweis.setTextFormat(Qt.PlainText)
         self.hinweis.setWordWrap(True)
         lay.addWidget(self.hinweis)
         unten = Umbruch(abstand_x=4, abstand_y=0)
+        lay.addLayout(unten)
         neben = self.hier if self._regel_zuerst else self.merken
         if merkbar:
             unten.addWidget(neben)
@@ -67,7 +68,6 @@ class Besser(QWidget):
             neben.setParent(self)
             neben.hide()
         unten.addWidget(self.zurueck)
-        lay.addLayout(unten)
         for knopf in (self.merken, self.hier, self.zurueck):
             knopf.setze_flach(knopf is not self._haupt)
             knopf.getan.connect(self._getan)

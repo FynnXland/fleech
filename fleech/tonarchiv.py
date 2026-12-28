@@ -2,8 +2,8 @@
 
 Anlass (Nutzer, 2026-12-23): Ein anderes Erkennungsmodell laesst sich nur an der
 eigenen Stimme beurteilen; mit einer Computerstimme gemessen sagt es wenig. Dafuer
-braucht es Aufnahmen. Die Vorgabe bleibt AUS: Ohne den Schalter (Einstellungen →
-Datenschutz) legt Fleech keinen Ton auf die Platte.
+braucht es Aufnahmen. Die Vorgabe bleibt AUS: Ohne den Schalter (Allgemein →
+Deine Daten) legt Fleech keinen Ton auf die Platte.
 
 Eine Datei je Diktat, benannt nach dessen Nummer im Verlauf: `ton/<nr>.ton`. Inhalt
 ist FLAC (verlustfrei, etwa halb so gross wie WAV) im Umschlag des Tresors. Der Ton

@@ -9,7 +9,6 @@ arbeiten — entsprechend darf hier nie einer den anderen aufrufen.
 
 from __future__ import annotations
 
-import datetime as _dt
 import logging
 
 from PySide6.QtCore import QEvent, Qt, Signal
@@ -24,13 +23,6 @@ from .theme import (
 )
 
 log = logging.getLogger(__name__)
-
-
-def _datum(ts: _dt.datetime) -> str:
-    """Datum und Uhrzeit eines Verlaufseintrags — dasselbe Format wie im Verlauf."""
-    from .pages.anzeigetext import datum
-
-    return f"{datum(ts.date())} · {ts.strftime('%H:%M')}"
 
 
 class PromptDialog(QDialog):
@@ -98,6 +90,7 @@ class PromptDialog(QDialog):
         outer.addWidget(self._meldung)
 
         knoepfe = QHBoxLayout()
+        outer.addLayout(knoepfe)
         knoepfe.setSpacing(8)
         zurueck = style_button(QPushButton(tr("Auf Werkszustand zurücksetzen")), "ghost")
         zurueck.setEnabled(eigen)
@@ -110,7 +103,6 @@ class PromptDialog(QDialog):
         speichern = style_button(QPushButton(tr("Speichern")), "primary")
         speichern.clicked.connect(self._speichern)
         knoepfe.addWidget(speichern)
-        outer.addLayout(knoepfe)
         self._zurueck_btn = zurueck
 
     def _speichern(self) -> None:
@@ -181,6 +173,7 @@ class DictionarySuggestionDialog(QDialog):
         outer.addWidget(sentence_label, 1)
 
         buttons = QHBoxLayout()
+        outer.addLayout(buttons)
         learn_btn = style_button(QPushButton(tr("Ja — künftig „{wort}“ schreiben", wort=meant)), "primary")
         learn_btn.clicked.connect(self._learn)
         ignore_btn = style_button(QPushButton(tr("Nein, war richtig")), "ghost")
@@ -188,7 +181,6 @@ class DictionarySuggestionDialog(QDialog):
         buttons.addWidget(learn_btn)
         buttons.addStretch(1)
         buttons.addWidget(ignore_btn)
-        outer.addLayout(buttons)
 
     def _learn(self) -> None:
         self._on_learn(self._recognized, self._meant)
@@ -260,6 +252,7 @@ class WortprobeDialog(QDialog):
         lay.addWidget(self._meldung)
 
         knoepfe = QHBoxLayout()
+        lay.addLayout(knoepfe)
         self._start_btn = style_button(QPushButton(tr("Aufnehmen")), "primary")
         self._start_btn.clicked.connect(self._starten)
         knoepfe.addWidget(self._start_btn)
@@ -273,7 +266,6 @@ class WortprobeDialog(QDialog):
         schliessen = style_button(QPushButton(tr("Schließen")), "ghost")
         schliessen.clicked.connect(self.reject)
         knoepfe.addWidget(schliessen)
-        lay.addLayout(knoepfe)
 
     @property
     def vorschlag(self) -> str:

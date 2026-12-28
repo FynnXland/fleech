@@ -34,7 +34,7 @@ from .notifications import NotificationPolicy, Notifier
 from .overlay_qt import OverlayWindow
 from .sounds import SoundPlayer
 from .state import AppState, StateBus
-from .settings_window import SettingsPanel
+from .einstellungsdienst import Einstellungsdienst
 from .tray import TrayController
 from .desktopapp import (
     AnstupsenMixin, DatenschutzMixin, ErkennungswahlMixin, FreihandMixin, KeinTonMixin,
@@ -96,7 +96,7 @@ class DesktopApp(
         self.tray = TrayController(self._tray_aktionen())
         self.store = HistoryStore(aufbewahrung_tage=self.settings.general.verlauf_tage)
         self.store.aufbewahren()
-        self.panel = panel = SettingsPanel(
+        self.dienst = Einstellungsdienst(
             self.settings, self._on_setting_changed, list_input_devices,
             test_hooks={
                 "toast": lambda: self.notifier.toast(
@@ -122,7 +122,7 @@ class DesktopApp(
             leistung_hooks={"freigaben": lambda: list(getattr(self, "_ki_freigaben", ()))},
         )
         self.window = MainWindow(
-            self.settings, self.store, panel, self._on_window_closed_to_tray,
+            self.settings, self.store, self.dienst, self._on_window_closed_to_tray,
             on_reprocess=self._reprocess_entry,
         )
         self._verdrahte_signale()
@@ -282,11 +282,10 @@ class DesktopApp(
         self.bus.prompt_latch_changed.connect(self.overlay.set_prompt_latched)
         self.bus.profil_zuruecksetzen.connect(self._on_profil_zuruecksetzen)
         self.bus.profil_pruefen.connect(self._on_profil_pruefen)
-        # „Jetzt aktiv" auf der Profilseite nimmt denselben Weg wie die
-        # Auswahlliste am Profil-Hotkey (Befund E-4/G-B5) — die Seite selbst
+        # Umbenennen des von Hand gewaehlten Formats nimmt denselben Weg wie die
+        # Auswahlliste am Profil-Hotkey (Befund E-4/G-B5) — die Station selbst
         # fasst weder Pille noch Overlay an.
-        for seite in (self.window.profiles, self.window.format):
-            seite.profil_aktiv_gewaehlt.connect(self._set_profile)
+        self.window.format.profil_aktiv_gewaehlt.connect(self._set_profile)
 
     # ------------------------------------------------------------------ Aufnahme --
 
@@ -640,7 +639,7 @@ class DesktopApp(
                 self.notifier.toast(
                     "provider_quota", "Fleech",
                     tr("Der KI-Dienst hat den API-Schlüssel abgelehnt — bitte unter "
-                       "Allgemein → KI & Text prüfen. Der Text kam unbereinigt an.")
+                       "Format → KI prüfen. Der Text kam unbereinigt an.")
                     if self.pipeline.last_error_kind == "key" else
                     tr("Der KI-Dienst meldet ein erschöpftes Kontingent (429). Der "
                        "Text kam unbereinigt an."),
@@ -769,8 +768,6 @@ class DesktopApp(
                 # Modell im Hintergrund vorladen — das erste Diktat zeigt die
                 # Vorschau dann ohne Lade-Verzoegerung.
                 threading.Thread(target=self._ensure_preview_model, daemon=True).start()
-        elif section == "interface":
-            self.window.apply_interface()
         elif section == "recording":
             self.controller.set_mode(self.settings.recording.mode)
         elif section == "hotkeys":

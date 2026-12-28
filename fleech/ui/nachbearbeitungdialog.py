@@ -63,7 +63,7 @@ class NachbearbeitungDialog(QDialog):
         # darf das Fenster nicht verhindern — das Fenster IST die Rueckmeldung.
         teile = []
         if entry and entry.get("ts"):
-            from .pages.anzeigetext import datum
+            from .anzeigetext import datum
 
             ts = _dt.datetime.fromtimestamp(entry["ts"])
             teile.append(f"{datum(ts.date())} · {ts.strftime('%H:%M')}")
@@ -112,6 +112,7 @@ class NachbearbeitungDialog(QDialog):
         outer.addSpacing(8)
 
         knoepfe = QHBoxLayout()
+        outer.addLayout(knoepfe)
         self._hinweis = QLabel(tr("läuft …"))
         self._hinweis.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
         self._hinweis.setWordWrap(True)
@@ -123,7 +124,6 @@ class NachbearbeitungDialog(QDialog):
         self._kopieren.clicked.connect(self._kopiere)
         knoepfe.addWidget(schliessen)
         knoepfe.addWidget(self._kopieren)
-        outer.addLayout(knoepfe)
 
     @staticmethod
     def _abschnitt(text: str) -> QLabel:

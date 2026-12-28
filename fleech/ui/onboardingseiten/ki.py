@@ -15,16 +15,15 @@ Gespeichert wird erst beim „Weiter" (`commit`), damit ein Durchklicken der
 Optionen nicht dreimal Modelle umsteckt. Ausnahme: der Schluessel — der landet
 sofort im Schluesselbund, wie auf der Einstellungsseite.
 
-Netz laeuft im Hintergrund-Thread; die Ergebnisse kommen ueber `_Bruecke`. Die
-Worker fangen nur die Bruecke, nie die Seite (Referenzzyklus-Falle, CLAUDE.md).
+Netz laeuft ueber `Hintergrund`; die Worker fangen nie die Seite. Je Abruf ein eigener
+Bote: Wer den Anbieter wechselt, wartet nicht auf die Antwort des vorigen.
 """
 
 from __future__ import annotations
 
 import logging
-import threading
 
-from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QButtonGroup, QHBoxLayout, QLabel, QLineEdit, QRadioButton, QVBoxLayout, QWidget,
 )
@@ -33,18 +32,15 @@ from ...llm import apikeys
 from ...llm import modellberater as berater
 from ...llm.providers import ANBIETER, AUS, EIGENER, OLLAMA, anbieter, modelle_abrufen
 from ...i18n import tr
-from ..settings.ki import datenschutz_satz, fehlertext
+from ...llm.kiwahl import fehlertext
+from ..hintergrund import Hintergrund
+from ..kitext import datenschutz_satz
 from .bausteine import GELB, GRUEN, NOTIZ_STIL, ROT, auswahl, notiz, text, titel
 from ..theme import FS_KLEIN, FS_TEXT
 
 log = logging.getLogger(__name__)
 
 CLOUD = tuple(a for a in ANBIETER if a.id not in (OLLAMA, AUS))
-
-
-class _Bruecke(QObject):
-    lokal = Signal(list)               # [Wahl]
-    cloud = Signal(str, list, str)     # (Anbieter, Namen, Fehlertext)
 
 
 def keine_grafikkarte() -> bool:
@@ -70,9 +66,6 @@ class KiSeite(QWidget):
         self._katalog = berater.katalog(cache_ordner, netz=False)
         self._lokal_geladen = False
         self._cloud_geladen = ""           # fuer welchen Anbieter die Liste kam
-        self._bruecke = _Bruecke(self)
-        self._bruecke.lokal.connect(self._lokale_liste_da)
-        self._bruecke.cloud.connect(self._cloud_liste_da)
         self._baue()
         self._vorbelegen()
 
@@ -151,13 +144,13 @@ class KiSeite(QWidget):
         spalte.addWidget(self._anbieter)
 
         reihe = QHBoxLayout()
+        spalte.addLayout(reihe)
         self._schluessel = QLineEdit()
         self._schluessel.setAccessibleName(tr("API-Schlüssel"))
         self._schluessel.setEchoMode(QLineEdit.Password)
         self._schluessel.setPlaceholderText(tr("API-Schlüssel einfügen und Enter drücken"))
         self._schluessel.editingFinished.connect(self._schluessel_gesetzt)
         reihe.addWidget(self._schluessel, 1)
-        spalte.addLayout(reihe)
         self._schluessel_status = QLabel("")
         self._schluessel_status.setTextFormat(Qt.RichText)
         self._schluessel_status.setOpenExternalLinks(True)
@@ -337,6 +330,9 @@ class KiSeite(QWidget):
         if eintraege:
             self._fuelle_lokal(eintraege)
 
+    def _cloud_antwort(self, antwort: tuple) -> None:
+        self._cloud_liste_da(*antwort)
+
     def _cloud_liste_da(self, ident: str, namen: list, fehler: str) -> None:
         if ident != self._anbieter.currentData():
             return                         # Antwort fuer einen laengst abgewaehlten
@@ -373,7 +369,7 @@ class KiSeite(QWidget):
         self._lokal_geladen = True
         if not self._netz:
             return
-        bruecke, cache, adresse = self._bruecke, self._cache, self._ollama
+        cache, adresse = self._cache, self._ollama
         empfohlen = berater.empfohlenes_modell(OLLAMA, self._katalog)
 
         def arbeite():
@@ -383,11 +379,14 @@ class KiSeite(QWidget):
                 daten = berater.katalog(cache, netz=True)
                 installiert = ollama_installed_models(adresse, timeout=3.0)
                 nachfolger = berater.ollama_nachfolger(empfohlen)
-                bruecke.lokal.emit(berater.lokale_auswahl(daten, installiert, nachfolger))
+                return berater.lokale_auswahl(daten, installiert, nachfolger)
             except Exception:
                 log.info("Lokale Modellliste nicht ergaenzbar.", exc_info=True)
+                return []
 
-        threading.Thread(target=arbeite, daemon=True, name="fleech-ob-lokal").start()
+        bote = Hintergrund()
+        bote.da.connect(self._lokale_liste_da)
+        bote.starte(arbeite, "fleech-ob-lokal")
 
     def _lade_cloud(self) -> None:
         eintrag = anbieter(self._anbieter.currentData())
@@ -402,14 +401,14 @@ class KiSeite(QWidget):
         self._cloud_status.setText(tr("Frage {anbieter} nach den Modellen …",
                                       anbieter=tr(eintrag.name)))
         self._cloud_status.setStyleSheet(NOTIZ_STIL)
-        bruecke = self._bruecke
 
         def arbeite():
             try:
-                namen = modelle_abrufen(eintrag, schluessel, adresse)
-                bruecke.cloud.emit(eintrag.id, namen, "")
+                return eintrag.id, modelle_abrufen(eintrag, schluessel, adresse), ""
             except Exception as exc:
                 log.info("Modellliste von %s nicht abrufbar: %s", eintrag.id, exc)
-                bruecke.cloud.emit(eintrag.id, [], fehlertext(exc))
+                return eintrag.id, [], fehlertext(exc)
 
-        threading.Thread(target=arbeite, daemon=True, name="fleech-ob-cloud").start()
+        bote = Hintergrund()
+        bote.da.connect(self._cloud_antwort)
+        bote.starte(arbeite, "fleech-ob-cloud")

@@ -11,7 +11,7 @@ import time
 import pytest
 
 from fleech.history import DictationRecord, HistoryStore
-from fleech.ui.pages.appsvorschlaege import (
+from fleech.ui.weg.appsvorschlaege import (
     MAX_VORSCHLAEGE, MIN_DIKTATE, vorschlaege, zugewiesene_apps,
 )
 

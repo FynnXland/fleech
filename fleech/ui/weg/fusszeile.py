@@ -13,13 +13,13 @@ from __future__ import annotations
 import logging
 from typing import NamedTuple
 
-from PySide6.QtCore import QTimer, Qt, Signal
+from PySide6.QtCore import QTimer, Signal
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QWidget
 
 from ...i18n import N_, tr
 from ...profiles import anzeigename, profil_fuer_app
-from ..pages.jetztzeile import ist_fleech_selbst
+from .jetztzeile import ist_fleech_selbst
 from ..state import AppState
 from ..theme import (
     FS_TEXT, MUTED, SIDEBAR, TEXT, style_button,
