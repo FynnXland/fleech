@@ -56,6 +56,7 @@ from .weg.fusszeile import Fusszeile
 from .weg.kopfzeile import Kopfzeile, wann
 from .weg.masse import stufe
 from .weg.seite_allgemein import SeiteAllgemein
+from .weg.station_format import StationFormat
 from .weg.station_stimme import StationStimme
 from .weg.station_text import StationText
 from .weg.station_woerter import StationWoerter
@@ -70,12 +71,8 @@ MINDESTGROESSE = (720, 520)
 
 class MainWindow(QMainWindow):
     PAGE_KEYS = ("home", "insights", "profiles", "apps", "settings", "stimme", "woerter",
-                 "allgemein")
-    # Zu welcher Station eine Einstellungsseite gehoert (Reihenfolge: SettingsPanel.PAGES);
-    # leer = keine Station, oder sie hat schon eine eigene Seite (Stimme, Wörter).
-    _STATION_DER_SEITE = ("", "format", "", "", "", "", "", "")
-    _EINSTELLUNG = {"settings": 7}
-    # „Formate" ist eine Seite mit zwei Reitern; die Navigation fuehrt zum letzten.
+                 "allgemein", "format")
+    # Die bisherige Seite „Formate" hat zwei Reiter; ihr Knopf fuehrt zum letzten.
     _REITER = ("profiles", "apps")
 
     def __init__(self, settings: UserSettings, store: HistoryStore,
@@ -193,11 +190,12 @@ class MainWindow(QMainWindow):
         self._stack.addWidget(self.profiles)
         self._stack.addWidget(self.apps)
         self._stack.addWidget(settings_panel)
-        settings_panel._nav.setCurrentRow(self._EINSTELLUNG["settings"])
+        settings_panel._nav.setCurrentRow(len(settings_panel.PAGES) - 1)
         self.stimme = StationStimme(settings, settings_panel)
         self.woerter = StationWoerter(settings, settings_panel)
         self.allgemein = SeiteAllgemein(settings, settings_panel, store)
-        self._satzseiten = (self.stimme, self.woerter, self.allgemein)
+        self.format = StationFormat(settings, settings_panel, store, self._kontext_speicher)
+        self._satzseiten = (self.stimme, self.woerter, self.allgemein, self.format)
         for seite in self._satzseiten:
             seite.seite_gewuenscht.connect(self._oeffne_einstellung)
             self._stack.addWidget(seite)
@@ -228,6 +226,9 @@ class MainWindow(QMainWindow):
         self.allgemein.zeige_teil(self.allgemein.daten)
 
     def _oeffne_einstellung(self, seite: str) -> None:
+        if seite == "formate":
+            self.show_page(seite)
+            return
         self.show_page("settings")
         self.settings_panel._nav.setCurrentRow(self.settings_panel.PAGES.index(seite))
 
@@ -292,13 +293,7 @@ class MainWindow(QMainWindow):
             reload_editor()
 
     def show_page(self, key: str) -> None:
-        key = {"text": "home", "format": "formate"}.get(key, key)
-        if key in self._EINSTELLUNG:
-            # Wer schon auf einer passenden Seite steht, bleibt dort.
-            ziel = "" if key == "settings" else key
-            if self._STATION_DER_SEITE[self.settings_panel._nav.currentRow()] != ziel:
-                self.settings_panel._nav.setCurrentRow(self._EINSTELLUNG[key])
-            key = "settings"
+        key = {"text": "home"}.get(key, key)
         if key == "formate":
             key = self._formate_reiter
         elif key in self._REITER:
@@ -331,13 +326,10 @@ class MainWindow(QMainWindow):
     def _markiere_seite(self, _zeile: int = 0) -> None:
         """Station oder Kopfzeilen-Seite hervorheben, auf der man gerade steht."""
         seite = self.PAGE_KEYS[self._stack.currentIndex()]
-        station = {"home": "text", "profiles": "format", "apps": "format",
-                   "stimme": "stimme", "woerter": "woerter"}.get(seite, "")
-        if seite == "settings":
-            station = self._STATION_DER_SEITE[max(0, self.settings_panel._nav.currentRow())]
-        self.band.setze_gewaehlt(station)
-        # Die bisherige Ansicht gehört zu „Allgemein“, von dort führt der Weg hin.
-        self.kopf.setze_gewaehlt("" if station else "allgemein" if seite == "settings" else seite)
+        station = {"home": "text"}.get(seite, seite)
+        self.band.setze_gewaehlt(station if station in dict(STATIONEN) else "")
+        # Die bisherigen Ansichten gehören zu „Allgemein“, von dort führt der Weg hin.
+        self.kopf.setze_gewaehlt("allgemein" if seite in ("settings", *self._REITER) else seite)
         self._ordne_rahmen()
 
     # -- Das Diktat im Band ---------------------------------------------------------

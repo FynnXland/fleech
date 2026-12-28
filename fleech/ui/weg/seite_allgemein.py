@@ -117,12 +117,11 @@ class SeiteAllgemein(DeineDaten, Tempo, Satzseite):
             self._haken("protokolltext", "datenschutz")])
 
     def _bisherige(self) -> Gruppe:
-        """Bis die Station Format steht (Schritt 6) und die alten Seiten gehen (Schritt 9)."""
-        return Gruppe(tr("Steht noch woanders"), [
-            Satz(tr("KI-Anbieter, Modell und Eingriffsgrad stehen unter {ki}.", ki="{ki}"),
-                 {"ki": self._knopf(tr("KI & Text"), self._zu_ki)}),
-            Satz(tr("Die bisherigen Einstellungsseiten gibt es auch noch: {alt}", alt="{alt}"),
-                 {"alt": self._knopf(tr("Bisherige Ansicht"), self._zur_alten_ansicht)})])
+        """Bis die alten Seiten gehen (Schritt 9)."""
+        return Gruppe(tr("Bisherige Ansicht"), [
+            Satz(tr("Die bisherigen Seiten gibt es auch noch: {einstellungen} {formate}"),
+                 {"einstellungen": self._knopf(tr("Einstellungen"), self._zu_einstellungen),
+                  "formate": self._knopf(tr("Formate und Apps"), self._zu_formaten)})])
 
     # -- Anzeigen ----------------------------------------------------------------------------
 
@@ -185,11 +184,11 @@ class SeiteAllgemein(DeineDaten, Tempo, Satzseite):
         self.gefunden.setText(text)
         self.gefunden.setHidden(False)
 
-    def _zu_ki(self) -> None:
-        self.seite_gewuenscht.emit("KI & Text")
-
-    def _zur_alten_ansicht(self) -> None:
+    def _zu_einstellungen(self) -> None:
         self.seite_gewuenscht.emit("Diktieren")
+
+    def _zu_formaten(self) -> None:
+        self.seite_gewuenscht.emit("formate")
 
 
 def _nichts(*_werte) -> None:

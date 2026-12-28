@@ -42,6 +42,16 @@ def _kein_echter_datenordner(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _keine_echte_tastatur(monkeypatch):
+    """Kein Test hängt davon ab, was am Rechner gerade gedrückt ist. `HotkeyManager` fragt
+    Windows nach Umschalt, Strg und Alt; wer waehrend des Testlaufs tippte, machte am
+    2026-12-28 vier Tests rot. None = keine Auskunft, wie unter Linux."""
+    import fleech.hotkey as hotkey
+
+    monkeypatch.setattr(hotkey, "echte_modifier", lambda: None)
+
+
+@pytest.fixture(autouse=True)
 def _deutsche_oberflaeche():
     """Tests prüfen die deutschen Texte. Wer Englisch braucht, setzt es selbst —
     danach steht die Sprache wieder auf Deutsch, egal wie der Test endet."""

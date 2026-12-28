@@ -9,6 +9,7 @@ das Format einfach stumm nie greift.
 from __future__ import annotations
 
 import logging
+import time
 from functools import partial
 
 from PySide6.QtCore import QSize, Qt
@@ -17,6 +18,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
+from ... import appzuordnung as zuordnung
+from ...appzuordnung import VERSCHOLLEN_TAGE as _STALE_APP_DAYS  # noqa: F401
 from ...history import HistoryStore
 from ...i18n import N_, tr
 from ...profiles import anzeigename as profilname
@@ -36,16 +39,10 @@ from ..zweispalter import DetailSpalte, Zweispalter
 from ...protokolltext import inhalt
 from .anzeigetext import ganzzahl
 from .formatkopf import FormatKopf, JetztLeiste
-from .titelregeln import RegelZeile, entferne, lege_zurueck
+from .titelregeln import RegelZeile
 
 
 log = logging.getLogger(__name__)
-
-
-# Ab wie vielen Tagen ohne Sichtung ein zugewiesener Prozess als verdaechtig gilt.
-# Bewusst grosszuegig: eine App, die man nur monatlich braucht, soll nicht sofort
-# als Fehler markiert werden — es geht um Tippfehler und umbenannte Programme.
-_STALE_APP_DAYS = 30
 
 
 def _spalten() -> list:
@@ -268,7 +265,8 @@ class AppsPage(Zweispalter):
         except Exception:
             log.debug("App-Nutzung nicht abrufbar.", exc_info=True)
             nutzung, gesamt = [], 0
-        offen = vorschlaege(nutzung, gesamt, self._items(), self._ignorierte_apps())
+        offen = vorschlaege(nutzung, gesamt, self._items(),
+                            zuordnung.abgelehnte(self.settings.profiles))
         for vorschlag in offen:
             self._vorschlag_lay.addWidget(self._vorschlag_zeile(vorschlag))
         self._vorschlag_karte.setVisible(bool(offen))
@@ -302,23 +300,13 @@ class AppsPage(Zweispalter):
             knopfreihe.addWidget(knopf)
         weg = style_button(QPushButton(tr("Nicht mehr fragen")), "ghost")
         weg.setProperty("app", vorschlag.app)
-        # Ehrlich, wo es weh tut: Die Liste hat (noch) keinen Editor. Ein Tooltip,
-        # der auf eine Seite verweist, die es nicht gibt, ist genau die Sorte
-        # Anzeige-ohne-Wirkung, gegen die diese ganze Karte gebaut ist.
-        weg.setToolTip(tr("Diese Anwendung nicht mehr vorschlagen. Gilt dauerhaft; "
-                          "zurückholen lässt es sich nur in der settings.json "
-                          "(profiles.vorschlag_ignores). Ein Format kannst du ihr "
+        weg.setToolTip(tr("Diese Anwendung nicht mehr vorschlagen. Zurückholen lässt es sich "
+                          "unter Format → Wechseln und sichern. Ein Format kannst du ihr "
                           "trotzdem jederzeit rechts von Hand geben."))
         weg.clicked.connect(self._vorschlag_ignoriert)
         knopfreihe.addWidget(weg)
         lay.addWidget(reihe)
         return zeile
-
-    def _ignorierte_apps(self) -> list:
-        liste = getattr(self.settings.profiles, "vorschlag_ignores", None)
-        if not isinstance(liste, list):
-            liste = self.settings.profiles.vorschlag_ignores = []
-        return liste
 
     def _vorschlag_geklickt(self) -> None:
         knopf = self.sender()
@@ -339,9 +327,7 @@ class AppsPage(Zweispalter):
         app = str(knopf.property("app") or "") if knopf is not None else ""
         if not app:
             return
-        liste = self._ignorierte_apps()
-        if app.lower() not in {str(a).lower() for a in liste}:
-            liste.append(app.lower())
+        zuordnung.lehne_ab(self.settings.profiles, app)
         self._speichern()
         log.info("Zuordnungsvorschlag fuer %s abgelehnt.", app)
         self.refresh()
@@ -510,7 +496,6 @@ class AppsPage(Zweispalter):
         unten. Jetzt: erst die zugewiesenen Prozesse, die es gar nicht zu geben
         scheint, dann die Apps nach diktierten Woertern, dann der Rest.
         """
-        from ...profiles import parse_app_rule
         from ..windowsfocus import list_visible_window_processes
 
         vorher = self._aktuelle_app()
@@ -539,23 +524,16 @@ class AppsPage(Zweispalter):
         #    umbenannter Prozessname faellt sonst NIE auf, weil das Profil stumm nie
         #    greift. Deshalb nach ganz oben und farblich als Hinweis.
         stale = self._stale_apps()
-        for profil in self._items():
-            for eintrag in profil.get("apps", []):
-                prozess = parse_app_rule(eintrag)[0]
-                schluessel = prozess.lower()
-                if not prozess or schluessel in gesehen:
-                    continue
-                if schluessel in laeuft or schluessel in woerter:
-                    continue
-                gesehen.add(schluessel)
-                tage = stale.get(schluessel)
-                if tage is None:
-                    zusatz = tr("zugewiesen")
-                elif tage:
-                    zusatz = tr("seit {n} Tagen nicht gesehen", n=tage)
-                else:
-                    zusatz = tr("noch nie gesehen")
-                self._eintrag(prozess, [zusatz], hinweis=True)
+        for prozess in zuordnung.zugewiesene(self._items()):
+            schluessel = prozess.lower()
+            if schluessel in laeuft or schluessel in woerter:
+                continue
+            gesehen.add(schluessel)
+            tage = stale.get(schluessel)
+            zusatz = (tr("zugewiesen") if tage is None else
+                      tr("seit {n} Tagen nicht gesehen", n=tage) if tage else
+                      tr("noch nie gesehen"))
+            self._eintrag(prozess, [zusatz], hinweis=True)
 
         # 2. Apps mit Verlauf, die meistbenutzte zuerst. „laeuft" ist hier ein
         #    ZUSATZ und kein eigener Eintrag mehr — vorher verlor claude.exe seine
@@ -584,62 +562,28 @@ class AppsPage(Zweispalter):
         self._zeige_vorschlaege()
 
     def _stale_apps(self) -> dict:
-        """{prozess_klein: tage_seit_letztem_diktat} fuer Prozesse, die weder gerade
-        laufen noch in den letzten 30 Tagen als Diktat-Ziel auftauchten.
-
-        None-Wert gibt es nicht — 0 bedeutet „noch nie gesehen"."""
         try:
             from ..windowsfocus import list_visible_window_processes
 
-            running = {a.lower() for a in list_visible_window_processes()}
+            laufend = list_visible_window_processes()
         except Exception:
-            running = set()
+            laufend = []
         try:
-            seen = self.store.last_seen_apps()
+            gesehen = self.store.last_seen_apps()
         except Exception:
-            seen = {}
-        import time as _time
-
-        now = _time.time()
-        stale = {}
-        for profile in self.settings.profiles.items or []:
-            if not isinstance(profile, dict):
-                continue
-            for entry in profile.get("apps", []):
-                from ...profiles import parse_app_rule
-
-                process = parse_app_rule(entry)[0].lower()
-                if not process or process in running or process in stale:
-                    continue
-                ts = seen.get(process)
-                if ts is None:
-                    stale[process] = 0
-                    continue
-                days = int((now - ts) // 86400)
-                if days >= _STALE_APP_DAYS:
-                    stale[process] = days
-        return stale
+            gesehen = {}
+        return zuordnung.verschollene(self._items(), laufend, gesehen, time.time())
 
     def _eintrag(self, app: str, zusaetze: list, hinweis: bool = False,
                  woerter: int = 0) -> None:
         """Eine Zeile merken. `zusaetze` werden zusammengefasst statt zu verdraengen
         („claude.exe · läuft · 17580 Wörter diktiert") — vorher legte der erste
         Treffer den Zusatz fest und die Wortzahl fiel weg (Befund G-B8)."""
-        from ...profiles import parse_app_rule
-
         # Nur die ALLGEMEINE Regel (ohne Titel-Bedingung) anzeigen — sonst stuende
         # links ein Profil, das nur in einem einzigen Fenster gilt, und der Pfeil
         # loege ueber den Normalfall. Titel-Ausnahmen bekommen ein eigenes Zeichen.
-        profil, ausnahmen = "", 0
-        for p in self._items():
-            for eintrag in p.get("apps", []):
-                prozess, titel = parse_app_rule(eintrag)
-                if prozess.lower() != app.lower():
-                    continue
-                if titel:
-                    ausnahmen += 1
-                elif not profil:
-                    profil = str(p.get("name", ""))
+        profil, _letztes, regeln = zuordnung.regeln_der_app(self._items(), app)
+        ausnahmen = len(regeln)
         zusatz = "   ·  ".join(zusaetze)
         text = f"{app}   ·  {zusatz}"
         if profil:
@@ -659,8 +603,6 @@ class AppsPage(Zweispalter):
                           if leer]}
 
     def _refresh_detail(self) -> None:
-        from ...profiles import parse_app_rule
-
         app = self._aktuelle_app()
         self._loading = True
         self._regeln.clear()
@@ -693,27 +635,19 @@ class AppsPage(Zweispalter):
             self._loading = False
             return
 
-        gewaehlt = ""
-        for p in self._items():
-            for eintrag in p.get("apps", []):
-                prozess, titel = parse_app_rule(eintrag)
-                if prozess.lower() != app.lower():
-                    continue
-                if titel:
-                    daten = (str(p.get("name", "")), eintrag)
-                    zeile = QListWidgetItem()
-                    zeile.setData(Qt.UserRole, daten)
-                    widget = RegelZeile(
-                        tr("Titel enthält „{titel}“   →  {profil}", titel=titel,
-                           profil=profilname(daten[0])),
-                        titel, partial(self._regel_entfernen_daten, daten))
-                    # Nur die Höhe vorgeben: Eine Breite aus dem Hint machte die Zeile
-                    # so schmal wie ihr Text, das × wanderte von Zeile zu Zeile.
-                    zeile.setSizeHint(QSize(0, widget.sizeHint().height()))
-                    self._regeln.addItem(zeile)
-                    self._regeln.setItemWidget(zeile, widget)
-                else:
-                    gewaehlt = str(p.get("name", ""))
+        _erstes, gewaehlt, ausnahmen = zuordnung.regeln_der_app(self._items(), app)
+        for name, titel, eintrag in ausnahmen:
+            daten = (name, eintrag)
+            zeile = QListWidgetItem()
+            zeile.setData(Qt.UserRole, daten)
+            widget = RegelZeile(
+                tr("Titel enthält „{titel}“   →  {profil}", titel=titel, profil=profilname(name)),
+                titel, partial(self._regel_entfernen_daten, daten))
+            # Nur die Höhe vorgeben: Eine Breite aus dem Hint machte die Zeile
+            # so schmal wie ihr Text, das × wanderte von Zeile zu Zeile.
+            zeile.setSizeHint(QSize(0, widget.sizeHint().height()))
+            self._regeln.addItem(zeile)
+            self._regeln.setItemWidget(zeile, widget)
         index = self._profil_combo.findData(gewaehlt)
         self._profil_combo.setCurrentIndex(max(0, index))
         # Vorgabe der Titel-Ausnahme: das Profil, das in dieser App ohnehin gilt.
@@ -749,34 +683,14 @@ class AppsPage(Zweispalter):
 
     # -- Schnellwechsel je App ------------------------------------------------------
 
-    def _app_quick(self) -> dict:
-        vorhanden = getattr(self.settings.profiles, "app_quick", None)
-        if not isinstance(vorhanden, dict):
-            vorhanden = {}
-            self.settings.profiles.app_quick = vorhanden
-        return vorhanden
-
     def _fuelle_schnellwechsel(self, app: str) -> None:
-        """Ankreuzliste der global freigegebenen Profile, Haken je App.
-
-        Angeboten werden nur Profile, die global im Schnellwechsel stehen — was
-        dort ausgeblendet ist, kann eine App nicht zurueckholen. Sonst gaebe es
-        zwei Schalter fuer dieselbe Frage, und der eine wuerde den anderen
-        stillschweigend uebersteuern.
-        """
-        from ...profiles import quickswitch_profiles
-
+        """Ankreuzliste der global freigegebenen Profile, Haken je App."""
         self._schnell.clear()
-        namen = quickswitch_profiles(self._items())
-        erlaubt = {str(n).lower()
-                   for n in (self._app_quick().get((app or "").lower()) or [])}
-        for name in namen:
+        namen = zuordnung.schnellwechsel(self.settings.profiles, app or "")
+        for name, an in namen:
             item = QListWidgetItem(profilname(name))
             item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
-            # Ohne Eintrag ist ALLES erlaubt — dann alle Haken setzen, sonst saehe
-            # eine unkonfigurierte App aus, als waere der Schnellwechsel dort leer.
-            item.setCheckState(Qt.Checked if not erlaubt or name.lower() in erlaubt
-                               else Qt.Unchecked)
+            item.setCheckState(Qt.Checked if an else Qt.Unchecked)
             item.setData(Qt.UserRole, name)
             self._schnell.addItem(item)
         self._schnell.setEnabled(bool(app) and bool(namen))
@@ -792,19 +706,7 @@ class AppsPage(Zweispalter):
         angehakt = [str(self._schnell.item(i).data(Qt.UserRole))
                     for i in range(self._schnell.count())
                     if self._schnell.item(i).checkState() == Qt.Checked]
-        speicher = self._app_quick()
-        schluessel = app.lower()
-        # Alle angehakt = kein Sonderfall → Eintrag entfernen statt die Vollmenge
-        # zu speichern. Sonst friert die App auf dem heutigen Profilstand ein: ein
-        # spaeter angelegtes Profil taucht dort nie auf, ohne dass man ahnt, warum.
-        if len(angehakt) == self._schnell.count():
-            speicher.pop(schluessel, None)
-        else:
-            # Leere Auswahl NICHT speichern — sie hiesse „hier gar kein Profil"
-            # und liesse sich per Hotkey nicht mehr verlassen.
-            speicher[schluessel] = angehakt or None
-            if not angehakt:
-                speicher.pop(schluessel, None)
+        zuordnung.setze_schnellwechsel(self.settings.profiles, app, angehakt)
         self._speichern()
         self._on_changed("profiles")
         log.info("Schnellwechsel fuer %s: %s", app,
@@ -859,19 +761,8 @@ class AppsPage(Zweispalter):
         ziel = str(self._regel_profil.currentData() or "")
         if not app or not titel or not ziel:
             return
-        from ...profiles import format_app_rule, parse_app_rule
-
         self._regel_rueckgaengig_verwerfen()
-        # Dieselbe Titel-Bedingung nie zweimal: sonst haengt dieselbe App an zwei
-        # Profilen und die Reihenfolge in der Liste entscheidet.
-        for p in self._items():
-            p["apps"] = [e for e in p.get("apps", [])
-                         if not (parse_app_rule(e)[0].lower() == app.lower()
-                                 and parse_app_rule(e)[1].lower() == titel.lower())]
-        for p in self._items():
-            if str(p.get("name", "")) == ziel:
-                p.setdefault("apps", []).append(format_app_rule(app, titel))
-                break
+        zuordnung.setze_ausnahme(self._items(), app, titel, ziel)
         self._speichern()
         self._on_changed("profiles")
         log.info("App %s (Titel %s) → Profil %s", app, inhalt(titel), ziel)
@@ -882,7 +773,7 @@ class AppsPage(Zweispalter):
         from ...profiles import parse_app_rule
 
         name, eintrag = daten
-        stelle = entferne(self._items(), name, eintrag)
+        stelle = zuordnung.entferne(self._items(), name, eintrag)
         if stelle is None:
             return
         self._regel_weg = (name, eintrag, stelle)
@@ -897,7 +788,7 @@ class AppsPage(Zweispalter):
             return
         name, eintrag, stelle = self._regel_weg
         self._regel_rueckgaengig_verwerfen()
-        if lege_zurueck(self._items(), name, eintrag, stelle):
+        if zuordnung.lege_zurueck(self._items(), name, eintrag, stelle):
             self._speichern()
             self._on_changed("profiles")
             self.refresh()

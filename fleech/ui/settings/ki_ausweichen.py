@@ -21,6 +21,7 @@ from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QLineEdit, QWidget
 from ...i18n import N_, tr
 from ...llm import apikeys
 from ...llm.frist import ausweich_modell
+from ...llm.kiwahl import waehle_ausweiche
 from ...llm.providers import ANBIETER, anbieter, modelle_abrufen
 from ..theme import ERFOLG, FEHLER, FS_KLEIN, FS_TEXT, MUTED, WARNUNG
 
@@ -158,8 +159,7 @@ def build(panel, form, bruecke_eltern):
         zeige_stand()
 
     def gewechselt(_index):
-        ki.ausweichen = box.currentData() or ""
-        ki.ausweichen_modell = ""          # Modellnamen gelten je Anbieter
+        waehle_ausweiche(ki, box.currentData() or "")
         anzeigen()
         if ki.ausweichen:
             pruefen()

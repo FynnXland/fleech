@@ -56,8 +56,14 @@ def test_hauptfenster_mit_gefuelltem_verlauf(qapp, wache, tmp_path, notiert):
     panel = SettingsPanel(s, lambda *_: None, lambda: ["Mikrofon A"])
     fenster = MainWindow(s, store, panel, lambda: None)
     for seite in ("home", "insights", "profiles", "apps", "settings", "stimme", "woerter",
-                  "allgemein"):
+                  "allgemein", "format"):
         fenster.show_page(seite)
+    liste = fenster.format.formate                    # Inneres entsteht erst beim Aufklappen
+    for zeile in list(liste.zeilen):
+        zeile.kopf.click()
+    liste.lege_an()
+    liste.offene().innen.weg.click()
+    liste.nimm_zurueck()
     fenster.refresh_data()
     assert not wache.funde, wache.funde
 

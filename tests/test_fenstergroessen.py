@@ -45,7 +45,7 @@ def _ueberlappungen(wurzel) -> list[str]:
     return funde
 
 
-SEITEN = ["home", "profiles", "apps", "insights", "stimme", "woerter", "allgemein"]
+SEITEN = ["home", "profiles", "apps", "insights", "stimme", "woerter", "allgemein", "format"]
 
 
 @pytest.fixture(params=["de", "en"])
@@ -195,6 +195,45 @@ def test_seite_allgemein_haelt_auch_aufgeklappt(qapp, tmp_path, monkeypatch, spr
             qapp.processEvents()
         assert fenster.width() == b
         probleme += [f"{b}x{h}: {fund}" for fund in _ueberlaeufe(seite) + _ueberlappungen(seite)]
+    assert not probleme, "\n".join(probleme[:20])
+
+
+def test_station_format_haelt_auch_voll_und_aufgeklappt(qapp, tmp_path, monkeypatch, sprache):
+    """Dreißig Formate, lange Namen, vierzehn Apps in einem, dazu jeder Hinweis der KI."""
+    from fleech.ui.weg.ausserdem import Ausserdem
+    from fleech.ui.weg.satz import Satz
+
+    monkeypatch.setattr("fleech.ui.windowsfocus.list_visible_window_processes",
+                        lambda: ["Code.exe"])
+    fenster, _panel, _store, s, _ = make_main_window(tmp_path, monkeypatch)
+    lang = "Donaudampfschifffahrtsgesellschaftskapitänsmützenbeschaffungsprotokoll" * 2
+    s.profiles.items[:] = [{"name": "Standard", "default": True}] + [
+        {"name": f"Beispiel {i}", "apps": [f"programm{i}.exe"]} for i in range(27)] + [
+        {"name": lang, "apps": [f"anwendung-nummer-{i}.exe" for i in range(14)] + [
+            "Code.exe :: " + "ein sehr langer Fenstertitel " * 4]},
+        {"name": "Kurz", "mode": "email", "apps": ["O" * 60 + ".exe"]}]
+    s.profiles.enabled = False
+    s.profiles.vorschlag_ignores = ["L" * 50 + ".exe", "spiel.exe"]
+    s.ki.anbieter, s.ki.hinweis_modell, s.ki.modell = "openai", "neu", "modell-" * 12
+    fenster.show_page("format")
+    seite = fenster.format
+    probleme = []
+    for nr in (27, 28):
+        seite.formate.zeilen[nr].kopf.click()
+        for teil in seite.findChildren(Ausserdem):
+            teil.oeffne()
+        seite.appwechsel.app.setze("Code.exe")
+        seite.appwechsel.refresh()
+        for b, h in GROESSEN:
+            fenster.resize(b, h)
+            for _ in range(4):
+                fenster.grab()
+                qapp.processEvents()
+            assert fenster.width() == b
+            probleme += [f"{b}x{h}: {f}" for f in _ueberlaeufe(seite) + _ueberlappungen(seite)]
+            probleme += [f"{b}x{h}: gestaucht: {w.vorgelesen()[:50]}"
+                         for w in seite.findChildren(Satz) if w.isVisibleTo(seite)
+                         and w.height() < w.heightForWidth(w.width())]
     assert not probleme, "\n".join(probleme[:20])
 
 

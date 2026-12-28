@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QPoint, Qt, Signal
 from PySide6.QtWidgets import (
-    QBoxLayout, QFrame, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
+    QBoxLayout, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
 from ...i18n import tr
@@ -47,9 +47,13 @@ class Gruppe(QWidget):
         for teil in teile:
             innen.addWidget(teil)
         innen.addStretch(1)
+        # In einer eigenen Reihe: Untereinander fragte Qt sonst nach der Höhe bei voller Breite,
+        # obwohl die Spalte vorher endet, und dem letzten Satz fehlte eine Zeile.
+        reihe = QHBoxLayout()
+        reihe.addWidget(spalte, 1)
+        reihe.addStretch(0)
         self._lay.addWidget(self._titel)
-        self._lay.addWidget(spalte, 1)
-        self._lay.addStretch(0)
+        self._lay.addLayout(reihe, 1)
 
     def ordne(self, schmal: bool) -> None:
         self._lay.setDirection(QBoxLayout.TopToBottom if schmal else QBoxLayout.LeftToRight)
@@ -140,11 +144,11 @@ class Satzseite(QWidget):
 
     # -- Bausteine ------------------------------------------------------------------------
 
-    def _satz(self, schluessel: str, **woerter: QWidget) -> Satz:
+    def _satz(self, schluessel: str, /, **woerter: QWidget) -> Satz:
         satz = self._saetze[schluessel] = Satz(tr(EINSTELLUNGEN[schluessel].satz), woerter)
         return satz
 
-    def _haken(self, schluessel: str, abschnitt: str = "", **woerter: QWidget) -> Satz:
+    def _haken(self, schluessel: str, abschnitt: str = "", /, **woerter: QWidget) -> Satz:
         satz = self._saetze[schluessel] = self.felder.haken(schluessel, woerter, abschnitt)
         return satz
 

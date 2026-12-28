@@ -37,7 +37,7 @@ VERLAUF_RANGES = (("day", N_("Heute")), ("week", N_("7 Tage")),
 _RANGE_DAYS = {"day": 1, "week": 7, "month": 30, "all": None}
 
 # Beschriftung des ersten Combo-Eintrags = kein App-Filter.
-ALLE_APPS = N_("Alle Anwendungen")
+ALLE_APPS = N_("Alle Apps")
 
 
 class VerlaufFilter(QWidget):

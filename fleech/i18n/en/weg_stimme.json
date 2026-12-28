@@ -76,7 +76,6 @@
   "wie sonst": "as usual",
   "Spiele und Ruhe": "Games and quiet",
   "Ausnahmen für Spiele, Töne bei „Nicht stören“, Ton bei Wichtigem": "game exceptions, sounds during Do Not Disturb, sound for important notifications",
-  "Steht noch woanders": "Still elsewhere",
   "Strg": "Ctrl",
   "Umschalt": "Shift",
   "Leertaste": "Space",
@@ -95,6 +94,5 @@
   "Pfeil rechts": "Right",
   "Menütaste": "Menu",
   "Rollen": "Scroll Lock",
-  "Feststelltaste": "Caps Lock",
-  "Die Tasten für „Format wechseln“ und „KI-Prompt“ stehen unter {diktieren}.": "The keys for “Switch format” and “AI prompt” are under {diktieren}."
+  "Feststelltaste": "Caps Lock"
 }

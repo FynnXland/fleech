@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
+from ...llm import apikeys
+
 # Setzt die Pille selbst, ständig und ohne dass eine Formularzeile es zeigt.
 _OHNE = ("x", "y", "position")
 
@@ -25,8 +27,10 @@ def stand(settings) -> dict[int, dict]:
     return {
         0: {"a": asdict(s.recording), "b": asdict(s.freihand), "c": s.general.language,
             "d": s.advanced.stt_modell},
-        1: {"a": asdict(s.math),
-            **_nur(s.output, "spoken_symbols", "command_enabled", "trigger_word", "restore_focus")},
+        1: {"a": asdict(s.math), "b": asdict(s.ki),
+            "c": [(apikeys.gespeichert(i), apikeys.umgebung(i))
+                  for i in (s.ki.anbieter, s.ki.ausweichen) if i],
+            **_nur(s.output, "intervention", "spoken_symbols", "command_enabled", "trigger_word", "restore_focus")},
         2: {"a": s.advanced.kontext_lernen,
             **{k: list(v) for k, v in _nur(s.output, "dictionary", "textbausteine",
                                            "dictionary_ignores").items()}},

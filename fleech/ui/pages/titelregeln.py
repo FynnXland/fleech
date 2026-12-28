@@ -1,13 +1,11 @@
-"""Titel-Ausnahmen der Apps-Seite: die Zeile mit sichtbarem ×, Entfernen und
-Zuruecklegen.
+"""Titel-Ausnahmen der Apps-Seite: die Zeile mit sichtbarem ×.
 
 Bis 6.6.3 entfernte ein Doppelklick eine Ausnahme — unauffindbar, leicht auf der
 falschen Zeile ausgeloest und ohne Rueckweg (Audit-Befund 4). Jetzt traegt jede
 Zeile ein ×, und das Entfernen laesst sich rueckgaengig machen wie das Loeschen
 eines Profils oder eines Verlaufseintrags: ein Muster fuer alle Einzel-Loeschungen.
 
-Die Datenfunktionen kennen kein Qt: Eine Ausnahme ist ein Eintrag
-`"prozess|titel"` in `profil["apps"]` (`profiles.format_app_rule`).
+Entfernen und Zuruecklegen selbst stehen in `fleech/appzuordnung.py`.
 """
 
 from __future__ import annotations
@@ -18,32 +16,6 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QWidget
 from ...i18n import tr
 from ..theme import FS_LESE, MUTED, RADIUS_MITTEL, TEXT, TRACK
 from ..widgets import _x_icon
-
-
-def entferne(items: list, profilname: str, eintrag: str) -> int | None:
-    """Ausnahme aus dem Profil nehmen. Rueckgabe: ihre Stelle in `apps`, damit
-    `lege_zurueck` sie genau dort wieder einsetzt — oder None, wenn es sie nicht gab."""
-    for profil in items:
-        if str(profil.get("name", "")) != profilname:
-            continue
-        apps = profil.get("apps", [])
-        if eintrag in apps:
-            stelle = apps.index(eintrag)
-            apps.pop(stelle)
-            return stelle
-        return None
-    return None
-
-
-def lege_zurueck(items: list, profilname: str, eintrag: str, stelle: int) -> bool:
-    """Gegenstueck zu `entferne`. False, wenn das Profil inzwischen fehlt."""
-    for profil in items:
-        if str(profil.get("name", "")) == profilname:
-            apps = profil.setdefault("apps", [])
-            if eintrag not in apps:
-                apps.insert(min(stelle, len(apps)), eintrag)
-            return True
-    return False
 
 
 class RegelZeile(QWidget):

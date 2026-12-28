@@ -284,7 +284,8 @@ class DesktopApp(
         # „Jetzt aktiv" auf der Profilseite nimmt denselben Weg wie die
         # Auswahlliste am Profil-Hotkey (Befund E-4/G-B5) — die Seite selbst
         # fasst weder Pille noch Overlay an.
-        self.window.profiles.profil_aktiv_gewaehlt.connect(self._set_profile)
+        for seite in (self.window.profiles, self.window.format):
+            seite.profil_aktiv_gewaehlt.connect(self._set_profile)
 
     # ------------------------------------------------------------------ Aufnahme --
 

@@ -29,7 +29,7 @@ def build(dialog) -> QWidget:
     lay.addWidget(titel(tr("Was Fleech sich merkt")))
     lay.addWidget(text(tr(
         "Fleech kann jedes Diktat aufheben — den gesprochenen Rohtext und den "
-        "fertigen Text. Daraus entstehen die Startseite, die Auswertungen und die "
+        "fertigen Text. Daraus entstehen der Verlauf, die Statistik und die "
         "Wörterbuch-Vorschläge."
     )))
     lay.addWidget(text(tr(
@@ -45,8 +45,8 @@ def build(dialog) -> QWidget:
     lay.addWidget(box)
     lay.addSpacing(4)
     lay.addWidget(notiz(tr(
-        "Ohne Verlauf funktioniert das Diktieren genau gleich — nur Startseite und "
-        "Auswertungen bleiben leer. Jederzeit änderbar unter "
+        "Ohne Verlauf funktioniert das Diktieren genau gleich — nur Verlauf und "
+        "Statistik bleiben leer. Jederzeit änderbar unter "
         "Allgemein → Deine Daten, samt Knopf zum Löschen des bisherigen Verlaufs."
     )))
     lay.addStretch(1)

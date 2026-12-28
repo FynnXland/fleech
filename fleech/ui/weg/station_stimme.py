@@ -46,7 +46,7 @@ class StationStimme(Satzseite):
     # -- Aufbau ------------------------------------------------------------------------
 
     def baue(self) -> list[Gruppe]:
-        return [self._taste(), self._mikrofon(), self._sprechen(), self._ruhe(), self._woanders()]
+        return [self._taste(), self._mikrofon(), self._sprechen(), self._ruhe()]
 
     def _taste(self) -> Gruppe:
         f = self.felder
@@ -156,12 +156,6 @@ class StationStimme(Satzseite):
                 f.textfeld("kein_spiel", ",", "mpv.exe, vlc.exe"),
                 self._haken("stumm"), self._haken("wichtiger_ton")])])
 
-    def _woanders(self) -> Gruppe:
-        """Bis die Station Format steht (Bauplan, Schritt 6)."""
-        return Gruppe(tr("Steht noch woanders"), [Satz(
-            tr("Die Tasten für „Format wechseln“ und „KI-Prompt“ stehen unter {diktieren}."),
-            {"diktieren": self._knopf(tr("Diktieren"), self._zu_diktieren)})])
-
     # -- Anzeigen ----------------------------------------------------------------------
 
     def refresh(self) -> None:
@@ -215,9 +209,6 @@ class StationStimme(Satzseite):
 
     def _teste_ton(self) -> None:
         self._panel._test_hooks.get("sound", _nichts)()
-
-    def _zu_diktieren(self) -> None:
-        self.seite_gewuenscht.emit("Diktieren")
 
 
 def _nichts(*_werte) -> None:

@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .i18n import tr
-from .profiles import ensure_default_profile
+from .profiles import ensure_default_profile, parse_app_rule
 
 log = logging.getLogger(__name__)
 
@@ -44,6 +44,7 @@ class Bericht:
     ersetzt: list = field(default_factory=list)
     uebersprungen: list = field(default_factory=list)
     schnellwechsel: int = 0
+    vergeben: int = 0          # Zuordnungen, die es hier schon anders gab
 
     def satz(self) -> str:
         teile = []
@@ -58,6 +59,9 @@ class Bericht:
                             namen=", ".join(self.uebersprungen)))
         if self.schnellwechsel:
             teile.append(tr("{n} Schnellwechsel-Einträge", n=self.schnellwechsel))
+        if self.vergeben:
+            teile.append(tr("{n} App-Zuordnungen ausgelassen, weil die App schon ein anderes "
+                            "Format hat", n=self.vergeben))
         return "  ·  ".join(teile) or tr("Nichts zu übernehmen — alles war schon da.")
 
 
@@ -114,6 +118,29 @@ def namenskonflikte(settings, daten: dict) -> list[str]:
     return treffer
 
 
+def _nimm_vergebene(items: list, eingelesen: list) -> int:
+    """Zuordnungen aus der Datei streichen, die hier schon ein anderes Format hat. Eine App
+    gehört nie zu zwei Formaten; was in dieser Installation gilt, geht vor."""
+    def regel(eintrag):
+        return tuple(t.lower() for t in parse_app_rule(eintrag))
+
+    neue = {id(p) for p in eingelesen}
+    belegt = {regel(e) for p in items if isinstance(p, dict) and id(p) not in neue
+              for e in p.get("apps") or []}
+    n = 0
+    for profil in eingelesen:
+        frei = []
+        for eintrag in profil.get("apps") or []:
+            if regel(eintrag) in belegt:
+                n += 1
+            else:
+                belegt.add(regel(eintrag))
+                frei.append(eintrag)
+        if len(frei) != len(profil.get("apps") or []):
+            profil["apps"] = frei
+    return n
+
+
 def importiere(settings, daten: dict, ersetzen: bool = False) -> Bericht:
     """Profile additiv uebernehmen. `ersetzen` gilt nur fuer gleichnamige Profile.
 
@@ -127,6 +154,7 @@ def importiere(settings, daten: dict, ersetzen: bool = False) -> Bericht:
     if items is None:
         items = settings.profiles.items = []
     vorhanden = _namen(items)
+    eingelesen: list = []
 
     for eintrag in daten.get("items", []):
         if not isinstance(eintrag, dict):
@@ -141,6 +169,7 @@ def importiere(settings, daten: dict, ersetzen: bool = False) -> Bericht:
             # Ein importiertes Profil wird nie zum Standardprofil (siehe Docstring).
             neu.pop("default", None)
             items.append(neu)
+            eingelesen.append(neu)
             vorhanden[name.lower()] = len(items) - 1
             bericht.ergaenzt.append(name)
         elif ersetzen:
@@ -150,9 +179,12 @@ def importiere(settings, daten: dict, ersetzen: bool = False) -> Bericht:
             else:
                 neu.pop("default", None)
             items[pos] = neu
+            eingelesen.append(neu)
             bericht.ersetzt.append(name)
         else:
             bericht.uebersprungen.append(name)
+
+    bericht.vergeben = _nimm_vergebene(items, eingelesen)
 
     quick = getattr(settings.profiles, "app_quick", None)
     if not isinstance(quick, dict):

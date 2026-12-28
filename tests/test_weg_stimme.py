@@ -242,20 +242,12 @@ def test_pille_bearbeiten_heisst_ueberall_gleich(fenster):
 # -- Wege und Bedienung ---------------------------------------------------------------------------------
 
 
-def test_stimme_oeffnet_die_station_und_fuehrt_zum_rest(fenster):
+def test_stimme_oeffnet_die_station(fenster):
     fenster.show_page("home")
     fenster.band.stationen["stimme"].click()
     assert fenster._stack.currentWidget() is fenster.stimme
     assert fenster.band.stationen["stimme"].isChecked()
     assert fenster.band.height() == 36
-    from PySide6.QtWidgets import QPushButton
-
-    # Nur die Tasten für Format und KI-Prompt fehlen noch, sie kommen mit der Station Format.
-    next(b for b in fenster.stimme.findChildren(QPushButton) if b.text() == "Diktieren").click()
-    panel = fenster.settings_panel
-    assert fenster._stack.currentWidget() is panel
-    assert panel.PAGES[panel._nav.currentRow()] == "Diktieren"
-    assert not [b for b in fenster.stimme.findChildren(QPushButton) if "Ruhe" in b.text()]
 
 
 def test_nur_mit_der_tastatur(fenster, qapp):

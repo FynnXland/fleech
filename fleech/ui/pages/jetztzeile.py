@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 from ...profiles import (
-    PROFILE_FORMATS, profil_fuer_app, profile_mode, profile_sprache, profile_zielsprache,
+    PROFILE_FORMATS, parse_app_rule, profil_fuer_app, profile_mode, profile_sprache, profile_zielsprache,
 )
 from ...i18n import N_, tr
 from ...profiles import anzeigename as profilname
@@ -118,3 +118,34 @@ def beschreibe_jetzt(settings, app: str, titel: str, fleech_selbst: bool = False
     name = profilname(str(profil.get("name", "") or "")) or tr("Format")
     return (tr("{kopf} → {name} ({grund})", kopf=kopf, name=name, grund=herkunft)
             + "  ·  " + "  ·  ".join(teile))
+
+
+def jetzt_satz(settings, app: str, titel: str, app_name: str) -> str:
+    """Dasselbe als ein Satz für die Station Format: was gälte und warum. Was das Format
+    tut, steht dort beim Format selbst."""
+    if not getattr(settings.profiles, "enabled", True):
+        return ""
+    if not app:
+        return tr("Wechsle einmal zu einer anderen App und zurück, dann steht hier, welches "
+                  "Format dort gilt und warum.")
+    ziel = f"{app_name} ({tr('„{titel}“', titel=_kurz(titel))})" if titel else app_name
+    gewaehlt = str(getattr(settings.profiles, "active", "") or "")
+    profil, _herkunft = _profil_und_herkunft(settings, app, titel)
+    if profil is None:
+        return tr("Wenn du jetzt in {app} diktierst, gilt kein Format: Das von Hand gewählte "
+                  "gibt es nicht mehr.", app=ziel) if gewaehlt else ""
+    werte = {"app": ziel, "format": profilname(str(profil.get("name", "") or "")) or tr("Format")}
+    if gewaehlt:
+        return tr("Wenn du jetzt in {app} diktierst, gilt {format}, weil du es von Hand gewählt "
+                  "hast.", **werte)
+    _profil, regel = profil_fuer_app([i for i in settings.profiles.items if isinstance(i, dict)],
+                                     app, titel)
+    if not regel:
+        return tr("Wenn du jetzt in {app} diktierst, gilt {format}, weil die App kein eigenes "
+                  "Format hat.", **werte)
+    bedingung = parse_app_rule(regel)[1]
+    if bedingung:
+        return tr("Wenn du jetzt in {app} diktierst, gilt {format}, weil „{titel}“ im "
+                  "Fenstertitel steht.", titel=bedingung, **werte)
+    return tr("Wenn du jetzt in {app} diktierst, gilt {format}, weil die App ihm zugeordnet "
+              "ist.", **werte)

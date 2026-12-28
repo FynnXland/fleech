@@ -107,10 +107,13 @@ class Wort(QAbstractButton):
                    farbe if hell else QColor(BORDER_CONTROL))
         self._zeichne_text(p, farbe)
         if self.winkel:
-            x, y = self.width() - _LUFT - 8.5, self.height() / 2 - 2
-            p.setPen(QPen(farbe, 1.8, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
-            p.drawPolyline([QPointF(x, y), QPointF(x + 4, y + 4), QPointF(x + 8, y)])
+            self._zeichne_winkel(p, farbe)
         p.end()
+
+    def _zeichne_winkel(self, p: QPainter, farbe: QColor) -> None:
+        x, y = self.width() - _LUFT - 8.5, self.height() / 2 - 2
+        p.setPen(QPen(farbe, 1.8, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+        p.drawPolyline([QPointF(x, y), QPointF(x + 4, y + 4), QPointF(x + 8, y)])
 
     def _zeichne_text(self, p: QPainter, farbe: QColor) -> None:
         p.setPen(farbe)

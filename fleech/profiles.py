@@ -48,7 +48,7 @@ def _default_profiles() -> list:
         {"name": N_("Standard"), "default": True, "intervention": "", "tags": [], "apps": []},
         # command="off": im beruflichen Umfeld (Meeting, Grossraum) ist ein laut
         # gesprochenes Safe-Word unpassend und faellt bei Fashion-/Textilthemen sogar
-        # zufaellig — der »-Knopf in der Pille bleibt als leiser Weg.
+        # zufaellig.
         {"name": N_("Geschäftlich"), "intervention": "strong",
          "tags": ["professioneller, sachlicher Ton"], "apps": [], "command": "off"},
         {"name": N_("Privat"), "intervention": "minimal",
@@ -147,8 +147,7 @@ class ProfileOverrides:
     zielsprache: str = ""
 
     def command_allowed(self, global_enabled: bool) -> bool:
-        """Darf in diesem Kontext ein GESPROCHENES Safe-Word Befehle ausloesen?
-        Der »-Knopf bleibt davon unberuehrt — er ist der bewusste, leise Weg."""
+        """Darf in diesem Kontext ein GESPROCHENES Safe-Word Befehle ausloesen?"""
         if self.command == "off":
             return False
         if self.command == "on":

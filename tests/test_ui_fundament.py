@@ -347,7 +347,7 @@ def test_verlaufseintrag_kommt_vollstaendig_mit_alter_nummer_zurueck(tmp_path):
 
 
 def test_titelregel_daten_zuruecklegen_an_alter_stelle():
-    from fleech.ui.pages.titelregeln import entferne, lege_zurueck
+    from fleech.appzuordnung import entferne, lege_zurueck
 
     items = [{"name": "Coding", "apps": ["Code.exe", "Code.exe :: Fleech", "WINWORD.EXE"]}]
     stelle = entferne(items, "Coding", "Code.exe :: Fleech")

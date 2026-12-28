@@ -23,8 +23,6 @@
   "Nur direkt danach und nur, solange du das Fenster nicht gewechselt hast. Ob du selbst getippt hast, kann Fleech nicht erkennen. Dann lösche lieber von Hand.": "Only right afterwards and only while you have not switched windows. Fleech cannot tell whether you typed something yourself. In that case, delete by hand.",
   "Du hast Fleech {version}.": "You have Fleech {version}.",
   "Protokoll": "Log",
-  "KI-Anbieter, Modell und Eingriffsgrad stehen unter {ki}.": "AI provider, model and how much the AI changes are under {ki}.",
-  "Die bisherigen Einstellungsseiten gibt es auch noch: {alt}": "The previous settings pages are still there too: {alt}",
   "Eine eigene HTTPS-Adresse muss auf einen JSON-Feed mit „version“, „url“ und „sha256“ zeigen.": "Your own HTTPS address has to point to a JSON feed with “version”, “url” and “sha256”.",
   "Es liegt in {pfad}.": "It is stored in {pfad}.",
   "Bisherige Ansicht": "Previous view",

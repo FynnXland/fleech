@@ -152,7 +152,7 @@ def _gewaehlt(fenster) -> str:
 def test_jede_station_fuehrt_zu_ihrer_seite(fenster):
     assert _gewaehlt(fenster) == "text"
     for station, seite, zeile in (("stimme", "stimme", None), ("woerter", "woerter", None),
-                                  ("format", "profiles", None), ("text", "home", None)):
+                                  ("format", "format", None), ("text", "home", None)):
         fenster.band.stationen[station].click()
         assert fenster.PAGE_KEYS[fenster._stack.currentIndex()] == seite
         if zeile is not None:
@@ -165,12 +165,13 @@ def test_jede_station_fuehrt_zu_ihrer_seite(fenster):
     assert _gewaehlt(fenster) == "allgemein"
 
 
-def test_band_folgt_der_einstellungsseite(fenster):
-    fenster.show_page("settings")
-    assert len(fenster._STATION_DER_SEITE) == len(fenster.settings_panel.PAGES)
-    for zeile, station in enumerate(fenster._STATION_DER_SEITE):
+def test_bisherige_ansichten_gehoeren_zu_allgemein(fenster):
+    for seite in ("profiles", "apps", "formate", "settings"):
+        fenster.show_page(seite)
+        assert _gewaehlt(fenster) == "allgemein"
+    for zeile in range(len(fenster.settings_panel.PAGES)):
         fenster.settings_panel._nav.setCurrentRow(zeile)
-        assert _gewaehlt(fenster) == (station or "allgemein")
+        assert _gewaehlt(fenster) == "allgemein"
     fenster.settings_panel._nav.setCurrentRow(3)       # wer auf einer Seite steht, bleibt dort
     fenster.show_page("home")
     fenster.show_page("settings")

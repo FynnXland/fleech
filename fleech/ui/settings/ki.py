@@ -18,16 +18,16 @@ from __future__ import annotations
 
 import logging
 import threading
-import time
 
 from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget,
 )
 
-from ...llm import apikeys
-from ...llm.providers import ANBIETER, AUS, EIGENER, OLLAMA, anbieter, modell_vorschlag, modelle_abrufen
-from ...i18n import dezimal, tr
+from ...llm import apikeys, kiwahl
+from ...llm.kiwahl import fehlertext  # noqa: F401  (Einfuehrung und Tests holen es hier)
+from ...llm.providers import ANBIETER, AUS, EIGENER, OLLAMA, anbieter, modell_vorschlag
+from ...i18n import tr
 from . import ki_ausweichen
 from ..theme import ERFOLG, FEHLER, FS_KLEIN, FS_TEXT, MUTED, WARNUNG
 
@@ -62,33 +62,6 @@ def datenschutz_satz(ident: str) -> tuple[str, str]:
                "{ziel} gesendet und dort nach dessen Bedingungen verarbeitet. Die "
                "Kosten rechnet der Anbieter über deinen Schlüssel ab (pro Diktat "
                "meist Bruchteile eines Cents).", ziel=ziel), _GELB)
-
-
-def fehlertext(exc: Exception, lokal: bool = False) -> str:
-    """Netz- und HTTP-Fehler in einen Satz, der sagt, was zu tun ist.
-
-    `lokal`: der Anbieter ist Ollama auf diesem Rechner. Dort fuehrte „Internet
-    oder Adresse prüfen" in die Irre (bis 6.6.2) — das Netz ist nie schuld, fast
-    immer laeuft Ollama nicht oder das Modell fehlt."""
-    code = getattr(exc, "code", None)
-    if lokal and code == 404:
-        return tr("Dieses Modell ist in Ollama nicht installiert.")
-    if lokal and (isinstance(exc, TimeoutError)
-                  or isinstance(getattr(exc, "reason", None), TimeoutError)):
-        # Ollama laeuft, braucht aber laenger — meist laedt es gerade das Modell.
-        return tr("Ollama antwortet zu langsam, vermutlich lädt es gerade das Modell. "
-                  "Gleich noch einmal versuchen.")
-    if lokal and not code:
-        return tr("Ollama antwortet nicht. Ollama starten und erneut versuchen.")
-    if code in (401, 403):
-        return tr("Schlüssel abgelehnt — bitte prüfen.")
-    if code == 404:
-        return tr("Adresse oder Modell nicht gefunden.")
-    if code == 429:
-        return tr("Kontingent erschöpft oder zu viele Anfragen.")
-    if code:
-        return tr("Der Dienst antwortete mit Fehler {code}.", code=code)
-    return tr("Keine Verbindung — Internet oder Adresse prüfen.")
 
 
 def zeilen(panel, form, mehr) -> None:
@@ -175,9 +148,7 @@ def zeilen(panel, form, mehr) -> None:
         ausweiche_sichtbar(eintrag.id == OLLAMA)
 
     def anbieter_gewechselt(_index):
-        s.ki.anbieter = aktuell().id
-        s.ki.modell = ""                      # Modellnamen gelten je Anbieter
-        s.ki.hinweis_modell = s.ki.hinweis_text = ""   # galt dem alten Anbieter
+        kiwahl.waehle_anbieter(s.ki, aktuell().id)
         anzeigen()
         panel._changed("ki")
 
@@ -296,19 +267,13 @@ def _modell_zeile(panel, bruecke):
     ki = panel.settings.ki
 
     def laden():
-        eintrag = anbieter(ki.anbieter)
-        adresse = ki.adresse
+        ident, adresse = ki.anbieter, ki.adresse
         knopf.setEnabled(False)   # bis die Antwort da ist — kein Doppelauftrag
         status.setText(tr("Frage den Anbieter …"))
         status.setStyleSheet(_GRAU)
 
         def arbeite():
-            try:
-                namen = modelle_abrufen(eintrag, apikeys.lies(eintrag.id), adresse)
-                bruecke.modelle.emit(namen, "")
-            except Exception as exc:
-                log.info("Modellliste von %s nicht abrufbar: %s", eintrag.id, exc)
-                bruecke.modelle.emit([], fehlertext(exc, lokal=eintrag.id == OLLAMA))
+            bruecke.modelle.emit(*kiwahl.modellliste(ident, adresse))
 
         threading.Thread(target=arbeite, daemon=True, name="fleech-ki-modelle").start()
 
@@ -329,14 +294,8 @@ def _test_zeile(panel, bruecke):
     settings = panel.settings
 
     def testen():
-        lokal = anbieter(settings.ki.anbieter).id == OLLAMA
-        from ...config import load_config
-        from ...llm import ChatClient
-
         try:
-            konfig = load_config()
-            settings.apply_to(konfig)
-            endpunkt = konfig.llm_cleanup
+            teste = kiwahl.verbindungstest(settings)
         except Exception:
             # Etwa eine kaputte config.yaml. Kommt hier kein Satz, stuende der
             # Knopf ohne Rueckmeldung da (und gesperrt, wenn er es vorher schon waere).
@@ -350,19 +309,7 @@ def _test_zeile(panel, bruecke):
         status.setStyleSheet(_GRAU)
 
         def arbeite():
-            t0 = time.perf_counter()
-            try:
-                antwort = ChatClient(endpunkt).complete(
-                    "Antworte nur mit dem Wort OK.", "Test")
-                dauer = time.perf_counter() - t0
-                bruecke.test.emit(bool(antwort.strip()),
-                                  tr("Verbunden — {modell} antwortete in {sekunden} s.",
-                                     modell=endpunkt.model, sekunden=dezimal(dauer, 1))
-                                  if antwort.strip()
-                                  else tr("Leere Antwort erhalten."))
-            except Exception as exc:
-                log.info("KI-Test fehlgeschlagen (%s): %s", endpunkt.provider, exc)
-                bruecke.test.emit(False, fehlertext(exc, lokal=lokal))
+            bruecke.test.emit(*teste())
 
         threading.Thread(target=arbeite, daemon=True, name="fleech-ki-test").start()
 
@@ -413,8 +360,7 @@ def _neuheiten_zeile(panel, bruecke):
             teil.setVisible(offen)
 
     def uebernimm():
-        ki.modell = ki.hinweis_modell
-        ki.hinweis_modell = ki.hinweis_text = ""
+        kiwahl.nimm_vorschlag(ki)
         zeigen()
         status.setText(tr("Umgestellt auf {modell}.", modell=ki.modell))
         status.setStyleSheet(_GRUEN)
@@ -424,9 +370,7 @@ def _neuheiten_zeile(panel, bruecke):
         changed("ki")
 
     def blende_aus():
-        if ki.hinweis_modell and ki.hinweis_modell not in ki.ignoriert:
-            ki.ignoriert.append(ki.hinweis_modell)
-        ki.hinweis_modell = ki.hinweis_text = ""
+        kiwahl.lehne_vorschlag_ab(ki)
         zeigen()
         changed("general")
 
@@ -437,37 +381,19 @@ def _neuheiten_zeile(panel, bruecke):
     def pruefen():
         status.setText(tr("Frage nach …"))
         status.setStyleSheet(_GRAU)
-        from ...config import load_config
-
-        konfig = load_config()
-        panel.settings.apply_to(konfig)
-        anbieter_id, modell, adresse = ki.anbieter, konfig.llm_cleanup.model, ki.adresse
+        suche = kiwahl.neuheitsuche(panel.settings)
 
         def arbeite():
-            befund = None
-            try:
-                from ...llm import modellberater as berater
-                from ...platformpaths import user_data_dir
-
-                daten = berater.katalog(user_data_dir(), netz=True)
-                befund = berater.pruefe(anbieter_id, modell, apikeys.lies(anbieter_id),
-                                        adresse, daten)
-            except Exception:
-                log.info("Modellpruefung von Hand fehlgeschlagen.", exc_info=True)
-            bruecke.neuheit.emit(befund)
+            bruecke.neuheit.emit(suche())
 
         threading.Thread(target=arbeite, daemon=True, name="fleech-ki-neuheit").start()
 
     def befund_da(befund):
-        import datetime
-
-        ki.geprueft_am = datetime.date.today().isoformat()
+        kiwahl.merke_befund(ki, befund)
         if befund is None:
-            ki.hinweis_modell = ki.hinweis_text = ""
             status.setText(tr("Nichts Neueres gefunden — deine Wahl ist aktuell."))
             status.setStyleSheet(_GRUEN)
         else:
-            ki.hinweis_modell, ki.hinweis_text = befund.neuer, befund.grund
             status.setText("")
         zeigen()
         changed("general")

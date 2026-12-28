@@ -1,8 +1,8 @@
 """Verzeichnis der Einstellungen: welcher Satz welches Feld ändert und wo er steht.
 
 Die Stationen bauen ihre Sätze daraus, die Suche (Bauplan, Schritt 7) findet sie darüber.
-Ohne Qt. Noch fehlt, was zur Station Format gehört (Bauplan, Schritt 6). Einträge ohne Feld
-sind Taten („Verlauf löschen“): Auch sie soll die Suche finden.
+Ohne Qt. Einträge ohne Feld sind Taten („Verlauf löschen“) oder stehen bei jedem Format
+einzeln: Auch sie soll die Suche finden.
 """
 
 from __future__ import annotations
@@ -27,6 +27,10 @@ def _stimme(satz: str, felder: dict[str, str], *suche: str) -> Einstellung:
 
 def _woerter(satz: str, felder: dict[str, str], *suche: str) -> Einstellung:
     return Einstellung(satz, felder, "woerter", suche)
+
+
+def _format(satz: str, felder: dict[str, str], *suche: str) -> Einstellung:
+    return Einstellung(satz, felder, "format", suche)
 
 
 def _allgemein(satz: str, felder: dict[str, str], *suche: str) -> Einstellung:
@@ -158,6 +162,54 @@ EINSTELLUNGEN: dict[str, Einstellung] = {
     "formeln": _woerter(
         N_("Gesprochene Formeln schreibt Fleech {formeln}."),
         {"formeln": "math.enabled"}, N_("Formel-Erkennung"), N_("Mathe"), N_("LaTeX")),
+    # -- Format: Formate und Apps
+    "formate": _format(
+        N_("Ein Format bestimmt, was aus deinem Diktat wird. In den Apps, die du ihm gibst, "
+           "gilt es von selbst."), {},
+        N_("Formate"), N_("Format anlegen"), N_("Apps"), N_("Farbe"), N_("Fenstertitel"),
+        N_("Übersetzen in"), N_("Schnellwechsel"), N_("Anweisung an die KI ansehen …"),
+        N_("Diktat direkt abschicken"), N_("Safe-Word (gesprochen)")),
+    # -- Format: wer formt
+    "wer_formt": _format(
+        N_("Den Text formt {ki} und greift dabei {eingriff} ein."),
+        {"ki": "ki.anbieter", "eingriff": "output.intervention"},
+        N_("Anbieter"), N_("Eingriffsgrad"), "Ollama", "OpenAI", N_("Ohne KI")),
+    "schluessel": _format(
+        N_("Dein Schlüssel für den Anbieter: {schluessel} {anlegen} {entfernen}"), {},
+        N_("API-Schlüssel"), N_("Schlüssel entfernen")),
+    "server": _format(
+        N_("Der Server steht unter {adresse}."), {"adresse": "ki.adresse"},
+        N_("Server-Adresse")),
+    "modell": _format(
+        N_("Modell: {modell}. {laden}"), {"modell": "ki.modell"}, N_("Modell"),
+        N_("Liste laden")),
+    "ki_test": _format(N_("Antwortet die KI? {testen}"), {}, N_("Verbindung testen")),
+    "ausweichen": _format(
+        N_("Antwortet die KI auf diesem Rechner nicht rechtzeitig, {ausweichen}."),
+        {"ausweichen": "ki.ausweichen"}, N_("Wenn die lokale KI hängt")),
+    "ausweich_schluessel": _format(
+        N_("Dein Schlüssel dafür: {schluessel} {anlegen} {entfernen}"), {}, N_("Schlüssel dafür")),
+    "neuere_modelle": _format(
+        N_("Einmal in der Woche nach besseren Modellen sehen, umgestellt wird nie von selbst. "
+           "{nachsehen}"),
+        {HAKEN: "ki.modelle_pruefen"}, N_("Neuere Modelle"), N_("Wöchentlich nachsehen")),
+    # -- Format: wechseln und sichern
+    "format_wechseln": _format(
+        N_("Format wechseln mit {taste}. Länger halten zeigt die Liste."),
+        {"taste": "recording.profile_hotkey"}, N_("Format wechseln")),
+    "ki_prompt": _format(
+        N_("Während du sprichst, macht {taste} aus nur diesem Diktat einen KI-Prompt."),
+        {"taste": "recording.prompt_toggle_hotkey"}, N_("KI-Prompting")),
+    "formate_an": _format(
+        N_("Formate verwenden. Ohne Haken gilt für jedes Diktat, was unter „KI“ und bei "
+           "„Wörter“ steht."),
+        {HAKEN: "profiles.enabled"}, N_("Formate verwenden")),
+    "formate_sichern": _format(
+        N_("Formate, ihre Apps und den Schnellwechsel in eine Datei schreiben: {sichern}"), {},
+        N_("Formate exportieren …")),
+    "formate_einlesen": _format(
+        N_("Aus so einer Datei ergänzen, gleichnamige nur nach Rückfrage: {einlesen}"), {},
+        N_("Formate importieren …")),
     # -- Allgemein: Start und Sprache
     "oberflaeche": _allgemein(
         N_("Fleech zeigt sich {sprache}."), {"sprache": "general.ui_language"},

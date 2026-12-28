@@ -127,7 +127,7 @@ class JetztLeiste(QLabel):
         self.takt.stop()
 
     def aktualisiere(self) -> None:
-        from .jetztzeile import beschreibe_jetzt, ist_fleech_selbst
+        from .jetztzeile import ist_fleech_selbst
 
         try:
             from ..windowsfocus import foreground_now
@@ -144,8 +144,13 @@ class JetztLeiste(QLabel):
             self.letzter_fremder = (app, titel)
             self.gesehen.emit(app, titel)
         ziel = self.letzter_fremder if selbst else (app, titel)
-        self.setText(beschreibe_jetzt(self._settings, ziel[0], ziel[1], fleech_selbst=selbst))
+        self.setText(self._beschreibe(ziel[0], ziel[1], selbst))
         self.aktualisiert.emit()
+
+    def _beschreibe(self, app: str, titel: str, selbst: bool) -> str:
+        from .jetztzeile import beschreibe_jetzt
+
+        return beschreibe_jetzt(self._settings, app, titel, fleech_selbst=selbst)
 
 
 class AppChips(QWidget):

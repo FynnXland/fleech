@@ -37,21 +37,49 @@ def _bund():
 
 def lies(anbieter_id: str) -> str:
     """Der Schluessel fuer diesen Anbieter, oder leer."""
-    from .providers import anbieter
+    name = "" if (wert := _aus_bund(anbieter_id)) else umgebung(anbieter_id)
+    return wert or (os.environ[name].strip() if name else "")
 
+
+def _aus_bund(anbieter_id: str) -> str:
     bund = _bund()
     if bund is not None:
         try:
-            wert = bund.get_password(DIENST, anbieter_id)
-            if wert:
-                return wert.strip()
+            return (bund.get_password(DIENST, anbieter_id) or "").strip()
         except Exception:
             log.debug("Schluesselbund nicht lesbar.", exc_info=True)
-    eintrag = anbieter(anbieter_id)
-    for name in (eintrag.umgebung, f"FLEECH_{anbieter_id.upper()}_API_KEY"):
-        if name and os.environ.get(name, "").strip():
-            return os.environ[name].strip()
     return ""
+
+
+def gespeichert(anbieter_id: str) -> bool:
+    """Liegt er im Schluesselbund? Nur dann kann Fleech ihn entfernen."""
+    return bool(_aus_bund(anbieter_id))
+
+
+def umgebung(anbieter_id: str) -> str:
+    """Name der Umgebungsvariable, aus der ein Schluessel kaeme, oder leer."""
+    from .providers import anbieter
+
+    for name in (anbieter(anbieter_id).umgebung, f"FLEECH_{anbieter_id.upper()}_API_KEY"):
+        if name and os.environ.get(name, "").strip():
+            return name
+    return ""
+
+
+def entferne(anbieter_id: str) -> bool:
+    """Aus dem Schluesselbund loeschen. True erst, wenn er nachweislich weg ist: Beim
+    Loeschen selbst laesst sich „war keiner da" nicht von „ging nicht" unterscheiden."""
+    if not speichere(anbieter_id, ""):
+        return False
+    try:
+        weg = not _bund().get_password(DIENST, anbieter_id)
+    except Exception:
+        weg = False
+    if weg:
+        log.info("API-Schluessel fuer %s entfernt.", anbieter_id)
+    else:
+        log.warning("API-Schluessel fuer %s liess sich nicht entfernen.", anbieter_id)
+    return weg
 
 
 def speichere(anbieter_id: str, schluessel: str) -> bool:
@@ -71,7 +99,6 @@ def speichere(anbieter_id: str, schluessel: str) -> bool:
         else:
             try:
                 bund.delete_password(DIENST, anbieter_id)
-                log.info("API-Schluessel fuer %s entfernt.", anbieter_id)
             except Exception:
                 pass                    # war gar keiner da
         return True

@@ -129,7 +129,7 @@ def test_formeln_seite_nennt_keinen_toten_hotkey(qapp):
     labels_text = " ".join(l.text() for l in modes_page.findChildren(QLabel))
     assert "Strg+Alt+M" not in labels_text
     assert "Formel Ende" not in labels_text
-    assert "automatisch" in labels_text.lower()
+    assert "LaTeX" in labels_text and "einschaltbar" in labels_text      # Vorgabe ist aus
 
 
 # -- Willkommenstext ohne falsche Schrittzahl (E-18) --------------------------------

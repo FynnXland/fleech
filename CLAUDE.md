@@ -146,6 +146,11 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   `listenzeilen` (gezeichnet, Hunderte Einträge), `eintragsform` und `listenquelle` (ohne Qt, rohe
   Zeilen bleiben erhalten). `eingabe` = getipptes Wort im Satz, `hintergrund` = Langsames im Thread.
   Die alten Einstellungsseiten erreicht man nur noch unten auf Allgemein.
+  Station Format (7.6.0): `station_format` mit `formatliste` → `formatzeile` → `formatinnen`,
+  `titelausnahme`, `appwechsel`, `ki_saetze` (Mixin), `schluesselwort`; `formatquelle` liest, ohne Qt.
+  Logik für alte und neue Seite gemeinsam: `fleech/formatpflege.py` (anlegen, umbenennen samt
+  Schnellwechsel und Handwahl, löschen), `fleech/appzuordnung.py` (Apps, Titel-Ausnahmen,
+  Schnellwechsel), `fleech/llm/kiwahl.py` (Anbieter, Modelle, Test).
   `fleech/wortvergleich.py` sagt, welche Wörter gestrichen oder geändert sind.
   `desktopapp/verworfen.py`: verworfene Aufnahme bis zum nächsten Diktat im Arbeitsspeicher.
 - **Oberfläche 7.0:** `zweispalter.py` (Liste +

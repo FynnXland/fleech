@@ -86,8 +86,8 @@ ALLGEMEIN = {f for f in FELDER if f.startswith(("general.", "focus.toast"))} \
     f"advanced.{f}" for f in ("auto_update_check", "auto_update_download", "debug_logging",
                               "llm_idle_unload_minutes", "llm_keep_warm", "protokoll_inhalte",
                               "update_feed_url")}
-# Kommt mit der Station Format (Schritt 6).
-FEHLT_NOCH = {f for f in FELDER if f.startswith("ki.")} | {
+# Seit Schritt 6 an der Station Format; die Formate selbst prüft `test_weg_format.py`.
+FORMAT = {f for f in FELDER if f.startswith("ki.")} | {
     "output.intervention", "recording.profile_hotkey", "recording.prompt_toggle_hotkey"}
 
 
@@ -97,9 +97,21 @@ def test_seite_allgemein_aendert_alles_uebrige(app):
     assert aenderbare_felder(seite, settings, seite.commit) == ALLGEMEIN
 
 
-def test_auf_den_neuen_seiten_fehlt_nur_die_station_format(app):
-    assert FELDER - STIMME - WOERTER - ALLGEMEIN == FEHLT_NOCH
-    assert not (STIMME & WOERTER | STIMME & ALLGEMEIN | WOERTER & ALLGEMEIN)
+def test_auf_den_neuen_seiten_fehlt_nichts_und_nichts_steht_doppelt(app):
+    orte = (STIMME, WOERTER, ALLGEMEIN, FORMAT)
+    assert set().union(*orte) == FELDER
+    assert sum(map(len, orte)) == len(FELDER)
+
+
+def test_station_format_aendert_ki_eingriff_und_tasten(app, monkeypatch):
+    from fleech.llm import kiwahl
+
+    monkeypatch.setattr(kiwahl, "ausweichmodell", lambda _ident: ("probe-klein", ""))
+    fenster, _panel, settings = app
+    seite = fenster.format
+    gefunden = aenderbare_felder(seite, settings, seite.commit)
+    assert {f for f in gefunden if not f.startswith("profiles.")} == FORMAT
+    assert "profiles.enabled" in gefunden
 
 
 def test_station_woerter_aendert_alles_was_zu_den_woertern_gehoert(app):
@@ -144,7 +156,7 @@ def test_verzeichnis_und_station_nennen_dieselben_felder(app):
     assert len(felder) == len(set(felder)), "ein Feld steht in zwei Sätzen"
     # Vier Ränder sind eine Stufe, den Platz setzt die Pille selbst.
     # Benachrichtigungen sind eine Stufe aus fünf Feldern.
-    erwartet = (STIMME | WOERTER | ALLGEMEIN) - {
+    erwartet = (FELDER | {"profiles.enabled"}) - {
         f for f in FELDER if f.startswith("focus.toast_")} - {"overlay.edge_right", "overlay.edge_top",
                                      "overlay.edge_bottom", "math.auto_latex"}
     assert set(felder) == erwartet | {"overlay.position"}
@@ -158,11 +170,11 @@ def test_jede_bisherige_bezeichnung_steht_im_verzeichnis(app):
     from fleech.ui.weg.verzeichnis import EINSTELLUNGEN
     from fleech.ui.widgets import _bezeichnung
 
-    # Kommt mit der Station Format; „Sitzung“ ist nur ein Hinweis unter Wayland.
-    woanders = {"KI-Prompting", "Format wechseln", "Eingriffsgrad", "Bearbeiten", "Sitzung", ""}
+    # „Sitzung“ ist nur ein Hinweis unter Wayland, „Bearbeiten“ ein zweiter Weg zu den Formaten.
+    woanders = {"Bearbeiten", "Sitzung", ""}
     bekannt = {wort for e in EINSTELLUNGEN.values() for wort in e.suche}
     panel = app[1]
-    for i in (0, 2, 3, 4, 5, 6, 7):
+    for i in range(len(panel.PAGES)):
         for form in panel._pages.widget(i).findChildren(QFormLayout):
             for zeile in range(form.rowCount()):
                 label = form.itemAt(zeile, QFormLayout.LabelRole)

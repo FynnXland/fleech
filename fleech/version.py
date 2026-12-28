@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-APP_VERSION = "7.5.0"  # Einstellungen als Sätze: Wörter und Allgemein
+APP_VERSION = "7.6.0"  # Station Format: Formate, Apps und KI an einem Ort
 
 
 def _read_build() -> str:

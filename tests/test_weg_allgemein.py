@@ -270,11 +270,11 @@ def test_wege_von_und_zu_der_seite(fenster, qapp):
     oben = seite.daten.mapTo(seite.rollbereich.viewport(), QPoint(0, 0)).y()
     assert fenster._stack.currentWidget() is seite and 0 <= oben < 40
     panel = fenster.settings_panel
-    for tat, name in ((seite._zu_ki, "KI & Text"), (seite._zur_alten_ansicht, "Diktieren")):
+    for tat, name in ((seite._zu_einstellungen, "Diktieren"), (seite._zu_formaten, "")):
         fenster.show_page("allgemein")
         tat()
-        assert fenster._stack.currentWidget() is panel
-        assert panel.PAGES[panel._nav.currentRow()] == name
+        assert fenster._stack.currentWidget() is (panel if name else fenster.profiles)
+        assert not name or panel.PAGES[panel._nav.currentRow()] == name
 
 
 def test_beide_ansichten_zeigen_denselben_stand(fenster):

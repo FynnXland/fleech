@@ -54,7 +54,8 @@ def test_oberflaeche_anschauen_aendert_keine_einstellung(qapp, tmp_path, monkeyp
                                    audio_seconds=2.0, app="Code.exe", profile="Mein Code"))
     panel = SettingsPanel(s, lambda _s: None, lambda: ["Mikrofon A"])
     fenster = MainWindow(s, store, panel, lambda: None)
-    for seite in ("home", "profiles", "apps", "insights", "settings", "home"):
+    for seite in ("home", "profiles", "apps", "insights", "settings", "stimme", "woerter",
+                  "format", "allgemein", "home"):
         fenster.show_page(seite)
         for b in (720, 1280):
             fenster.resize(b, 800)
@@ -79,3 +80,68 @@ def test_alte_einstellungen_ohne_neue_felder_laden(tmp_path):
     pfad.write_text(json.dumps({"interface": {"home_show_stats": False}}), encoding="utf-8")
     s = UserSettings.load(pfad)
     assert s.interface.tipptempo == 40 and s.interface.home_show_stats is False
+
+
+# Alles, was in einer gewachsenen Datei stehen kann und keine Ansicht glattziehen darf.
+SONDERFAELLE = [
+    {"name": "Eigenes ohne Standard davor", "apps": ["Eins.exe", "eins.exe"], "color": "#123456"},
+    {"name": "Standard", "default": True, "apps": ["Fest.exe"], "intervention": "sanft"},
+    {"name": "Doppelt", "apps": ["Eins.exe", "Zwei.exe :: Titel {mit} Klammern"], "tags": ["x"],
+     "mode": "gedicht", "command": "vielleicht", "sprache": "la", "zielsprache": "tlh",
+     "feld_von_morgen": {"tief": [1, 2]}},
+    {"name": "Doppelt", "apps": [], "quick": "ja", "auto_send": 1},
+    {"name": "", "apps": ["  Rand.exe  ", "", " :: nur Titel"]},
+    {"apps": ["OhneName.exe"]},
+    {"name": "Nur das"},
+]
+
+
+def test_station_format_ansehen_aendert_kein_format(qapp, tmp_path, monkeypatch, schluesselbund):
+    """Jedes Format aufgeklappt, jede Auswahl geöffnet, jedes „Außerdem“ offen, gespeichert."""
+    from fleech.llm import kiwahl
+    from fleech.ui.weg.ausserdem import Ausserdem
+    from fleech.ui.weg.eingabe import Eingabe
+    from fleech.ui.weg.wort import Auswahl
+    from uihelpers import make_main_window
+
+    for name in ("modellliste", "ausweichmodell", "verbindungstest", "neuheitsuche"):
+        monkeypatch.setattr(kiwahl, name, lambda *_: 1 / 0)       # Ansehen fragt niemanden
+    monkeypatch.setattr("fleech.ui.windowsfocus.list_visible_window_processes",
+                        lambda: ["Eins.exe", "Neu.exe"])
+    schluesselbund.set_password("Fleech", "openai", "nur-ein-test")
+    fenster, _panel, _store, s, _ = make_main_window(tmp_path, monkeypatch)
+    pfad = tmp_path / "settings.json"
+    for items in (PROFILE, SONDERFAELLE):
+        s.profiles.items[:] = copy.deepcopy(items)
+        s.profiles.active = "Gibt es nicht mehr"
+        s.profiles.app_quick = {"eins.exe": ["Doppelt", "Gelöscht"], "leer.exe": []}
+        s.profiles.vorschlag_ignores = ["Alt.exe", "alt.exe"]
+        s.ki.anbieter, s.ki.modell = "anbieter-von-morgen", "modell-von-morgen"
+        s.ki.ausweichen, s.ki.ausweichen_modell = "openai", "klein"
+        s.ki.hinweis_modell, s.output.intervention = "neueres", "ganz-anders"
+        s.save()
+        vorher, datei = copy.deepcopy(s), vars(UserSettings.load(pfad).profiles)
+        for enabled in (True, False):
+            s.profiles.enabled = enabled
+            fenster.show_page("format")
+            seite = fenster.format
+            seite.refresh()
+            for i in range(len(seite.formate.zeilen)):
+                seite.formate.zeilen[i].kopf.click()
+                for teil in seite.findChildren(Ausserdem):
+                    teil.oeffne()
+                for wort in seite.findChildren(Auswahl):
+                    wort.oeffnet.emit()
+                for wort in seite.findChildren(Eingabe):
+                    wort.oeffne()
+                    wort._uebernimm()                    # verlassen, ohne etwas zu tippen
+                seite.jetzt.aktualisiere()
+                fenster.grab()
+            fenster.show_page("home")
+        s.profiles.enabled = True
+        fenster.format.commit()
+        assert s == vorher
+        s.save()
+        assert vars(UserSettings.load(pfad).profiles) == datei
+        assert s.profiles.items == items
+    assert schluesselbund.daten == {("Fleech", "openai"): "nur-ein-test"}

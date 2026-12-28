@@ -17,21 +17,24 @@ from PySide6.QtWidgets import (
     QPushButton, QVBoxLayout, QWidget,
 )
 
+from ... import formatpflege as pflege
+from ...appzuordnung import waehlbare
+from ...formatpflege import NUTZUNG_TAGE, Umbenannt, beschreibung, feste_apps
 from ...history import HistoryStore
 from ...i18n import N_, tr
 from ...profiles import anzeigename as profilname
 from ...profiles import (
     APP_STANDARD, PROFILE_FORMATS, PROFILE_SPRACHEN, PROFIL_FARBEN,
-    ensure_default_profile, parse_app_rule, profile_color, profile_command_mode,
+    ensure_default_profile, profile_color, profile_command_mode,
     profile_in_quickswitch, profile_mode, profile_sprache, profile_zielsprache,
     profile_zielsprachen, weise_app_zu,
 )
-from ...uebersetzung import anzeigename as sprachname
 from ...usersettings import UserSettings
 from ..dialogs import PromptDialog
+from .. import formatdatei
 from ..theme import (
-    ACCENT, BORDER_CONTROL, FS_KLEIN, FS_TEXT, FS_UNTERTITEL, MUTED, PAGE_MARGINS,
-    PAGE_SPACING, TEXT, TEXT_2, rund, style_button, toenung,
+    ACCENT, AUF_WARNUNG, BORDER_CONTROL, FS_KLEIN, FS_TEXT, FS_UNTERTITEL, MUTED, PAGE_MARGINS,
+    PAGE_SPACING, RADIUS_KLEIN, TEXT, TEXT_2, WARNUNG_FLAECHE, rund, style_button, toenung,
 )
 from ..settings.fusszeile import Fusszeile, speichere_und_melde
 from ..spaltenliste import ZEILE, Spalte, Spaltenkopf, richte_ein
@@ -45,30 +48,10 @@ from .formatkopf import AppChips, FormatKopf, JetztLeiste
 
 log = logging.getLogger(__name__)
 
-NUTZUNG_TAGE = 30
-
-
 def _spalten() -> list:
     return [Spalte(tr("AUTOMATISCH IN"), 170, 560),
             Spalte(tr("SCHNELLWECHSEL"), 126, 610),
             Spalte(tr("30 TAGE"), 64, 380, mono=True)]
-
-
-def beschreibung(profil: dict) -> str:
-    """Was aus dem Diktat wird, in drei Worten — ohne Qt pruefbar."""
-    text = {"email": tr("Anrede, Absätze, Gruß"), "summary": tr("gegliederte Liste"),
-            "prompt": tr("klarer Auftrag an eine KI")}.get(profile_mode(profil))
-    if text is None:
-        text = {"minimal": tr("wie gesprochen, ohne KI"), "strong": tr("stark geglättet")}.get(
-            str(profil.get("intervention") or ""), tr("bereinigt, fast wortgetreu"))
-    ziel = profile_zielsprache(profil)
-    return text + (" · " + tr("übersetzt in {sprache}", sprache=sprachname(ziel)) if ziel else "")
-
-
-def feste_apps(profil: dict) -> tuple[list, int]:
-    """(Apps, in denen es immer gilt; Zahl der Ausnahmen nach Fenstertitel)."""
-    regeln = [parse_app_rule(e) for e in profil.get("apps", [])]
-    return [a for a, titel in regeln if a and not titel], sum(1 for _a, t in regeln if t)
 
 
 def _abschnitt(text: str, tip: str) -> QWidget:
@@ -259,59 +242,17 @@ class ProfilesPage(Zweispalter):
     # -- Sichern und Zurueckholen (V-10/G-6) -------------------------------------
 
     def _profile_exportieren(self) -> None:
-        from PySide6.QtWidgets import QFileDialog, QMessageBox
-
-        from ...profilexport import export_daten, schreibe
-
-        pfad, _filter = QFileDialog.getSaveFileName(
-            self, tr("Formate exportieren"), "fleech-formate.json",
-            tr("Fleech-Formate (*.json)"))
-        if not pfad:
-            return
-        try:
-            schreibe(pfad, export_daten(self.settings))
-        except Exception as fehler:
-            log.exception("Profil-Export fehlgeschlagen: %s", pfad)
-            QMessageBox.warning(self, tr("Export fehlgeschlagen"), str(fehler))
-            return
-        log.info("Profile exportiert nach %s", pfad)
-        QMessageBox.information(
-            self, tr("Formate exportiert"),
-            tr("{n} Formate stehen jetzt in\n{pfad}",
-               n=len(self.settings.profiles.items), pfad=pfad))
+        formatdatei.sichere(self.settings, self)
 
     def _profile_importieren(self) -> None:
-        from PySide6.QtWidgets import QFileDialog, QMessageBox
-
-        from ...profilexport import importiere, lies, namenskonflikte
-
-        pfad, _filter = QFileDialog.getOpenFileName(
-            self, tr("Formate importieren"), "", tr("Fleech-Formate (*.json)"))
-        if not pfad:
+        bericht = formatdatei.lies_ein(self.settings, self)
+        if bericht is None:
             return
-        try:
-            daten = lies(pfad)
-        except ValueError as fehler:
-            QMessageBox.warning(self, tr("Import nicht möglich"), str(fehler))
-            return
-        # Rueckfrage NUR bei echtem Konflikt: Wer nichts ueberschreibt, soll auch
-        # nicht gefragt werden — sonst klickt man die Frage irgendwann blind weg.
-        konflikte = namenskonflikte(self.settings, daten)
-        ersetzen = False
-        if konflikte:
-            antwort = QMessageBox.question(
-                self, tr("Gleichnamige Formate ersetzen?"),
-                tr("Diese Formate gibt es hier schon:\n\n{liste}\n\n"
-                   "Ja = mit der Datei überschreiben.\n"
-                   "Nein = so lassen, nur die unbekannten ergänzen.",
-                   liste="\n".join(f"·  {profilname(n)}" for n in konflikte)))
-            ersetzen = antwort == QMessageBox.Yes
         self._rueckgaengig_verwerfen()
-        bericht = importiere(self.settings, daten, ersetzen)
         self._save()
         self._on_changed("profiles")
         self.refresh()
-        QMessageBox.information(self, tr("Formate importiert"), bericht.satz())
+        formatdatei.melde(bericht, self)
 
     def _baue_detail(self, box) -> None:
         """Rechts: was daraus wird, wo es gilt, Schnellwechsel — und unter „Mehr" der Rest."""
@@ -400,6 +341,14 @@ class ProfilesPage(Zweispalter):
         self._detail_title.editingFinished.connect(self._on_rename_profile)
         zeile.addWidget(self._detail_title, 1)
         box.addLayout(zeile)
+        self._name_vergeben = QLabel("")
+        self._name_vergeben.setTextFormat(Qt.PlainText)
+        self._name_vergeben.setWordWrap(True)
+        self._name_vergeben.setStyleSheet(
+            f"color: {AUF_WARNUNG}; background: {WARNUNG_FLAECHE}; font-size: {FS_TEXT}pt;"
+            f" border-radius: {RADIUS_KLEIN}px; padding: 4px 8px;")
+        self._name_vergeben.setHidden(True)
+        box.addWidget(self._name_vergeben)
 
     def _baue_farben(self, box) -> None:
         """Eine Reihe zum Antippen statt eines Aufklappmenues: Die Farbe selbst IST
@@ -456,15 +405,14 @@ class ProfilesPage(Zweispalter):
         self._profile_sprache_combo = self._combo(
             adv, [(v, tr(n)) for v, n in PROFILE_SPRACHEN], self._on_profile_sprache_changed)
         # Gesprochenes Safe-Word je Profil: im Meeting/Grossraum unpassend und
-        # zufaellig ausloesbar. Der »-Knopf in der Pille bleibt immer verfuegbar.
+        # zufaellig ausloesbar.
         adv.addWidget(_abschnitt(
             tr("Safe-Word (gesprochen)"), tr("Ob ein gesprochenes Safe-Word bei diesem Format "
-                                             "Befehle auslöst. Der »-Knopf "
-                                             "in der Pille funktioniert immer.")))
+                                             "Befehle auslöst.")))
         self._profile_command_combo = self._combo(
             adv, [("", tr("Wie Einstellungen (KI & Text)")),
                   ("on", tr("An — gesprochenes Safe-Word erlaubt")),
-                  ("off", tr("Aus — nur über den »-Knopf"))], self._on_profile_command_changed)
+                  ("off", tr("Aus — in diesem Format gibt es keine Befehle"))], self._on_profile_command_changed)
         adv.addWidget(_abschnitt(
             tr("Nachricht absenden"), tr("Nach dem Einfügen zusätzlich Enter drücken "
                                          "— praktisch in KI-Chats, gefährlich in "
@@ -514,17 +462,13 @@ class ProfilesPage(Zweispalter):
         """Apps zum Zuordnen: die meistbenutzten zuerst, dann die laufenden."""
         from ..windowsfocus import list_visible_window_processes
 
-        schon = {a.lower() for a in feste_apps(self._current_profile() or {})[0]}
-        namen = [a for a, _w, _s in self.store.stats().app_usage or []]
         try:
-            namen += list_visible_window_processes()
+            laufend = list_visible_window_processes()
         except Exception:
             log.debug("Fensterliste nicht abrufbar.", exc_info=True)
-        raus: dict = {}
-        for name in namen:
-            if name.lower() not in schon:
-                raus.setdefault(name.lower(), name)
-        return list(raus.values())[:20]
+            laufend = []
+        return waehlbare([a for a, _w, _s in self.store.stats().app_usage or []], laufend,
+                         feste_apps(self._current_profile() or {})[0])
 
     def _app_menue_zeigen(self, pos) -> None:
         from PySide6.QtWidgets import QMenu
@@ -620,7 +564,7 @@ class ProfilesPage(Zweispalter):
         wo = ", ".join(a.removesuffix(".exe") for a in apps)
         if ausnahmen:
             wo = (wo + " " if wo else "") + tr("(+{n} nach Titel)", n=ausnahmen)
-        n = self._benutzt(profil, nutzung)
+        n = pflege.benutzt(profil, nutzung)
         schnell = not standard and profile_in_quickswitch(profil)
         return {"name": self._anzeigename(profil), "zusatz": beschreibung(profil),
                 "punkt": profile_color(profil),
@@ -630,25 +574,14 @@ class ProfilesPage(Zweispalter):
                 "gedaempft": [i for i, leer in enumerate(
                     (not standard and not wo, not schnell, not n)) if leer]}
 
-    @staticmethod
-    def _benutzt(profil: dict, nutzung: dict) -> int:
-        # Diktate ohne Angabe liefen mit den allgemeinen Vorgaben — also Standard.
-        return nutzung.get(str(profil.get("name", "")), 0) + (
-            nutzung.get("", 0) if profil.get("default") else 0)
-
     def _melde_unbenutzte(self, nutzung: dict) -> None:
-        n = sum(1 for p in self._items()
-                if isinstance(p, dict) and not p.get("default") and not self._benutzt(p, nutzung))
-        self._unbenutzt.setText(
-            "" if not n else
-            tr("1 Format hast du in den letzten {tage} Tagen nicht benutzt.", tage=NUTZUNG_TAGE)
-            if n == 1 else
-            tr("{n} Formate hast du in den letzten {tage} Tagen nicht benutzt.",
-               n=n, tage=NUTZUNG_TAGE))
-        self._unbenutzt.setHidden(not n)
+        text = pflege.unbenutzt_satz(self._items(), nutzung)
+        self._unbenutzt.setText(text)
+        self._unbenutzt.setHidden(not text)
 
     def _refresh_detail(self) -> None:
         profile = self._current_profile()
+        self._name_vergeben.setHidden(True)
         self._loading = True
         if profile is None:
             self._detail_title.setText("")
@@ -776,13 +709,8 @@ class ProfilesPage(Zweispalter):
 
     # -- Prompt hinter dem Ausgabeformat (F4a) -----------------------------------------
 
-    # Format → Prompt-Datei. „Formeln" fehlt bewusst: Der Formel-Parser arbeitet
-    # deterministisch ohne Modell, es gibt dort keinen Prompt zum Ansehen.
-    _FORMAT_PROMPTS = {"": "cleanup", "summary": "summary", "email": "email",
-                       "prompt": "prompt_engineer"}
-
     def _aktualisiere_prompt_knopf(self, fmt: str) -> None:
-        datei = self._FORMAT_PROMPTS.get(fmt or "")
+        datei = pflege.PROMPT_DATEIEN.get(fmt or "")
         self._prompt_btn.setEnabled(bool(datei))
         if not datei:
             self._prompt_btn.setText(tr("Keine Anweisung (Formeln laufen ohne Modell)"))
@@ -797,7 +725,7 @@ class ProfilesPage(Zweispalter):
         profile = self._current_profile()
         if profile is None:
             return
-        datei = self._FORMAT_PROMPTS.get(profile_mode(profile) or "")
+        datei = pflege.PROMPT_DATEIEN.get(profile_mode(profile))
         if not datei:
             return
         # Referenz halten, sonst raeumt der GC den Dialog sofort wieder ab.
@@ -810,18 +738,24 @@ class ProfilesPage(Zweispalter):
     def _on_rename_profile(self) -> None:
         if self._loading:
             return
-        profile = self._current_profile()
-        name = self._detail_title.text().strip()
-        # Der Titel zeigt Vorgaben übersetzt (`profilname`). Steht dort noch genau
-        # diese Anzeige, wurde nichts umbenannt — sonst schriebe ein bloßer
-        # Fokuswechsel den übersetzten Namen in die Einstellungen.
-        if profile is None or not name or name in (profile.get("name"),
-                                                   self._anzeigename(profile)):
+        profile, text = self._current_profile(), self._detail_title.text()
+        if profile is None:
+            return
+        ergebnis = pflege.benenne_um(self.settings.profiles, profile, text)
+        self._name_vergeben.setHidden(ergebnis is not Umbenannt.VERGEBEN)
+        if ergebnis is Umbenannt.VERGEBEN:
+            self._name_vergeben.setText(tr("Ein Format „{name}“ gibt es schon.",
+                                           name=text.strip()))
+            self._detail_title.setText(self._anzeigename(profile))
+        if ergebnis in (Umbenannt.NEIN, Umbenannt.VERGEBEN):
             return
         self._rueckgaengig_verwerfen()
-        profile["name"] = name
         self._save()
         self._refresh_profiles(keep_row=True)
+        self._fuelle_aktiv_combo()
+        self._on_changed("profiles")
+        if ergebnis is Umbenannt.MIT_WAHL and self.settings.profiles.enabled:
+            self.profil_aktiv_gewaehlt.emit(self.settings.profiles.active)
 
     def _on_quick_toggled(self, checked: bool) -> None:
         if self._loading:
@@ -852,9 +786,7 @@ class ProfilesPage(Zweispalter):
 
     def _add_profile(self) -> None:
         self._rueckgaengig_verwerfen()
-        items = self._items()
-        items.append({"name": tr("Format {n}", n=len(items)), "intervention": "standard",
-                      "tags": [], "apps": []})
+        pflege.lege_an(self._items())
         self._save()
         # Suche leeren: Sonst legt man bei aktivem Filter ein Profil an, das die
         # Suche nicht trifft — es waere sofort unsichtbar und wirkte wie ein
@@ -869,9 +801,8 @@ class ProfilesPage(Zweispalter):
 
     def _delete_profile(self) -> None:
         row = self._current_index()
-        items = self._items()
-        if 0 <= row < len(items) and not items[row].get("default"):
-            profil = items.pop(row)   # das Standardprofil ist nicht loeschbar
+        profil = pflege.loesche(self._items(), row)
+        if profil is not None:
             self._geloescht = (row, profil)
             self._detail_offen = False
             self._save()
@@ -907,9 +838,7 @@ class ProfilesPage(Zweispalter):
         # naechsten Profilwechsel.
         self._on_changed("profiles")
 
-    @staticmethod
-    def _anzeigename(profile: dict) -> str:
-        return profilname(str(profile.get("name", "") or "")) or tr("Format")
+    _anzeigename = staticmethod(pflege.name_von)
 
     def _refresh_farb_reihe(self, profile: dict | None) -> None:
         """Markiert den Knopf der aktuellen Farbe.
@@ -932,9 +861,7 @@ class ProfilesPage(Zweispalter):
             return
         row, profil = self._geloescht
         self._rueckgaengig_verwerfen()
-        items = self._items()
-        row = min(row, len(items))
-        items.insert(row, profil)
+        row = pflege.lege_zurueck(self._items(), row, profil)
         self._save()
         if self._profil_suche.text():
             self._loading = True

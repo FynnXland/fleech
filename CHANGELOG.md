@@ -11,6 +11,23 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 7.6.0 — 2026-12-28
+
+*Noch nicht veröffentlicht. Sechster Schritt zur neuen Oberfläche.*
+
+**„Format“: Formate, Apps und KI an einem Ort.** Deine Formate stehen untereinander, jedes mit den
+Apps, in denen es gilt. Ein Klick klappt es auf, geändert wird in einfachen Sätzen: was aus dem
+Diktat wird, wo es gilt, Ausnahmen nach Fenstertitel, Farbe, Name und Reihenfolge. Gelöschtes holst
+du an derselben Stelle zurück. Darunter stehen die KI, die Tasten zum Wechseln und das Sichern in
+eine Datei. Die bisherigen Seiten erreichst du unten auf „Allgemein“.
+
+**API-Schlüssel entfernen.** Ein gespeicherter Schlüssel lässt sich jetzt wieder löschen.
+
+**Behoben:** Ein umbenanntes Format verschwand aus dem Schnellwechsel einzelner Apps, und war es von
+Hand gewählt, lief das nächste Diktat ohne Format. Zwei Formate können nicht mehr gleich heißen.
+Beim Einlesen einer Datei konnte eine App zwei Formate bekommen. Einige Hinweise nannten Knöpfe und
+Seiten, die es nicht mehr gibt.
+
 ## 7.5.0 — 2026-12-28
 
 *Noch nicht veröffentlicht. Fünfter Schritt zur neuen Oberfläche.*
