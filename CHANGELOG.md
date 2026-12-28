@@ -39,6 +39,9 @@ unter ihrem früheren Namen. Was du suchst, wird nirgends gespeichert.
 **Gelöschte Formate bleiben gelöscht.** „E-Mail“, „KI-Prompt“ und „Stichpunkte“ kamen bisher beim
 nächsten Start wieder, wenn kein anderes Format dieselbe Ausgabeform hatte.
 
+**Behoben:** Wer Fleech mit der Tab-Taste bediente, konnte in seltenen Fällen einen Absturz
+auslösen, wenn danach ein Fenster zuging.
+
 ## 7.6.0 — 2026-12-28
 
 *Nicht einzeln veröffentlicht. Sechster Schritt zur neuen Oberfläche.*

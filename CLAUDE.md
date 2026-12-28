@@ -309,6 +309,10 @@ halten (`platformpaths`, `clipboard`, `audiofocus.default_playback_sessions`,
   einem Kind-Widget liegt → Python-Zyklus → Widgets sterben per GC in undefinierter
   Reihenfolge → sporadische, wandernde „access violation" (Crash-Ort ≠ Ursache). Fix:
   nur das reine Dataclass fangen (`_ref = settings; lambda: getattr(_ref, …)`).
+- **Letzte Referenz im Signal loslassen** (7.7.0): Hält Python als Einziger ein Fenster und gibt es in
+  `focusChanged` (oder einem Ereignisfilter) frei, stirbt es, während Qt noch darauf zugreift → Heap
+  beschädigt, Absturz ganz woanders. Fix: Referenz per `QTimer.singleShot(0, …)` abgeben. Findet sich nur,
+  wenn **alle Tests in einem Prozess** laufen (wie auf GitHub) — vor jedem Release einmal so laufen lassen.
 - **Edit-Falle**: Eine Methode mitten in `__init__` einfügen schiebt Konstruktor-Code in
   den Methodenrumpf (gleiche Einrückung) → `AttributeError` → Access Violation. Methoden
   ans Klassenende hängen oder den ganzen Konstruktor als `old_string` nehmen.

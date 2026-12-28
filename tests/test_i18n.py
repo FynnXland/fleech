@@ -54,8 +54,12 @@ def test_auto_folgt_dem_system(monkeypatch):
     assert i18n.aufloesen("quatsch") == "en"
 
 
+_ECHTE_SYSTEMSPRACHE = i18n.systemsprache      # beim Laden, bevor conftest sie ersetzt
+
+
 def test_systemsprache_liefert_unterstuetzte():
-    assert i18n.systemsprache() in i18n.SPRACHEN
+    assert i18n.systemsprache is not _ECHTE_SYSTEMSPRACHE
+    assert _ECHTE_SYSTEMSPRACHE() in i18n.SPRACHEN
 
 
 def test_vorgabe_ist_systemsprache():

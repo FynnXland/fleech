@@ -52,6 +52,15 @@ def _keine_echte_tastatur(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _deutsches_windows(monkeypatch):
+    """„Wie das System“ heisst in jedem Test Deutsch, auch auf einem englischen Windows
+    (GitHub). Die Erkennung selbst prüft `test_i18n.py` am Original."""
+    import fleech.i18n as i18n
+
+    monkeypatch.setattr(i18n, "systemsprache", lambda: "de")
+
+
+@pytest.fixture(autouse=True)
 def _deutsche_oberflaeche():
     """Tests prüfen die deutschen Texte. Wer Englisch braucht, setzt es selbst —
     danach steht die Sprache wieder auf Deutsch, egal wie der Test endet."""

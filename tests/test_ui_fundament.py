@@ -307,6 +307,41 @@ def test_fokusring_bei_tab_ja_bei_klick_nein(qapp):
     fenster.close()
 
 
+def test_fokusring_loescht_kein_fenster_mitten_im_fokuswechsel(qapp):
+    """Der Ring hielt das letzte Fenster als Einziger fest und liess es im Signal
+    `focusChanged` los: Qt griff danach noch darauf zu (Heap beschaedigt, 7.7.0)."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QPushButton, QVBoxLayout, QWidget
+
+    from fleech.ui.fokusring import installiere
+
+    def baue():
+        fenster = QWidget()
+        lay = QVBoxLayout(fenster)
+        knopf = QPushButton("Knopf")
+        lay.addWidget(knopf)
+        fenster.show()
+        qapp.processEvents()
+        fenster.setAttribute(Qt.WA_KeyboardFocusChange, True)      # als kaeme der Fokus per Tab
+        return fenster, knopf
+
+    ring = installiere(qapp)
+    neu, neu_knopf = baue()
+    alt, alt_knopf = baue()
+    weg = []
+    alt.destroyed.connect(lambda *_: weg.append(True))
+    ring._fokus_gewechselt(None, alt_knopf)
+    assert alt in ring._beobachtet
+    del alt, alt_knopf
+    assert not weg                    # nur noch der Ring haelt es
+    ring._fokus_gewechselt(None, neu_knopf)
+    assert not weg                    # noch im Signal: Qt braucht das alte Fenster
+    qapp.processEvents()
+    assert weg                        # danach wird es wirklich frei
+    ring._loesen()
+    neu.close()
+
+
 # -- Schritt 3: ein Löschmuster für alles Einzelne (6.6.4) ---------------------------
 
 def _diktat(store, text, ki=()):

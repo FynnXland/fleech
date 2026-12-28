@@ -26,6 +26,7 @@ Ereignisfilter werden beim Wechsel wieder abgemeldet.
 from __future__ import annotations
 
 import logging
+from functools import partial
 
 from PySide6.QtCore import QEvent, QObject, QRect, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QGuiApplication, QPainter, QPen
@@ -52,6 +53,10 @@ def _gueltig(obj) -> bool:
         return shiboken6.isValid(obj)
     except Exception:
         return False
+
+
+def _lasse_los(widgets: list) -> None:
+    widgets.clear()
 
 
 class _Ring(QWidget):
@@ -132,6 +137,11 @@ class FokusRing(QObject):
         for w in self._beobachtet:
             if _gueltig(w):
                 w.removeEventFilter(self)
+        # Erst nach diesem Ereignis loslassen: Ist der Ring der Letzte, der ein Fenster
+        # haelt, loescht das Loslassen es sofort, und Qt greift nach `focusChanged` noch
+        # auf das alte Fokus-Widget zu (Heap beschaedigt, Absturz an anderer Stelle).
+        if self._beobachtet:
+            QTimer.singleShot(0, partial(_lasse_los, self._beobachtet))
         self._beobachtet = []
         self._ziel = None
         if _gueltig(self._ring):
