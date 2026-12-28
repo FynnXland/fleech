@@ -101,6 +101,7 @@ class GeometrieMixin:
 
     def apply_settings(self) -> None:
         s = self.settings
+        self._zurueck_an_platz()  # sonst rechnete ein Preset auf dem falschen Monitor
         self.setWindowOpacity(max(0.2, min(1.0, s.opacity)))
         self._apply_click_through()
         self._apply_scale()
@@ -130,6 +131,7 @@ class GeometrieMixin:
         self.setAttribute(Qt.WA_TransparentForMouseEvents, through)
 
     def apply_preset(self, preset: str) -> None:
+        self._zurueck_an_platz()
         w, h = self.pill_size()
         self.settings.position = preset
         self.settings.x, self.settings.y = preset_position(
@@ -149,8 +151,8 @@ class GeometrieMixin:
             self._follow_timer.stop()
 
     def _follow_mouse_screen_tick(self) -> None:
-        if self._drag_offset is not None or self._edit_mode:
-            return  # niemals gegen aktives Ziehen/Bearbeiten kaempfen
+        if self._drag_offset is not None or self._edit_mode or self._weggeschoben:
+            return  # niemals gegen Ziehen, Bearbeiten oder Wegschieben kaempfen
         from PySide6.QtGui import QCursor
 
         target = QApplication.screenAt(QCursor.pos())
@@ -192,6 +194,7 @@ class GeometrieMixin:
             self._on_geometry_changed()
             self.apply_settings()  # normale Sichtbarkeit wiederherstellen
         else:
+            self._zurueck_an_platz()  # bearbeitet wird der feste Platz
             self._edit_mode = True
             self._apply_click_through()
             self.show()
@@ -243,13 +246,40 @@ class GeometrieMixin:
     def mouseMoveEvent(self, event) -> None:
         if self._drag_offset is not None and event.buttons() & Qt.LeftButton:
             ziel = event.globalPosition().toPoint() - self._drag_offset
-            self.move(*self._snap(ziel.x(), ziel.y()))
+            ziel = QPoint(*self._snap(ziel.x(), ziel.y()))
+            if ziel == self.pos():
+                return  # ein Klick ohne Bewegung ist kein Verschieben
+            self.move(ziel)
             if self._edit_mode:
+                # Nur „Pille bearbeiten“ legt den festen Platz neu fest.
+                self.settings.x, self.settings.y = self.x(), self.y()
+                self.settings.position = "custom"
                 self._show_edit_hint()  # Hinweis folgt der Pille
+            else:
+                self._weggeschoben = True
+                self._blasen_folgen()
 
     def mouseReleaseEvent(self, event) -> None:
         if self._drag_offset is not None:
             self._drag_offset = None
-            self.settings.x, self.settings.y = self.x(), self.y()
-            self.settings.position = "custom"  # frei positioniert
-            self._on_geometry_changed()
+            if self._edit_mode:
+                self._on_geometry_changed()
+
+    def _zurueck_an_platz(self) -> None:
+        """Beiseitegeschobene Pille an ihren eingestellten Platz zurueckstellen.
+
+        Wer die Pille beim Diktieren zieht, will freie Sicht und keinen neuen Platz:
+        `settings.x/y` bleiben dabei unberuehrt und sind der Weg zurueck. Laeuft das
+        Ziehen noch, endet es hier — sonst risse die Maus die Pille wieder mit.
+        """
+        if not self._weggeschoben:
+            return
+        self._weggeschoben = False
+        self._drag_offset = None
+        self.move(self.settings.x, self.settings.y)
+        self._blasen_folgen()
+
+    def _blasen_folgen(self) -> None:
+        """Offene Einblendungen mitnehmen, wenn die Pille ihren Ort wechselt."""
+        for blase in (self._caption, self._profile_caption, self._tip_caption):
+            blase.folge(self.frameGeometry())

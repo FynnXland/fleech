@@ -74,6 +74,8 @@ class ZustandMixin:
 
     def set_app_state(self, state: AppState) -> None:
         self._state = state
+        if state is AppState.IDLE:
+            self._zurueck_an_platz()  # beiseitegeschoben gilt nur fuer dieses Diktat
         # Die Kein-Ton-Warnung gehoert zur laufenden Aufnahme: Jeder
         # Zustandswechsel — Start, Ende, Abbruch — nimmt sie zurueck.
         self.set_kein_ton(False)

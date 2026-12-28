@@ -11,6 +11,17 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 7.1.1 — 2026-12-28
+
+*Nicht einzeln veröffentlicht.*
+
+**Pille kurz beiseiteschieben.** Stört die Pille beim Diktieren, zieh sie weg. Nach dem Diktat
+steht sie wieder an ihrem eingestellten Platz, zum Beispiel unten in der Mitte. Bisher blieb sie
+dort liegen, und schon ein Klick auf die Pille konnte die Einstellung ändern. Einen neuen festen
+Platz wählst du weiterhin in den Einstellungen unter „Position“ oder mit „Pille bearbeiten“.
+
+**Vorschau und Hinweise wandern mit**, wenn du die Pille ziehst.
+
 ## 7.1.0 — 2026-12-27
 
 **Zweite Spracherkennung zur Wahl: Nano.** Einstellungen → Diktieren → Mehr Optionen →

@@ -435,6 +435,7 @@ class TranscriptCaption(QWidget):
         layout.setContentsMargins(14, 9, 14, 9)
         layout.addWidget(self._label)
         self._accent_color = None  # QColor | None — None = randlos
+        self._unten = False  # steht die Blase absichtlich UNTER der Pille?
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.timeout.connect(self.hide)
@@ -478,19 +479,28 @@ class TranscriptCaption(QWidget):
         self._label.setFixedWidth(width)
         self._label.setText(text)
         self.adjustSize()
-        # Horizontal auf die Pille zentriert. Vertikal: 10 px darueber (Live-Vorschau)
-        # oder — force_below/kein Platz oben — 10 px DARUNTER, im selben Abstand.
-        x = anchor.center().x() - self.width() // 2
-        screen = QApplication.screenAt(anchor.center()) or QApplication.primaryScreen()
-        avail = screen.availableGeometry()
-        x = max(avail.left() + 6, min(x, avail.right() - self.width() - 6))
-        y = anchor.top() - self.height() - 10
-        if force_below or y < avail.top() + 6:
-            y = anchor.bottom() + 10
-        self.move(x, y)
+        self._unten = force_below
+        self._platziere(anchor)
         self.show()
         self.raise_()
         if sticky:
             self._timer.stop()
         else:
             self._timer.start(duration_ms)
+
+    def folge(self, anchor: QRect) -> None:
+        """Mit der Pille mitwandern; Inhalt und Restzeit bleiben, wie sie sind."""
+        if not self.isHidden():
+            self._platziere(anchor)
+
+    def _platziere(self, anchor: QRect) -> None:
+        # Horizontal auf die Pille zentriert. Vertikal: 10 px darueber (Live-Vorschau)
+        # oder — unten gewollt/kein Platz oben — 10 px DARUNTER, im selben Abstand.
+        x = anchor.center().x() - self.width() // 2
+        screen = QApplication.screenAt(anchor.center()) or QApplication.primaryScreen()
+        avail = screen.availableGeometry()
+        x = max(avail.left() + 6, min(x, avail.right() - self.width() - 6))
+        y = anchor.top() - self.height() - 10
+        if self._unten or y < avail.top() + 6:
+            y = anchor.bottom() + 10
+        self.move(x, y)

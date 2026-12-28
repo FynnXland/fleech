@@ -114,7 +114,10 @@ def zeilen(panel, form, mehr) -> None:
                                                             lambda _k: None)(k)
         )
         prow.addWidget(b)
-    label_w, _ = panel._row_label(tr("Position"), tr("Pille am Bildschirmrand ausrichten."))
+    label_w, _ = panel._row_label(
+        tr("Position"),
+        tr("Hier steht die Pille. Stört sie beim Diktieren, zieh sie beiseite: "
+           "Danach ist sie wieder hier."))
     form.addRow(label_w, preset_row)
 
     edit_row = QWidget()

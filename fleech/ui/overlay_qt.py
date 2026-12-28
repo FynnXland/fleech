@@ -12,7 +12,8 @@ sass kurzzeitig mit darin und hat die Mitte verschoben — er gehoert auf die re
 Insel, wo vorher der »-Knopf fuer den Befehls-Modus lag (nie benutzt, deshalb aus
 der Pille entfernt; das gesprochene Safe-Word funktioniert unveraendert weiter).
 
-Eigenschaften wie gehabt: frei verschiebbar (Position persistiert), nimmt NIE den
+Eigenschaften: beim Diktieren beiseite schiebbar, danach wieder am eingestellten Platz
+(den legt nur „Pille bearbeiten“ oder ein Preset fest), nimmt NIE den
 Fokus (WindowDoesNotAcceptFocus → WS_EX_NOACTIVATE: Buttons sind klickbar, ohne dem
 Ziel-Textfeld den Fokus zu klauen), Sichtbarkeits-Modi + DND/Gaming-Override,
 Transparenz-Regler. Default-Position: rechter Rand, vertikal ~mittig.
@@ -71,6 +72,7 @@ class OverlayWindow(GeometrieMixin, EinblendungenMixin, ZustandMixin, QWidget):
         self.settings = settings
         self._on_geometry_changed = on_geometry_changed or (lambda: None)
         self._drag_offset = None
+        self._weggeschoben = False  # nur bis zum Ende des Diktats woanders
         self._state = AppState.IDLE
         self._focus_override: str | None = None
         self._edit_mode = False
@@ -345,4 +347,4 @@ class OverlayWindow(GeometrieMixin, EinblendungenMixin, ZustandMixin, QWidget):
 
 
 
-    # -- Verschieben per Maus + Persistenz -------------------------------------------------
+    # -- Verschieben per Maus -------------------------------------------------
