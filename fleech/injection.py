@@ -32,6 +32,15 @@ _CLIPBOARD_SETTLE_S = 0.05    # Zwischenablage nicht lesbar → wie frueher kurz
 SPAET_S = 30.0
 
 
+def einfuegezeit(injector) -> int:
+    """Millisekunden, die das Einfuegen seit dem letzten Aufruf brauchte; danach zaehlt
+    es wieder ab null. 0 = nichts eingefuegt, also auch nichts gemessen."""
+    ms = getattr(injector, "einfuegen_ms", 0)
+    if injector is not None:
+        injector.einfuegen_ms = 0
+    return ms if isinstance(ms, int) else 0
+
+
 class TextInjector:
     def __init__(self, restore_clipboard: bool = True, paste_delay_ms: int = 150,
                  focus_restorer=None):
@@ -47,6 +56,7 @@ class TextInjector:
         # plattformabhaengig injiziert (focusrestore.ziel_ist_vorn). None = unbekannt.
         self.vordergrund_pruefer = None
         self._aufnahmeende = None  # time.monotonic() beim Ende der Aufnahme
+        self.einfuegen_ms = 0      # gemessen bis zum Tastendruck, siehe `einfuegezeit`
         self.nur_ablage = False    # „Doch erkennen“: nichts tippen (desktopapp/verworfen.py)
 
     def set_focus_target(self, target) -> None:
@@ -167,7 +177,8 @@ class TextInjector:
                 return False
             time.sleep(_CLIPBOARD_POLL_S)
 
-    def _inject_locked(self, text: str) -> None:
+    def _inject_locked(self, text: str, beginn: float | None = None) -> None:
+        beginn = time.perf_counter() if beginn is None else beginn
         # Nur sichern, wenn wirklich TEXT in der Ablage liegt (Befund B-10). Bei
         # einem kopierten Bild lieferte das Lesen frueher "" — und nach dem Diktat
         # wurde genau dieser leere String zurueckgeschrieben, das Bild war weg.
@@ -183,6 +194,7 @@ class TextInjector:
         # sodass Strg+V dort landet (No-op, wenn der Fokus ohnehin noch stimmt).
         self._restore_focus()
         self._paste_keystroke()
+        self.einfuegen_ms += max(1, round((time.perf_counter() - beginn) * 1000))
 
         # Erst nach dem Paste die alte Zwischenablage wiederherstellen.
         time.sleep(self.paste_delay_ms / 1000)
@@ -199,6 +211,7 @@ class TextInjector:
         also unmittelbar nach eigenem Diktat, ohne dass der Nutzer geklickt hat.
         """
         with _INJECT_LOCK:  # Backspaces + Paste als atomare Sequenz
+            beginn = time.perf_counter()
             if delete_chars > 0:
                 from pynput.keyboard import Controller, Key
 
@@ -208,7 +221,7 @@ class TextInjector:
                     kb.release(Key.backspace)
                     time.sleep(0.004)
             if text:
-                self._inject_locked(text)
+                self._inject_locked(text, beginn)
 
     def send_enter(self) -> None:
         """Enter druecken — schickt die eben eingefuegte Nachricht ab.

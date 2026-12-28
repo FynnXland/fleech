@@ -37,7 +37,7 @@ def _diktat(store, text, roh="", app="notizen.exe", ts=JETZT) -> int:
                                      app=app))
 
 
-def _warte(bedingung, ms=4000) -> None:
+def _warte(bedingung, ms=20000) -> None:        # großzügig für ausgelastete Rechner
     ende = time.monotonic() + ms / 1000
     while not bedingung():
         assert time.monotonic() < ende, "kam nicht"
@@ -624,7 +624,7 @@ def test_tippen_wartet_nie_auf_den_verlauf(fenster, monkeypatch):
         s.feld.setText(text)
         anfang = time.perf_counter()
         s._frage()
-        assert time.perf_counter() - anfang < 0.05
+        assert time.perf_counter() - anfang < 2          # der Verlauf bräuchte 5 s
     _warte(lambda: s._stand and s._stand[0] == "mikrofon")
     assert s._stand[1] is None and "durchsucht" in s.liste.hinweis.text()
     assert any(t.ziel == "mikrofon" for t in _treffer(s))
@@ -640,10 +640,23 @@ def test_gescheiterte_suche_legt_die_naechste_nicht_lahm(fenster, monkeypatch, c
 
     with monkeypatch.context() as m:
         m.setattr(suchmodul, "suche_diktate", kaputt)
-        assert "Nichts gefunden" in _suche(fenster, "gibtesnicht").liste.hinweis.text()
+        s = _suche(fenster, "gibtesnicht")
+        assert "ließ sich nicht lesen" in s.liste.hinweis.text()     # nicht „nichts gefunden“
+        s = _suche(fenster, "mikrofon")                              # der Rest bleibt
+        assert any(t.ziel == "mikrofon" for t in _treffer(s))
+        assert "ließ sich nicht lesen" in s.liste.hinweis.text() and not s.liste.hinweis.isHidden()
     _diktat(fenster.store, "Der Leuchtturm steht.")
     assert "Der Leuchtturm steht." in _titel(_suche(fenster, "leuchtturm"))
     assert "zwiebelturmuhr" not in caplog.text
+
+
+def test_unlesbarer_verlauf_ist_nicht_dasselbe_wie_nichts_gefunden(fenster, tmp_path):
+    heil = fenster.store.path
+    fenster.store.path = tmp_path / "gibt" / "es" / "nicht.db"
+    assert "ließ sich nicht lesen" in _suche(fenster, "gibtesnicht").liste.hinweis.text()
+    assert fenster.store.search("gibtesnicht") == []        # die Liste im Verlauf wie bisher
+    fenster.store.path = heil
+    assert "Nichts gefunden" in _suche(fenster, "gibtesnicht").liste.hinweis.text()
 
 
 def test_antwort_nach_dem_schliessen_verhallt(fenster, monkeypatch):

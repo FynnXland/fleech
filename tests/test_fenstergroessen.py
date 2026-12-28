@@ -8,7 +8,7 @@ import pytest
 from PySide6.QtCore import QPoint, QRect
 
 from fleech.ui.main_window import MINDESTGROESSE
-from uihelpers import make_main_window
+from uihelpers import make_main_window, warte_statistik
 
 GROESSEN = [MINDESTGROESSE, (860, 600), (1010, 640), (1100, 700), (1280, 800), (1920, 1080)]
 
@@ -63,6 +63,8 @@ def sprache(request):
 def test_nichts_laeuft_ueber(qapp, tmp_path, monkeypatch, sprache, seite):
     fenster, *_ = make_main_window(tmp_path, monkeypatch, with_data=True)
     fenster.show_page(seite)
+    if seite == "insights":
+        warte_statistik(fenster)
     probleme = []
     for b, h in GROESSEN:
         fenster.resize(b, h)
@@ -213,7 +215,6 @@ def test_seite_allgemein_haelt_auch_aufgeklappt(qapp, tmp_path, monkeypatch, spr
     seite.findChild(Freigaben).zeige()
     seite.wayland.setze("• eins\n• zwei")
     seite._zeige_gefunden("Fehlgeschlagen: " + "x " * 30)
-    seite.eingeblendet.setHidden(False)
     probleme = []
     for b, h in GROESSEN:
         fenster.resize(b, h)

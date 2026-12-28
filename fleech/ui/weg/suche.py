@@ -233,6 +233,9 @@ class Suche(QObject):
         hinweis = ""
         if fund is None:
             hinweis = tr("Diktate werden durchsucht …")
+        elif fund.unlesbar:
+            hinweis = tr("Der Verlauf ließ sich nicht lesen, deshalb fehlen Diktate. Gesucht wurde "
+                         "nur in Einstellungen, Formaten und Wörtern.")
         elif not funde:
             hinweis = tr("Nichts gefunden für „{suche}“. Gesucht wird in Diktaten, Formaten, "
                          "Wörtern und Einstellungen.", suche=text)
@@ -240,7 +243,7 @@ class Suche(QObject):
                 hinweis += " " + tr("Der Verlauf ist ausgeschaltet.")
         self.liste.zeige(funde, hinweis, text, bleib)
         self._ordne()
-        if not funde and fund is not None:
+        if fund is not None and (not funde or fund.unlesbar):
             self._sag_an(hinweis)
 
     def _ordne(self) -> None:
@@ -307,4 +310,4 @@ def _antworte(store, nummer: int, text: str) -> tuple:
     except Exception as fehler:
         # Nur die Art: In der Meldung könnte der Suchtext stehen.
         log.error("Suche im Verlauf gescheitert (%s).", type(fehler).__name__)
-        return nummer, text, Diktatfund([])
+        return nummer, text, Diktatfund([], unlesbar=True)

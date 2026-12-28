@@ -68,6 +68,35 @@ def test_hauptfenster_mit_gefuelltem_verlauf(qapp, wache, tmp_path, notiert):
     assert not wache.funde, wache.funde
 
 
+def test_statistik_in_jedem_zustand(qapp, wache, tmp_path, monkeypatch):
+    import statistikproben
+    from fleech.ui.weg.ausserdem import Ausserdem
+    from uihelpers import make_main_window, warte_statistik
+
+    fenster, _p, store, settings, _ = make_main_window(tmp_path, monkeypatch)
+    seite = fenster.insights
+
+    def frisch():
+        seite.refresh()
+        warte_statistik(seite)
+
+    fenster.show_page("insights")
+    warte_statistik(fenster)                          # noch kein Diktat
+    settings.general.save_history = False
+    frisch()
+    statistikproben.fuelle(store)
+    frisch()
+    for teil in seite.findChildren(Ausserdem):
+        teil.oeffne()
+    for knopf in (0, -1):
+        seite.vorschlaege.reihen.zeilen[0].knoepfe[knopf].click()
+    seite.vorschlaege.nimm_zurueck()
+    seite._zeige_warten()
+    store.path = tmp_path / "gibt" / "es" / "nicht.db"
+    frisch()
+    assert not wache.funde, wache.funde
+
+
 def test_einfuehrung_und_dialoge(qapp, wache):
     from fleech.ui.kiaustauschdialog import KiAustauschDialog
     from fleech.ui.nachbearbeitungdialog import NachbearbeitungDialog

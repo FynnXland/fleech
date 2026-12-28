@@ -203,7 +203,8 @@ pytest.importorskip("PySide6")
 
 
 def _insights(tmp_path, settings, speicher=None):
-    from fleech.ui.pages.insights import InsightsPage
+    from fleech.ui.weg.seite_statistik import SeiteStatistik
+    from uihelpers import warte_statistik
 
     store = HistoryStore(tmp_path / "advice.db")
     jetzt = time.time()
@@ -216,19 +217,24 @@ def _insights(tmp_path, settings, speicher=None):
                                   cleaned="Der Claude Code Agent baut.",
                                   audio_seconds=1.0, app="claude.exe"))
     genommen: list = []
-    seite = InsightsPage(
-        store, on_add_rule=lambda w, r: genommen.append((w, r)), settings=settings,
+    seite = SeiteStatistik(
+        store, settings, on_add_rule=lambda w, r: genommen.append((w, r)),
         kontext_fn=(lambda: speicher) if speicher is not None else None,
     )
     seite.refresh()
+    warte_statistik(seite)
     return seite, genommen
 
 
-def _knopftexte(seite) -> list[str]:
-    from PySide6.QtWidgets import QPushButton
+def _knoepfe(seite) -> list:
+    from uihelpers import warte_statistik
 
-    return [b.text() for row in seite._advice_rows
-            for b in row.findChildren(QPushButton)]
+    warte_statistik(seite)
+    return [b for z in seite.vorschlaege.reihen.zeilen for b in z.knoepfe]
+
+
+def _knopftexte(seite) -> list[str]:
+    return [b.text() for b in _knoepfe(seite)]
 
 
 def test_die_karte_stellt_die_frage_mit_beiden_seiten(qapp, tmp_path):
@@ -238,19 +244,16 @@ def test_die_karte_stellt_die_frage_mit_beiden_seiten(qapp, tmp_path):
     texte = _knopftexte(seite)
     assert any("Cloud-Code" in t and "ist richtig" in t for t in texte)
     assert any("Claude Code" in t and "ist richtig" in t for t in texte)
-    assert "Ignorieren" in texte
+    assert "Nicht mehr fragen" in texte
 
 
 def test_jede_seite_kann_die_richtige_sein(qapp, tmp_path):
     """Beide Knoepfe legen `falsch => richtig` an — je nachdem, welchen man
     drueckt. Keine Vorauswahl, auch nicht ueber die Haeufigkeit."""
-    from PySide6.QtWidgets import QPushButton
-
     from fleech.usersettings import UserSettings
 
     seite, genommen = _insights(tmp_path, UserSettings())
-    knoepfe = [b for row in seite._advice_rows for b in row.findChildren(QPushButton)
-               if "Claude Code" in b.text() and "ist richtig" in b.text()]
+    knoepfe = [b for b in _knoepfe(seite) if "Claude Code" in b.text() and "ist richtig" in b.text()]
     assert knoepfe
     knoepfe[0].click()
     assert genommen == [("Cloud-Code", "Claude Code")]
@@ -259,13 +262,10 @@ def test_jede_seite_kann_die_richtige_sein(qapp, tmp_path):
 def test_der_knopf_sagt_was_er_tut(qapp, tmp_path):
     """B-1: Jede uebernommene Regel ist eine GLOBALE Ersetzung — das muss am
     Knopf stehen, nicht erst hinterher auffallen."""
-    from PySide6.QtWidgets import QPushButton
-
     from fleech.usersettings import UserSettings
 
     seite, _ = _insights(tmp_path, UserSettings())
-    hinweise = [b.toolTip() for row in seite._advice_rows
-                for b in row.findChildren(QPushButton) if "ist richtig" in b.text()]
+    hinweise = [b.toolTip() for b in _knoepfe(seite) if "ist richtig" in b.text()]
     assert hinweise and all("überall" in h for h in hinweise)
 
 
@@ -276,7 +276,7 @@ def test_ignorieren_wirkt_in_beide_richtungen(qapp, tmp_path):
 
     settings = UserSettings()
     seite, _ = _insights(tmp_path, settings)
-    assert seite._advice_rows
+    assert _knoepfe(seite)
     settings.output.dictionary_ignores.append("claude code => cloud-code")
     seite.refresh()
     assert not any("ist richtig" in t for t in _knopftexte(seite))
@@ -297,7 +297,7 @@ def test_die_vorschlagskarte_rendert(qapp, tmp_path):
 
     seite, _ = _insights(tmp_path, UserSettings())
     seite.resize(1000, 700)
-    bild = seite._advice_frame.grab()
+    bild = seite.vorschlag.grab()
     assert not bild.isNull()
 
 

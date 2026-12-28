@@ -54,18 +54,13 @@ class SeiteAllgemein(DeineDaten, Tempo, Satzseite):
         self.neustart = Satz(tr("Das gilt nach einem Neustart von Fleech. {neustart}",
                                 neustart="{neustart}"),
                              {"neustart": self._knopf(tr("Jetzt neu starten"), self._starte_neu)})
-        self.eingeblendet = notiz()
-        self.eingeblendet.setHidden(True)
         return Gruppe(tr("Start und Sprache"), [
             self.wayland, self._satz("oberflaeche", sprache=sprache), self.neustart,
             self._haken("autostart"), self.autostart_warnung,
-            Ausserdem(tr("Name unter E-Mails, Einführung, Ausgeblendetes"), [
+            Ausserdem(tr("Name unter E-Mails, Einführung"), [
                 self._satz("name", name=name),
                 self._satz("einfuehrung", zeigen=self._knopf(tr("Einführung erneut zeigen"),
-                                                             self._zeige_einfuehrung)),
-                self._satz("ausgeblendet", zeigen=self._knopf(tr("Alles wieder einblenden"),
-                                                              self._blende_ein)),
-                self.eingeblendet])])
+                                                             self._zeige_einfuehrung))])])
 
     def _einfuegen(self) -> Gruppe:
         rohtext = self.felder.taste("recording.undo_hotkey", tr("Rohtext einsetzen"))
@@ -158,10 +153,6 @@ class SeiteAllgemein(DeineDaten, Tempo, Satzseite):
 
     def _zeige_einfuehrung(self) -> None:
         self._panel._show_onboarding()
-
-    def _blende_ein(self) -> None:
-        self.eingeblendet.setText(self._panel._restore_cards())
-        self.eingeblendet.setHidden(False)
 
     def _teste_banner(self) -> None:
         self._panel._test_hooks.get("toast", _nichts)()

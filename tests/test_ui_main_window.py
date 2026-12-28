@@ -9,7 +9,7 @@ import pytest
 pytest.importorskip("PySide6")
 
 from fleech.usersettings import UserSettings
-from uihelpers import make_main_window
+from uihelpers import make_main_window, warte_statistik
 
 
 def test_settings_panel_builds_all_pages(qapp, tmp_path, monkeypatch):
@@ -85,7 +85,7 @@ def test_main_window_navigation_and_refresh(qapp, tmp_path, monkeypatch):
     window, _p, _st, _s, _c = make_main_window(tmp_path, monkeypatch, with_data=True)
     window.show_page("insights")
     assert window._stack.currentIndex() == 1
-    assert window.insights._words_value.text() != "0"   # Daten kamen an
+    assert warte_statistik(window).stand.stats.total_words > 0      # Daten kamen an
     window.show_page("home")
     assert window._stack.currentIndex() == 0
     assert len(window.home.liste.eintraege()) == 3
@@ -100,7 +100,8 @@ def test_main_window_empty_store_shows_hint(qapp, tmp_path, monkeypatch):
     window, _p, _st, _s, _c = make_main_window(tmp_path, monkeypatch, with_data=False)
     window.show_page("home")     # darf ohne Daten nicht crashen
     window.show_page("insights")
-    assert window.insights._words_value.text() == "0"
+    seite = warte_statistik(window)
+    assert "nichts auszuwerten" in seite._meldung.texte[0].text() and seite.antwort.isHidden()
 
 def _accent_fraction(pixmap, y: int, accent_hex: str, tol: int = 30) -> float:
     """Anteil (0..1) der Bildbreite bei Zeile y, der in Akzentfarbe gemalt ist —
@@ -138,42 +139,6 @@ def test_usage_bar_fill_proportional_to_share(qapp):
         frac = _accent_fraction(bar.grab(), bar.height() // 2, ACCENT_DIM)
         assert lo <= frac <= hi, f"share={share}: gefuellt={frac:.2f}"
 
-def test_insights_usage_bars_stay_proportional_with_tiny_shares(qapp, tmp_path, monkeypatch):
-    """Wie oben, aber End-to-End durch die echte InsightsPage.refresh()-Verdrahtung
-    (Store → app_usage-Shares → UsageBar.set_share). Die Balkenbreite wird explizit
-    gesetzt statt vom Stretch-Layout erwartet — unter der Offscreen-Testplattform
-    loest QHBoxLayout-Stretch keine realistische Breite auf (bleibt bei wenigen px,
-    unabhaengig vom Fix); das ist eine Plattform-Eigenheit, keine Regression.
-    WICHTIG: setFixedWidth() statt resize() — ein reines resize() auf einem Kind
-    eines LIVE Stretch-Layouts kann von grab() (loest intern einen Layout-Pass aus)
-    wieder ueberschrieben werden; setFixedWidth aendert die Size Policy und bleibt
-    ueber grab()-Aufrufe hinweg stabil (empirisch verifiziert)."""
-    import time
-
-    from fleech.history import DictationRecord
-    from fleech.ui.main_window import ACCENT_DIM, UsageBar
-
-    window, _p, store, _s, _c = make_main_window(tmp_path, monkeypatch)
-    now = time.time()
-    for i, (app_name, words) in enumerate(
-        [("Code.exe", 73), ("comet.exe", 13), ("Discord.exe", 11), ("javaw.exe", 3)]
-    ):
-        text = " ".join(["wort"] * words)
-        store.add(DictationRecord(ts=now - i, raw=text, cleaned=text,
-                                  audio_seconds=words / 2.0, app=app_name))
-    window.show_page("insights")
-
-    fractions = []
-    for row in window.insights._zeilen["apps"]:
-        bar = row.findChild(UsageBar)
-        bar.setFixedWidth(200)
-        frac = _accent_fraction(bar.grab(), bar.height() // 2, ACCENT_DIM)
-        fractions.append(round(frac, 2))
-    # Absteigend nach Anteil (Code 73 % > comet 13 % > Discord 11 % > javaw 3 %) —
-    # der urspruengliche Bug zeigte hier ueberall fast denselben (falschen) Wert.
-    assert fractions[0] > fractions[1] > fractions[2] > fractions[3]
-    assert fractions[0] > 0.6   # Code: deutlich mehr als die Haelfte gefuellt
-    assert fractions[3] < 0.25  # javaw (3 %): klar erkennbar als kleinster Balken
 
 def test_home_delete_single_entry(qapp, tmp_path, monkeypatch):
     window, _p, store, _s, _c = make_main_window(tmp_path, monkeypatch, with_data=True)
@@ -186,8 +151,8 @@ def test_home_delete_single_entry(qapp, tmp_path, monkeypatch):
     after = store.recent(limit=50)
     assert len(after) == 2
     assert victim_id not in [e["id"] for e in after]
-    # Insights zog automatisch mit (kein Crash, Store konsistent)
-    assert window.insights._words_value.text() != ""
+    window.show_page("insights")
+    assert warte_statistik(window).stand.stats.total_dictations == 2
 
 def test_history_delete_and_recent_has_id(tmp_path):
     import time
@@ -205,25 +170,6 @@ def test_history_delete_and_recent_has_id(tmp_path):
     store.delete(999999)  # nicht vorhanden → kein Fehler
     assert len(store.recent()) == 2
 
-def test_interface_toggles_hide_cards(qapp, tmp_path, monkeypatch):
-    window, _p, _st, settings, _c = make_main_window(tmp_path, monkeypatch, with_data=True)
-    ui = settings.interface
-    # Default: alles sichtbar (nicht explizit versteckt)
-    assert not window.insights._streak_frame.isHidden()
-
-    ui.insights_show_streak = False
-    ui.insights_show_app_usage = False
-    ui.insights_show_patterns = False
-    window.apply_interface()
-    assert window.insights._streak_frame.isHidden()
-    assert window.insights._usage_frame.isHidden()
-    assert window.insights._pattern_frame.isHidden()
-    # Die Wartezeit blieb unangetastet
-    assert not window.insights._processing_frame.isHidden()
-
-    ui.insights_show_streak = True
-    window.apply_interface()
-    assert not window.insights._streak_frame.isHidden()
 
 def test_interface_settings_roundtrip(tmp_path):
     import fleech.usersettings as us
@@ -243,8 +189,6 @@ def test_insights_advice_offers_one_click_rule(qapp, tmp_path, monkeypatch):
     wird jetzt per Klick eine Woerterbuch-Regel — ohne Umweg ueber die Einstellungen."""
     import time
 
-    from PySide6.QtWidgets import QPushButton
-
     from fleech.history import DictationRecord
 
     window, panel, store, settings, _changed = make_main_window(tmp_path, monkeypatch)
@@ -256,12 +200,12 @@ def test_insights_advice_offers_one_click_rule(qapp, tmp_path, monkeypatch):
             mode="cleanup", tier="simple", status="ok", stt_ms=200, llm_ms=900,
         ))
     window.show_page("insights")
-    qapp.processEvents()
+    seite = warte_statistik(window)
     # isHidden() statt isVisible(): ohne gezeigtes Fenster ist Letzteres immer False.
-    assert not window.insights._advice_frame.isHidden()
+    assert not seite.vorschlag.isHidden()
 
-    buttons = [b for b in window.insights._advice_frame.findChildren(QPushButton)
-               if b.text().startswith("Als Regel")]
+    buttons = [b for z in seite.vorschlaege.reihen.zeilen for b in z.knoepfe
+               if b.text() == "Immer so schreiben"]
     assert buttons, "kein Ein-Klick-Vorschlag erzeugt"
     buttons[0].click()
     qapp.processEvents()
@@ -298,29 +242,7 @@ def test_karten_ausblenden_und_zurueckholen(qapp, tmp_path, monkeypatch):
     assert "interface" in changed
     assert "2 Bereich(e)" in panel._cards_hint.text()
 
-def test_karte_ausblenden_schreibt_die_einstellung(qapp, tmp_path, monkeypatch):
-    """Das Kontextmenue setzt das Feld, versteckt die Karte und meldet es."""
-    _w, panel, _st, settings, changed = make_main_window(tmp_path, monkeypatch)
-    frame = _w.insights._usage_frame
-    assert frame.property("hide_attr") == "insights_show_app_usage"
 
-    # Menue-Ausfuehrung ist nicht testbar (blockierendes exec) — die Wirkung schon.
-    setattr(settings.interface, frame.property("hide_attr"), False)
-    settings.save()
-    frame.hide()
-    panel._on_changed("interface")
-
-    assert settings.interface.insights_show_app_usage is False
-    assert frame.isHidden()
-    assert "interface" in changed
-
-def test_streak_calendar_render(qapp, tmp_path, monkeypatch):
-    import datetime as dt
-
-    window, _p, _st, _s, _c = make_main_window(tmp_path, monkeypatch, with_data=True)
-    window.insights.refresh()
-    window.insights._calendar.set_data({dt.date.today().isoformat(): 5})
-    assert not window.insights._calendar.grab().isNull()
 
 def test_woerter_karte_zeigt_einen_buchvergleich():
     """Die Zeile unter „Wörter diktiert" trug bis v3.7.3 den Lokal-Anteil. Seit es
@@ -336,7 +258,7 @@ def _advice_page(tmp_path, settings, pairs):
     import time as _t
 
     from fleech.history import DictationRecord, HistoryStore
-    from fleech.ui.main_window import InsightsPage
+    from fleech.ui.weg.seite_statistik import SeiteStatistik
 
     store = HistoryStore(tmp_path / "advice.db")
     now = _t.time()
@@ -348,20 +270,14 @@ def _advice_page(tmp_path, settings, pairs):
                 app="Code.exe", mode="cleanup", tier="simple", status="ok",
                 stt_ms=200, llm_ms=800))
     taken: list = []
-    page = InsightsPage(store, on_add_rule=lambda w, r: taken.append((w, r)),
-                        settings=settings)
+    page = SeiteStatistik(store, settings, on_add_rule=lambda w, r: taken.append((w, r)))
     page.refresh()
+    warte_statistik(page)
     return page, taken
 
 def _advice_labels(page):
-    from PySide6.QtWidgets import QLabel
-
-    out = []
-    for row in page._advice_rows:
-        label = row if isinstance(row, QLabel) else row.findChild(QLabel)
-        if label is not None:
-            out.append(label.text())
-    return out
+    warte_statistik(page)
+    return [z._satz.text() for z in page.vorschlaege.reihen.zeilen]
 
 def test_uebernommene_regel_verschwindet_dauerhaft(qapp, tmp_path):
     """Der Fehler, den der Nutzer gemeldet hat: Die Korrektur-Paare bleiben in der
@@ -402,18 +318,17 @@ def test_ignorieren_wirkt_ueber_die_sichtbare_liste(qapp, tmp_path, monkeypatch)
     assert any("kimano" in t for t in _advice_labels(page))
 
 def test_ignorieren_knopf_schreibt_in_die_ignorier_liste(qapp, tmp_path, monkeypatch):
-    from PySide6.QtWidgets import QPushButton
     from fleech.usersettings import UserSettings
 
     settings = UserSettings()
     monkeypatch.setattr(UserSettings, "save", lambda self, path=None: None)
     notified: list = []
     page, _taken = _advice_page(tmp_path, settings, [("kimano", "Kimono")])
-    page._on_ignored = lambda: notified.append(True)
+    page.vorschlaege._on_ignoriert = lambda: notified.append(True)
 
-    buttons = page._advice_rows[0].findChildren(QPushButton)
-    ignore = [b for b in buttons if b.text() == "Ignorieren"]
-    assert ignore, "Ignorieren-Knopf fehlt"
+    ignore = [b for b in page.vorschlaege.reihen.zeilen[0].knoepfe
+              if b.text() == "Nicht mehr fragen"]
+    assert ignore, "Knopf zum Ablehnen fehlt"
     ignore[0].click()
 
     assert "kimano => kimono" in settings.output.dictionary_ignores

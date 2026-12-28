@@ -19,13 +19,13 @@ from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import QToolTip, QWidget
 
 from ...i18n import dezimal, tr
-from ...kennzahlen import Tageswert, perzentil
+from ...kennzahlen import NEUN_VON_ZEHN_AB, Tageswert, perzentil
 from ..theme import (
     ACCENT, ACCENT_DIM, BG, FONT_MONO, FS_KLEIN, MUTED, TEXT_2, TRACK,
 )
-from .anzeigetext import datum
+from .anzeigetext import datum, tag_kurz
 
-_LINKS, _RECHTS, _OBEN, _UNTEN = 44, 8, 12, 22
+_LINKS, _RECHTS, _OBEN, _UNTEN = 54, 8, 12, 22        # links passt „0,25 s“
 
 
 def oberkante(werte: list[Tageswert]) -> float:
@@ -39,8 +39,13 @@ def oberkante(werte: list[Tageswert]) -> float:
 
 
 def satz(w: Tageswert) -> str:
-    zeile = tr("Median {median} s · 9 von 10 unter {p90} s", median=dezimal(w.median_ms / 1000, 1),
-               p90=dezimal(w.p90_ms / 1000, 1))
+    mitte, hoch = dezimal(w.median_ms / 1000, 1), dezimal(w.p90_ms / 1000, 1)
+    if w.diktate == 1:
+        zeile = f"{mitte} s"
+    elif w.diktate < NEUN_VON_ZEHN_AB:
+        zeile = tr("Median {median} s · höchstens {p90} s", median=mitte, p90=hoch)
+    else:
+        zeile = tr("Median {median} s · 9 von 10 höchstens {p90} s", median=mitte, p90=hoch)
     anzahl = tr("1 Diktat") if w.diktate == 1 else tr("{n} Diktate", n=w.diktate)
     return f"{datum(w.tag)} · {anzahl}\n{zeile}"
 
@@ -122,7 +127,7 @@ class WartezeitDiagramm(QWidget):
         jeder = max(1, math.ceil(breite * len(self._tage)
                                  / max(1, self.width() - _LINKS - _RECHTS)))
         for i in range(len(self._tage) - 1, -1, -jeder):
-            text = self._tage[i].strftime("%d.%m.")
+            text = tag_kurz(self._tage[i])
             w = fm.horizontalAdvance(text)
             x = min(max(self._x(i) - w / 2, _LINKS), self.width() - w)
             p.drawText(QPointF(x, self.height() - 5), text)

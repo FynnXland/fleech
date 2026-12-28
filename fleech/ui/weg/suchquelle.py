@@ -125,6 +125,13 @@ def ausschnitt(text: str, frage: str) -> str:
 # -- Einstellungen, Formate, Wörter ------------------------------------------------------------
 
 
+# Was auf der Statistik steht und niemand unter ihrem Namen sucht
+_IN_DER_STATISTIK = (
+    N_("Wo die Zeit bleibt"), N_("Wo es hakte"), N_("Vorschläge"), N_("Wartezeit je Tag"),
+    N_("Tipptempo in Wörtern pro Minute"), N_("Tempo je KI-Modell"), N_("Serie"),
+    N_("Deine Muster"), N_("Speicher"))
+
+
 class _Eintrag(NamedTuple):
     treffer: Treffer
     namen: list          # norm(), für den Rang
@@ -142,7 +149,8 @@ class Verzeichnis:
         self._einstellungen = [self._einstellung(k, saetze) for k in EINSTELLUNGEN]
         self._einstellungen.append(_Eintrag(
             Treffer("seite", tr("Statistik"), "", "insights"),
-            [norm(tr("Statistik")), "insights", "auswertung"], "", []))
+            [norm(tr("Statistik")), "insights", "auswertung"],
+            norm(" ".join(tr(n) for n in _IN_DER_STATISTIK)), []))
         self._formate = [self._format(p, k) for p, k in formatkoepfe]
         self._woerter = self._liste("wort", Listenquelle(settings.output))
         self._bausteine = self._liste("baustein", Bausteinquelle(settings.output))
@@ -225,6 +233,7 @@ def _naehe(frage: str, name: str) -> tuple:
 class Diktatfund(NamedTuple):
     treffer: list
     mehr: tuple = ()     # Filter, mit dem der Verlauf alle zeigt; () = es sind schon alle
+    unlesbar: bool = False                   # dann sagt eine leere Liste nichts
 
 
 def _schreibweisen(text: str) -> list[str]:
@@ -238,11 +247,12 @@ def _schreibweisen(text: str) -> list[str]:
 def suche_diktate(store, text: str, wann) -> Diktatfund:
     """Diktate, in denen es steht, und solche aus einer App dieses Namens; neueste zuerst.
 
-    Liest den ganzen Verlauf und gehört in den Hintergrund. `wann(zeitpunkt)` → „11:18“."""
+    Liest den ganzen Verlauf und gehört in den Hintergrund. `wann(zeitpunkt)` → „11:18“.
+    Lässt er sich nicht lesen, kommt die Ausnahme heraus."""
     funde: dict[int, tuple[dict, tuple]] = {}
     voll = ()
     for form in _schreibweisen(text):
-        geholt = store.search(text=form, limit=DIKTATE + 1)
+        geholt = store.search(text=form, limit=DIKTATE + 1, laut=True)
         if len(geholt) > DIKTATE:
             voll = voll or ("text", form)
         for e in geholt:
@@ -252,7 +262,7 @@ def suche_diktate(store, text: str, wann) -> Diktatfund:
         apps = [a for a in store.last_seen_apps()
                 if rang(frage, [norm(app_name(a))], "") in (0, 1, 2)][:_APPS]
         for app in apps:
-            geholt = store.search(app=app, limit=DIKTATE + 1)
+            geholt = store.search(app=app, limit=DIKTATE + 1, laut=True)
             if len(geholt) > DIKTATE:
                 voll = voll or ("app", app)
             for e in geholt:

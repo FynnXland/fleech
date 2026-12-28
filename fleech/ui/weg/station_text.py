@@ -139,7 +139,8 @@ class StationText(Eintragstaten, QWidget):
         if bis is None and not self.leiste.aktiv():
             return self.store.recent(limit=grenze)
         return self.store.search(text=self.leiste.suchtext(), app=self.leiste.app.wert(),
-                                 von=self.leiste.von(), bis=bis, limit=grenze)
+                                 von=self.leiste.von(), bis=bis, limit=grenze,
+                                 grund=self.leiste.grund.wert())
 
     def _alle_gezeigten(self) -> list[dict]:
         """Alles, was der Satz in der Leiste nennt, auch was noch nicht geladen ist."""
@@ -291,8 +292,8 @@ class StationText(Eintragstaten, QWidget):
         if self.waehle(nummer):
             self.liste.eintrag(nummer).setFocus(Qt.TabFocusReason)
 
-    def zeige_gefilterte(self, art: str, wert: str) -> None:
-        self.leiste.setze(art, wert)
+    def zeige_gefilterte(self, art: str, wert: str, zeitraum: str = "all") -> None:
+        self.leiste.setze(art, wert, zeitraum)
         if self._treffer:
             self.waehle(self._treffer[0]["id"])
             self.liste.eintrag(self.gewaehlt).setFocus(Qt.TabFocusReason)

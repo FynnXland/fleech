@@ -22,6 +22,8 @@ from ...history import HistoryStore
 from ...i18n import N_, dezimal, tr
 from ...milestones import word_milestone
 from ...profiles import anzeigename as profilname
+from ..weg.statistiksaetze import TAGESZEITEN as _DAYPART_LABELS
+from ..weg.statistiksaetze import wegnamen as _wegnamen
 from .anzeigetext import ganzzahl
 from .vorschlagskarte import VorschlaegeMixin
 from .wartezeitdiagramm import WartezeitDiagramm
@@ -36,30 +38,6 @@ from ..widgets import (
 )
 
 log = logging.getLogger(__name__)
-
-
-def _tier_names() -> tuple:
-    """Beschriftung der Routing-Stufen fuer die "Verarbeitung"-Karte.
-
-    A-2/E-10: „schnelles Modell / großes Modell" behauptet ein zweites, kleineres
-    Modell, das es seit v3.5.0 nicht mehr gibt (cleanup_fast ist BEWUSST dasselbe
-    Modell wie cleanup, siehe config.yaml). Solange das so ist, heissen die Stufen
-    ehrlich „kurzer Weg" (weniger Pruefung) und „voller Weg" — taucht kuenftig ein
-    wirklich anderes, schnelleres Modell auf, tragen sie wieder die alten Namen.
-    """
-    gleich = True
-    try:
-        from ...config import load_config
-
-        cfg = load_config()
-        gleich = cfg.llm_cleanup.model == cfg.llm_cleanup_fast.model
-    except Exception:
-        log.debug("Konfiguration fuer Routing-Beschriftung nicht lesbar.", exc_info=True)
-    if gleich:
-        return (("trivial", tr("ohne KI")), ("simple", tr("kurzer Weg")),
-                ("complex", tr("voller Weg")))
-    return (("trivial", tr("ohne KI")), ("simple", tr("schnelles Modell")),
-            ("complex", tr("großes Modell")))
 
 
 def _processing_summary(stats) -> str:
@@ -78,7 +56,7 @@ def _processing_summary(stats) -> str:
     shares = stats.tier_shares or {}
     if shares:
         teile.append(", ".join(f"{round(shares[key] * 100)} % {label}"
-                               for key, label in _tier_names() if key in shares))
+                               for key, label in _wegnamen() if key in shares))
     teile.append(tr("{n} % als Rohtext", n=round(stats.fallback_rate * 100)))
     return " · ".join(teile)
 
@@ -87,21 +65,6 @@ def _kurz(text: str) -> QLabel:
     lab = QLabel(text)
     lab.setStyleSheet(f"color: {MUTED}; font-size: {FS_KLEIN}pt;")
     return lab
-
-
-# Anzeigetexte fuer history.Stats.productive_daypart ("Deine Muster"-Karte).
-_DAYPART_LABELS = {
-    "morgens": N_("morgens (5–11 Uhr)"),
-    "mittags": N_("mittags (11–14 Uhr)"),
-    "nachmittags": N_("nachmittags (14–18 Uhr)"),
-    "abends": N_("abends (18–23 Uhr)"),
-    "nachts": N_("nachts (23–5 Uhr)"),
-}
-
-# `history.Stats.productive_weekday` liefert den deutschen Namen — übersetzt wird
-# beim Anzeigen. Die Liste markiert die Namen für den Sprachkatalog.
-_WOCHENTAGE = (N_("Montag"), N_("Dienstag"), N_("Mittwoch"), N_("Donnerstag"),
-               N_("Freitag"), N_("Samstag"), N_("Sonntag"))
 
 
 # Zeitraeume der Insights: (Schluessel, Beschriftung, Tage | None fuer „alles").

@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from ... import gruende
+from ...kennzahlen import LADEN_AB_MS
 from ...i18n import dezimal, tr
 from ...profiles import anzeigename
 from ...vorbereinigung import entferne_fuellwoerter
@@ -35,10 +36,6 @@ from ..umbruch import Umbruch
 from ..widgets import ton_icon
 from ..zweispalter import DetailSpalte
 from .anzeigetext import datum, dauer, formatname, modelle
-
-# Ab dieser Ladezeit war das Diktat merklich langsamer, weil die KI erst geladen
-# werden musste. Ein warmes Modell meldet rund 10 ms.
-LADEN_AB_MS = 500
 
 
 def sekunden(ms: float) -> str:

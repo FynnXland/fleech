@@ -26,6 +26,7 @@ from ..stt import create_stt
 from ..usersettings import UserSettings
 from .. import gruende, i18n
 from ..i18n import tr
+from ..injection import einfuegezeit
 from ..history import DictationRecord, HistoryStore
 from ..llm.mitschnitt import aufrufe_von
 from .main_window import MainWindow
@@ -456,6 +457,7 @@ class DesktopApp(
         import time as _time
 
         t0 = _time.monotonic()
+        einfuegezeit(getattr(self.pipeline, "injector", None))    # Reste von „Rohtext einsetzen“
         try:
             prof = self._app_profile_overrides()
             override, style_hints = prof.intervention, prof.style_hints
@@ -535,6 +537,7 @@ class DesktopApp(
                 status=result,
                 stt_ms=self.pipeline.last_stt_ms,
                 llm_ms=self.pipeline.last_llm_ms,
+                einfuegen_ms=einfuegezeit(getattr(self.pipeline, "injector", None)),
                 # Warum, unter welchem Profil, in welchem Fenster — und was die
                 # Roh-Guards weggeschnitten haben (V-1). Der Titel haengt an
                 # derselben Schranke wie der uebrige Verlauf (`save_history`, die

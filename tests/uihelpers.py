@@ -8,6 +8,21 @@ from fleech.usersettings import UserSettings
 from fleech.version import APP_VERSION
 
 
+def warte_statistik(fenster_oder_seite):
+    """Die Statistik rechnet im Hintergrund; hier warten, bis dasteht, was gefragt war."""
+    import time
+
+    from PySide6.QtWidgets import QApplication
+
+    seite = getattr(fenster_oder_seite, "insights", fenster_oder_seite)
+    ende = time.monotonic() + 20
+    while seite._bote.laeuft or seite._offen:
+        assert time.monotonic() < ende, "Statistik kam nicht"
+        QApplication.processEvents()
+        time.sleep(0.002)
+    return seite
+
+
 def make_main_window(tmp_path, monkeypatch, with_data=False):
     import time
 

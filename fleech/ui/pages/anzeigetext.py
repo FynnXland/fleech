@@ -32,6 +32,12 @@ def datum(tag: _dt.date) -> str:
     return f"{_MONATE_EN[tag.month - 1]} {tag.day}, {tag.year}"
 
 
+def tag_kurz(tag: _dt.date) -> str:
+    """Für eine Achse: „03.11.“ / „Nov 3“."""
+    return (tag.strftime("%d.%m.") if i18n.aktuell() == "de"
+            else f"{_MONATE_EN[tag.month - 1]} {tag.day}")
+
+
 def dauer(sekunden: float) -> str:
     """„0:07", „9:00", „1:02:05"."""
     s = max(0, round(float(sekunden or 0)))

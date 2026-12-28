@@ -199,7 +199,7 @@ def test_neues_diktat_erscheint_im_band(fenster, monkeypatch):
 
     from fleech.history import DictationRecord
 
-    fenster.show_page("insights")
+    fenster.show_page("allgemein")
     monkeypatch.setattr(type(fenster), "isVisible", lambda self: True)
     nr = fenster._store.add(DictationRecord(
         ts=time.time() + 5, raw="ganz neu", cleaned="Ganz neu.", audio_seconds=2, app="a.exe"))

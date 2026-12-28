@@ -76,6 +76,10 @@ SCHWANZ_OHNE_TON = N_("Text ohne Ton am Ende entfernt")
 # einzige Ort, an dem man sie spaeter noch findet (am 2026-10-02 fehlte eines).
 IN_ABLAGE = N_("Nicht eingefügt — lag nur in der Zwischenablage (spät fertig, anderes Fenster)")
 
+# -- Nie gespeichert, erst beim Auszaehlen vergeben (`kennzahlen.haken`) ----------------
+KI_GELADEN = N_("Die KI musste erst geladen werden")
+OHNE_ANGABE = N_("Unbereinigt eingefügt, der Grund ist nicht aufgezeichnet")
+
 # Etikett fuer die Zaehlzeile der Insights („Rückfälle: 2× Ollama, 1× Sinnumkehr").
 # Der volle Satz gehoert in den Einzelfall, nicht in eine Aufzaehlung.
 KURZFORM = {
@@ -106,7 +110,16 @@ KURZFORM = {
     WIEDERHOLUNG_INNEN: N_("Wiederholung"),
     SCHWANZ_OHNE_TON: N_("ohne Ton"),
     IN_ABLAGE: N_("nur Zwischenablage"),
+    KI_GELADEN: N_("KI geladen"),
+    OHNE_ANGABE: N_("ohne Angabe"),
 }
+
+
+def schluessel(teil: str) -> str:
+    """Der feste Satz hinter EINEM gespeicherten Grund, ohne Fundstelle. Unbekannte
+    (aeltere Fassungen) sind ihr eigener Schluessel."""
+    teil = (teil or "").strip()
+    return next((voll for voll in KURZFORM if teil.startswith(voll)), teil)
 
 
 def mit_detail(grund: str, detail: str) -> str:

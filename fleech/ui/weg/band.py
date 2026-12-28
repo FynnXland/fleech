@@ -44,6 +44,7 @@ class Station(QAbstractButton):
         self._bild = Diktatbild()
         self._stufe = HOCH
         self._zu = False
+        self._statt: tuple[str, str] | None = None
         self.setCheckable(True)
         self.setCursor(Qt.PointingHandCursor)
         self.setFocusPolicy(Qt.TabFocus)
@@ -62,12 +63,22 @@ class Station(QAbstractButton):
 
     def setze_bild(self, bild: Diktatbild) -> None:
         self._bild = bild
+        self._benenne()
+
+    def setze_angabe(self, statt: tuple[str, str] | None) -> None:
+        """(lang, kurz) statt der Angabe zum Diktat; None = wieder das Diktat."""
+        self._statt = statt
+        self._benenne()
+
+    def _benenne(self) -> None:
         angabe = self.angabe(kurz=False)
         self.setAccessibleName(tr("{name}: {wert}", name=self._titel, wert=angabe)
                                if angabe else self._titel)
         self.update()
 
     def angabe(self, kurz: bool) -> str:
+        if self._statt is not None:
+            return self._statt[kurz]
         b = self._bild
         if self.schluessel == "stimme":
             return b.laenge_kurz if kurz else b.laenge
@@ -219,6 +230,12 @@ class Band(QWidget):
     def setze_bild(self, bild: Diktatbild) -> None:
         for station in self.stationen.values():
             station.setze_bild(bild)
+
+    def setze_angaben(self, angaben: dict | None) -> None:
+        """Je Station (lang, kurz) über einen Zeitraum; None = wieder das Diktat. Nur für das
+        zugeklappte Band, offen zeichnet es die Spur des Diktats."""
+        for name, station in self.stationen.items():
+            station.setze_angabe(None if angaben is None else angaben.get(name, ("", "")))
 
     def setze_gewaehlt(self, schluessel: str) -> None:
         """„" = keine Station: Statistik oder Einstellungen sind offen."""

@@ -11,6 +11,23 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 7.8.0 — 2026-12-28
+
+*Noch nicht veröffentlicht. Achter Schritt zur neuen Oberfläche.*
+
+**Die Statistik sagt es in einem Satz.** Oben steht, wie schnell dein Text meist da ist und wie
+viele Diktate glatt ankamen. Darunter siehst du, wo die Zeit bleibt: Erkennen, KI oder Einfügen.
+Das Einfügen misst Fleech erst ab dieser Version, für ältere Diktate fehlt der Wert.
+
+**Wo es hakte, mit Ausweg.** Zu jedem Grund zeigt „Diktate zeigen“ die betroffenen Diktate im
+Verlauf. Gibt es eine passende Einstellung, führt ein Knopf direkt dorthin.
+
+**Geändert:** Einzelne Karten der Statistik lassen sich nicht mehr per Rechtsklick ausblenden,
+Nebensächliches ist jetzt zugeklappt.
+
+**Behoben:** Konnte die Suche den Verlauf nicht lesen, stand dort „Nichts gefunden“. Jetzt sagt sie,
+dass der Verlauf nicht lesbar war.
+
 ## 7.7.0 — 2026-12-28
 
 **Die neue Oberfläche ist da.** Seit 6.6.0 hat sich viel getan, hier das Wichtigste. Deine

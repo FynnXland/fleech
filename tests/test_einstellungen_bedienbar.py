@@ -171,7 +171,8 @@ def test_jede_bisherige_bezeichnung_steht_im_verzeichnis(app):
     from fleech.ui.widgets import _bezeichnung
 
     # „Sitzung“ ist nur ein Hinweis unter Wayland, „Bearbeiten“ ein zweiter Weg zu den Formaten.
-    woanders = {"Bearbeiten", "Sitzung", ""}
+    # „Ausgeblendetes“ holt Karten zurück, die es in Verlauf und Statistik nicht mehr gibt.
+    woanders = {"Bearbeiten", "Sitzung", "Ausgeblendetes", ""}
     bekannt = {wort for e in EINSTELLUNGEN.values() for wort in e.suche}
     panel = app[1]
     for i in range(len(panel.PAGES)):

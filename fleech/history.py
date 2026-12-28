@@ -83,7 +83,8 @@ CREATE TABLE IF NOT EXISTS dictations (
     profile TEXT NOT NULL DEFAULT '',
     title TEXT NOT NULL DEFAULT '',
     dropped TEXT NOT NULL DEFAULT '',
-    stt_modell TEXT NOT NULL DEFAULT ''
+    stt_modell TEXT NOT NULL DEFAULT '',
+    einfuegen_ms INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_dictations_ts ON dictations(ts);
 CREATE TABLE IF NOT EXISTS tagesbilanz (
@@ -113,6 +114,8 @@ _MIGRATION_COLUMNS = {
     "dropped": "TEXT NOT NULL DEFAULT ''",
     # Womit erkannt wurde (6.6.8); das KI-Modell steht je Aufruf in `ki_aufrufe`.
     "stt_modell": "TEXT NOT NULL DEFAULT ''",
+    # Wie lange das Einfuegen dauerte (`injection.einfuegezeit`); 0 = nicht gemessen.
+    "einfuegen_ms": "INTEGER NOT NULL DEFAULT 0",
 }
 
 # Die Felder einer Verlaufszeile (Timeline und Suche). `ki_modell` ist das Modell,
@@ -180,6 +183,7 @@ class DictationRecord:
     title: str = ""
     dropped: str = ""
     stt_modell: str = ""
+    einfuegen_ms: int = 0
     # Der KI-Austausch dieses Diktats (`llm/mitschnitt.KiAufruf`), abgelegt in
     # eigenen Tabellen (`kiverlauf.py`) — leer, wenn keine KI lief.
     ki: list = field(default_factory=list)
@@ -266,8 +270,8 @@ class HistoryStore:
                 cur = con.execute(
                     "INSERT INTO dictations (ts, raw, cleaned, words, corrected, "
                     "audio_seconds, app, mode, tier, status, stt_ms, llm_ms, "
-                    "reason, profile, title, dropped, stt_modell) "
-                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    "reason, profile, title, dropped, stt_modell, einfuegen_ms) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (
                         record.ts, record.raw, record.cleaned,
                         len(record.cleaned.split()),
@@ -276,7 +280,7 @@ class HistoryStore:
                         record.tier, record.status,
                         int(record.stt_ms), int(record.llm_ms),
                         record.reason, record.profile, record.title,
-                        record.dropped, record.stt_modell,
+                        record.dropped, record.stt_modell, int(record.einfuegen_ms),
                     ),
                 )
                 kiverlauf.speichere(con, cur.lastrowid, record.ki)
@@ -452,8 +456,13 @@ class HistoryStore:
         return [{**dict(r), "ton": (r["id"] in da) if da else None} for r in rows]
 
     def search(self, text: str = "", app: str = "", von: float | None = None,
-               bis: float | None = None, limit: int = 200) -> list[dict]:
+               bis: float | None = None, limit: int = 200, laut: bool = False,
+               grund: str = "") -> list[dict]:
         """Verlauf durchsuchen — Wortsuche, Anwendung, Zeitraum (V-12/H-4).
+
+        `grund`: nur Diktate, bei denen es daran hakte (Schluessel aus `kennzahlen.haken`).
+        `laut`: Ein Lesefehler kommt als Ausnahme heraus. Ohne das saehe er aus wie
+        „nichts gefunden".
 
         Bis 5.10.4 zeigte Home die 40 letzten Eintraege und sonst nichts; alles
         Aeltere war praktisch unerreichbar (bei 29 Diktaten am Tag also alles ab
@@ -487,6 +496,10 @@ class HistoryStore:
         if bis:
             bedingungen.append("ts <= ?")
             args.append(float(bis))
+        if grund:
+            bedingung, werte = kennzahlen.haken_bedingung(grund)
+            bedingungen.append(bedingung)
+            args += werte
         sql = felder + (" WHERE " + " AND ".join(bedingungen) if bedingungen else "")
         sql += " ORDER BY ts DESC LIMIT ?"
         args.append(max(1, int(limit)))
@@ -495,6 +508,8 @@ class HistoryStore:
                 con.row_factory = tresor.Row
                 rows = con.execute(sql, args).fetchall()
         except Exception:
+            if laut:
+                raise
             log.exception("Historie: Suche fehlgeschlagen.")
             return []
         return self._mit_ton(rows)
@@ -795,6 +810,12 @@ class HistoryStore:
         except Exception:
             log.exception("Historie: Kennzahlen nicht ermittelbar.")
             return kennzahlen.Kennzahlen()
+
+    def messwerte(self, seit: float | None, tage_seit: float) -> kennzahlen.Messwerte:
+        """Alles Gemessene fuer die Statistik auf einmal. Laesst sich der Verlauf nicht
+        lesen, kommt die Ausnahme heraus: Nullen waeren dort eine falsche Aussage."""
+        with self._connect() as con:
+            return kennzahlen.messwerte(con, seit, tage_seit)
 
     def wartezeit_je_tag(self, seit: float) -> list:
         try:

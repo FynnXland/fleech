@@ -154,6 +154,9 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   Suche (7.7.0): `suchquelle` (ohne Qt, was gefunden wird), `suche` (Feld, Tipp-Pause, Thread),
   `suchliste` (Treffer), `sprung`/`anspringen` (Ziel öffnen, hinrollen, Fokus). Neue Einstellung =
   Eintrag in `verzeichnis` mit Suchwörtern, sonst ist sie nicht zu finden. Der Suchtext geht nie ins Log.
+  Statistik (7.8.0): `seite_statistik` mit `statistiksaetze`, `statistikteile`, `vorschlaege`,
+  `zeitraumwahl`; gerechnet wird ohne Qt in `fleech/auswertung.py`. `hakstellen.ABHILFE` ordnet einem
+  Grund die passende Einstellung zu — neuer Grund = dort eintragen, falls es eine gibt.
   `fleech/wortvergleich.py` sagt, welche Wörter gestrichen oder geändert sind.
   `desktopapp/verworfen.py`: verworfene Aufnahme bis zum nächsten Diktat im Arbeitsspeicher.
 - **Oberfläche 7.0:** `zweispalter.py` (Liste +

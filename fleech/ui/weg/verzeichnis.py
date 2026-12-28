@@ -227,9 +227,6 @@ EINSTELLUNGEN: dict[str, Einstellung] = {
     "einfuehrung": _allgemein(
         N_("Mikrofon, Tasten und Formate noch einmal Schritt für Schritt: {zeigen}"), {},
         N_("Einführung")),
-    "ausgeblendet": _allgemein(
-        N_("Bereiche in Verlauf und Statistik, die du ausgeblendet hast: {zeigen}"), {},
-        N_("Ausgeblendetes")),
     # -- Allgemein: Tempo und Speicher
     "bereitschaft": _allgemein(
         N_("Nach einem Diktat bleibt die lokale KI {dauer} geladen."),

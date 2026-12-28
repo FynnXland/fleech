@@ -17,6 +17,21 @@ def inhalt(satzseiten) -> tuple[dict, list]:
     return saetze, koepfe
 
 
+def steht_da(fenster, schluessel: str) -> bool:
+    """Gibt es diese Einstellung mit den jetzigen Werten? „Ausweichen“ etwa nur bei lokaler KI."""
+    return getattr(fenster, EINSTELLUNGEN[schluessel].station).suchsaetze()[schluessel][1]
+
+
+def zur_einstellung(fenster, schluessel: str, wort: str) -> None:
+    zu(fenster, Treffer("einstellung", "", ziel=schluessel), wort)
+
+
+def zu_hakenden(fenster, grund: str, zeitraum: str) -> None:
+    """Der Verlauf mit genau den Diktaten, die ein Grund der Statistik zählt."""
+    fenster.show_page("home")
+    fenster.home.zeige_gefilterte("grund", grund, zeitraum)
+
+
 def zu(fenster, treffer: Treffer, suchtext: str) -> None:
     art, ziel = treffer.art, treffer.ziel
     if art == "seite":

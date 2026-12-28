@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-APP_VERSION = "7.7.0"  # Suche über Diktate, Einstellungen, Formate und Wörter
+APP_VERSION = "7.8.0"  # Statistik: wie schnell, wo die Zeit bleibt, wo es hakte
 
 
 def _read_build() -> str:

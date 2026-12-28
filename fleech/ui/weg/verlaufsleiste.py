@@ -6,13 +6,12 @@ genau das kommt auch in die Datei. Für alles auf einmal gibt es die Suche in de
 
 from __future__ import annotations
 
-import datetime as _dt
-import time as _time
-
 from PySide6.QtCore import QRect, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QHBoxLayout, QSizePolicy, QWidget
 
+from ...auswertung import seit
+from ...gruende import kurzform
 from ...i18n import N_, tr
 from ..theme import BG, FS_TEXT, TRACK
 from ..widgets import _suchfeld
@@ -23,7 +22,6 @@ from .wort import Auswahl
 
 ZEITRAEUME = (("all", N_("alle")), ("day", N_("nur heute")), ("week", N_("die letzten 7 Tage")),
               ("month", N_("die letzten 30 Tage")))
-_TAGE = {"week": 7, "month": 30}
 
 
 class _Filterwort(Auswahl):
@@ -39,9 +37,11 @@ class Verlaufsleiste(QWidget):
         super().__init__(parent)
         self.zeitraum = _Filterwort(tr("Zeitraum"), [(k, tr(t)) for k, t in ZEITRAEUME], "all")
         self.app = _Filterwort(tr("App"), [("", tr("allen Apps"))], "")
+        # Steht nur da, wenn man aus der Statistik kommt; „egal“ nimmt ihn wieder weg.
+        self.grund = _Filterwort(tr("Grund"), [("", tr("egal"))], "")
         self.satz = Satz(tr("Zeigt {zeitraum} aus {app}"),
-                         {"zeitraum": self.zeitraum, "app": self.app})
-        for wort in (self.zeitraum, self.app):
+                         {"zeitraum": self.zeitraum, "app": self.app, "grund": self.grund})
+        for wort in (self.zeitraum, self.app, self.grund):
             wort.gewaehlt.connect(self._melde)
         self.satz.setFont(satzschrift(self.satz.font(), pt=FS_TEXT))
         self.satz.wort_geaendert()
@@ -111,16 +111,14 @@ class Verlaufsleiste(QWidget):
     # -- Was eingestellt ist -------------------------------------------------------------
 
     def aktiv(self) -> bool:
-        return bool(self.suchtext() or self.app.wert() or self.zeitraum.wert() != "all")
+        return bool(self.suchtext() or self.app.wert() or self.grund.wert()
+                    or self.zeitraum.wert() != "all")
 
     def suchtext(self) -> str:
         return self.suche.text().strip()
 
     def von(self) -> float | None:
-        art = self.zeitraum.wert()
-        if art == "day":         # „nur heute“ heißt seit Mitternacht, nicht 24 Stunden
-            return _dt.datetime.combine(_dt.date.today(), _dt.time()).timestamp()
-        return _time.time() - _TAGE[art] * 86400 if art in _TAGE else None
+        return seit(self.zeitraum.wert())
 
     def setze_apps(self, prozesse: list[str]) -> None:
         self.app.setze_optionen([("", tr("allen Apps"))]
@@ -130,14 +128,17 @@ class Verlaufsleiste(QWidget):
         """Alles zeigen."""
         self.setze("text", "")
 
-    def setze(self, art: str, wert: str) -> None:
-        """Nur nach diesem Text (`art` „text“) oder dieser App filtern."""
+    def setze(self, art: str, wert: str, zeitraum: str = "all") -> None:
+        """Nur nach diesem Text (`art` „text“), dieser App oder diesem Grund filtern."""
         self.suche.blockSignals(True)
         self.suche.setText(wert if art == "text" else "")
         self.suche.blockSignals(False)
         self._pause.stop()
-        self.zeitraum.setze("all")
+        self.zeitraum.setze(zeitraum)
         self.app.setze(wert if art == "app" else "")
+        if art == "grund":
+            self.grund.setze_optionen([("", tr("egal")), (wert, kurzform(wert))])
+        self.grund.setze(wert if art == "grund" else "")
         self._melde()
 
     # -- Ereignisse ----------------------------------------------------------------------
@@ -157,6 +158,8 @@ class Verlaufsleiste(QWidget):
             self._melde()
 
     def _melde(self, *_args) -> None:
+        self.satz.setze_text(tr("Zeigt {zeitraum} aus {app}, Grund: {grund}")
+                             if self.grund.wert() else tr("Zeigt {zeitraum} aus {app}"))
         self.geaendert.emit()
 
     def minimumSizeHint(self) -> QSize:

@@ -56,6 +56,7 @@ from .weg.fusszeile import Fusszeile
 from .weg.kopfzeile import Kopfzeile, wann
 from .weg.masse import stufe
 from .weg.seite_allgemein import SeiteAllgemein
+from .weg.seite_statistik import SeiteStatistik
 from .weg.station_format import StationFormat
 from .weg import sprung
 from .weg.station_stimme import StationStimme
@@ -166,10 +167,13 @@ class MainWindow(QMainWindow):
                                 on_regel=self._add_dictionary_rule,
                                 on_aufbewahren=self._oeffne_datenschutz)
         self.home.diktat_gewaehlt.connect(self._zeige_diktat)
-        self.insights = InsightsPage(store, on_add_rule=self._add_dictionary_rule,
-                                     settings=settings,
-                                     on_ignored=self._reload_dictionary_editor,
-                                     kontext_fn=self._kontext_speicher)
+        self.insights = SeiteStatistik(
+            store, settings, self._add_dictionary_rule, self._reload_dictionary_editor,
+            self._kontext_speicher, partial(sprung.steht_da, self))
+        self.insights.geaendert.connect(self._zeige_zeitraum)
+        self.insights.einstellung_gewuenscht.connect(self._zur_einstellung)
+        self.insights.diktate_gewuenscht.connect(self._zu_hakenden)
+        self.kopf.nimm_zeitraum(self.insights.wahl)
         self.profiles = ProfilesPage(
             settings, store,
             on_changed=getattr(settings_panel, "_on_changed", None),
@@ -186,7 +190,6 @@ class MainWindow(QMainWindow):
         # Karten per Rechtsklick ausblendbar — ersetzt elf Checkboxen.
         _notify = getattr(settings_panel, "_on_changed", None)
         self.home.enable_hiding(settings, _notify)
-        self.insights.enable_hiding(settings, _notify)
         self._stack.addWidget(self.home)
         self._stack.addWidget(self.insights)
         self._stack.addWidget(self.profiles)
@@ -222,6 +225,12 @@ class MainWindow(QMainWindow):
 
     def _springe(self, treffer, suchtext: str) -> None:
         sprung.zu(self, treffer, suchtext)
+
+    def _zur_einstellung(self, schluessel: str, wort: str) -> None:
+        sprung.zur_einstellung(self, schluessel, wort)
+
+    def _zu_hakenden(self, grund: str, zeitraum: str) -> None:
+        sprung.zu_hakenden(self, grund, zeitraum)
 
     def keyPressEvent(self, event) -> None:
         # Hier kommt nur an, was niemand sonst wollte: Lostippen im Verlauf sucht.
@@ -342,8 +351,15 @@ class MainWindow(QMainWindow):
         station = {"home": "text"}.get(seite, seite)
         self.band.setze_gewaehlt(station if station in dict(STATIONEN) else "")
         # Die bisherigen Ansichten gehören zu „Allgemein“, von dort führt der Weg hin.
+        self._zeige_zeitraum()
         self.kopf.setze_gewaehlt("allgemein" if seite in ("settings", *self._REITER) else seite)
         self._ordne_rahmen()
+
+    def _zeige_zeitraum(self) -> None:
+        """Kopfzeile und Band sprechen auf der Statistik vom Zeitraum, sonst vom Diktat."""
+        an = self._stack.currentWidget() is self.insights
+        self.kopf.zeige_zeitraum(an)
+        self.band.setze_angaben(self.insights.bandangaben() if an else None)
 
     # -- Das Diktat im Band ---------------------------------------------------------
 
@@ -404,11 +420,9 @@ class MainWindow(QMainWindow):
     def apply_interface(self) -> None:
         """UI-Bausteine gemaess settings.interface schalten (live aus den Settings)."""
         self.home.apply_interface(self.settings.interface)
-        self.insights.apply_interface(self.settings.interface)
 
     def _on_history_edited(self) -> None:
-        """Nach dem Loeschen eines einzelnen Verlaufseintrags: Insights nachziehen."""
-        self.insights.refresh()
+        """Ein Diktat geloescht oder verbessert. Die Statistik rechnet beim Oeffnen neu."""
         self._stelle_pfeile()
 
     def refresh_data(self) -> None:

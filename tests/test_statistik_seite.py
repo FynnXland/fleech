@@ -1,16 +1,14 @@
-"""Die Statistik 7.0: Wartezeit je Tag, Tempo je Modell, Gruende, Annahme Tipptempo."""
+"""Kennzahlen und Diagramm der Statistik; die Seite prüft `test_weg_statistik.py`."""
 
 import datetime as dt
 import time
 
 import pytest
 
-from fleech import gruende
 from fleech.history import DictationRecord, HistoryStore
 from fleech.kennzahlen import Tageswert
 from fleech.llm.mitschnitt import KiAufruf
 from fleech.ui.pages.wartezeitdiagramm import WartezeitDiagramm, oberkante, satz
-from fleech.usersettings import UserSettings
 
 HEUTE = dt.date(2026, 12, 23)
 
@@ -70,51 +68,8 @@ def test_diagramm_zeigt_tag_unter_der_maus(qapp):
     d.zeige([_tag(HEUTE), _tag(HEUTE - dt.timedelta(days=9), n=1)], 14, heute=HEUTE)
     assert d._tag_bei(d._x(13)) == HEUTE
     assert d._tag_bei(d._x(8)) is None                    # kein Diktat, kein Tooltip
-    assert "Median 0,8 s · 9 von 10 unter 1,4 s" in satz(_tag(HEUTE))
+    assert "Median 0,8 s · höchstens 1,4 s" in satz(_tag(HEUTE))
+    assert "Median 0,8 s · 9 von 10 höchstens 1,4 s" in satz(_tag(HEUTE, n=10))
+    assert satz(_tag(HEUTE, n=1)).endswith("\n0,8 s")
     assert "1 Diktat" in d.accessibleDescription()
     assert not d.grab().isNull()
-
-
-@pytest.fixture
-def seite(qapp, store, tmp_path, monkeypatch):
-    import fleech.usersettings as us
-    from fleech.ui.pages.insights import InsightsPage
-
-    monkeypatch.setattr(us, "SETTINGS_PATH", tmp_path / "settings.json")
-    return InsightsPage(store, settings=UserSettings())
-
-
-def test_gruende_und_formate_als_liste(seite, store):
-    _diktat(store, reason=gruende.OLLAMA)
-    _diktat(store, reason=gruende.OLLAMA, profile="E-Mail")
-    _diktat(store, reason=gruende.mit_detail(gruende.SINN_GEDREHT, "1 Zahl fehlt"))
-    seite.refresh()
-    texte = [z.layout().itemAt(0).widget()._full for z in seite._zeilen["gruende"]]
-    assert texte == ["Ollama", "Sinnumkehr"]
-    # Diktate ohne Angabe liefen mit den allgemeinen Vorgaben, also „Standard".
-    formate = [z.layout().itemAt(0).widget()._full for z in seite._zeilen["formate"]]
-    assert formate == ["Standard", "E-Mail"]
-
-
-def test_ohne_daten_sagt_jede_liste_etwas(seite):
-    seite.refresh()
-    assert all(len(z) == 1 and z[0].text() for z in seite._zeilen.values())
-
-
-def test_tipptempo_aendert_die_ersparnis_und_wird_gespeichert(seite, store):
-    for _ in range(3):
-        store.add(DictationRecord(ts=time.time(), raw="a", cleaned="wort " * 200,
-                                  audio_seconds=60.0, stt_ms=100, llm_ms=100))
-    seite.refresh()
-    vorher = seite._zahlen["gespart"][0].text()
-    seite._tippen.setValue(80)
-    assert seite._zahlen["gespart"][0].text() != vorher
-    assert seite._settings.interface.tipptempo == 80
-
-
-def test_schmal_stehen_die_abschnitte_untereinander(seite):
-    seite._ordne(1)
-    stellen = [seite._gitter.getItemPosition(seite._gitter.indexOf(t))[:2] for t in seite._teile]
-    assert stellen == [(i, 0) for i in range(6)]
-    seite._ordne(2)
-    assert seite._gitter.getItemPosition(seite._gitter.indexOf(seite._usage_frame))[:2] == (0, 1)

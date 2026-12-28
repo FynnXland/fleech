@@ -302,16 +302,6 @@ def test_erneut_speichern_schreibt_keine_alten_textfelder(fenster):
     assert (neu.general.display_name, neu.output.trigger_word) == ("Alex Beispiel", "Bonsai")
 
 
-def test_ausgeblendetes_kommt_zurueck(fenster):
-    from dataclasses import fields
-
-    ui = fenster.settings.interface
-    name = next(f.name for f in fields(ui) if "_show_" in f.name)
-    setattr(ui, name, False)
-    fenster.allgemein._blende_ein()
-    assert getattr(ui, name) is True and "wieder eingeblendet" in fenster.allgemein.eingeblendet.text()
-
-
 def test_oeffnen_aendert_nichts(fenster):
     from bedienprobe import flach
 

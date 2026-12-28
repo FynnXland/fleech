@@ -4,6 +4,7 @@
   "Pfeiltasten wählen, Enter öffnet, Esc schließt.": "Arrow keys choose, Enter opens, Esc closes.",
   "Tipp ein Wort aus einem Diktat, eine App oder eine Einstellung, etwa „Mikrofon“.": "Type a word from a dictation, an app or a setting, such as “microphone”.",
   "Diktate werden durchsucht …": "Searching dictations …",
+  "Der Verlauf ließ sich nicht lesen, deshalb fehlen Diktate. Gesucht wurde nur in Einstellungen, Formaten und Wörtern.": "The history could not be read, so dictations are missing. Only settings, formats and words were searched.",
   "Strg+K": "Ctrl+K",
   "Nichts gefunden für „{suche}“. Gesucht wird in Diktaten, Formaten, Wörtern und Einstellungen.": "Nothing found for “{suche}”. The search covers dictations, formats, words and settings.",
   "Suchergebnis": "Search results",

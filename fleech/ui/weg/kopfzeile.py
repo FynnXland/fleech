@@ -121,7 +121,8 @@ class Kopfzeile(QWidget):
         for w in (self.aelter, self._wann, self.neuer, self.klappe):
             self._lay.addWidget(w)
         self._lay.addStretch(1)
-        self.suchfeld = None
+        self.suchfeld = self.zeitraum = None
+        self._mit_zeitraum = False
         for schluessel, knopf in self.seiten.items():
             knopf.setCheckable(True)
             knopf.setProperty("seite", schluessel)
@@ -137,6 +138,22 @@ class Kopfzeile(QWidget):
         self.suchfeld = feld
         self._lay.insertWidget(self._lay.indexOf(self.seiten["insights"]), feld, 10)
 
+    def nimm_zeitraum(self, wahl) -> None:
+        """Steht anstelle des Diktats da, solange die Statistik offen ist."""
+        self.zeitraum = wahl
+        self._lay.insertWidget(self._lay.indexOf(self.aelter), wahl)
+        self.zeige_zeitraum(False)
+
+    def zeige_zeitraum(self, an: bool) -> None:
+        self._mit_zeitraum = an
+        self.zeitraum.setHidden(not an)
+        self._wann.setHidden(an)
+        self._zeige_pfeile()
+
+    def _zeige_pfeile(self) -> None:
+        for pfeil in (self.aelter, self.neuer):
+            pfeil.setHidden(self._mit_zeitraum or not self._mit_diktat)
+
     def _geklickt(self) -> None:
         self.seite_gewaehlt.emit(str(self.sender().property("seite")))
 
@@ -150,8 +167,8 @@ class Kopfzeile(QWidget):
         self._wann.setText(text or tr("Noch kein Diktat"))
         farbe = AUF_BAND if text else AUF_BAND_2
         self._wann.setStyleSheet(f"color: {farbe}; font-size: {FS_TEXT}pt; font-weight: 500;")
-        self.aelter.setHidden(not text)
-        self.neuer.setHidden(not text)
+        self._mit_diktat = bool(text)
+        self._zeige_pfeile()
         self.aelter.setEnabled(gibt_aelteres)
         self.neuer.setEnabled(gibt_neueres)
 
