@@ -164,12 +164,15 @@ EINSTELLUNGEN: dict[str, Einstellung] = {
         {"formeln": "math.enabled"}, N_("Formel-Erkennung"), N_("Mathe"), N_("LaTeX")),
     # -- Format: Formate und Apps
     "formate": _format(
-        N_("Ein Format bestimmt, was aus deinem Diktat wird. In den Apps, die du ihm gibst, "
-           "gilt es von selbst."), {},
+        N_("Ein Format bestimmt, was aus deinem Diktat wird und in welchen Apps das gilt. "
+           "Klick eins an, um es zu ändern."), {},
         N_("Formate"), N_("Format anlegen"), N_("Apps"), N_("Farbe"), N_("Fenstertitel"),
-        N_("Übersetzen in"), N_("Schnellwechsel"), N_("Anweisung an die KI ansehen …"),
+        N_("Übersetzen in"), N_("Anweisung an die KI ansehen …"),
         N_("Diktat direkt abschicken"), N_("Safe-Word (gesprochen)")),
-    # -- Format: wer formt
+    "schnellwechsel": _format(
+        N_("In {app} bietet der Schnellwechsel nur an, was hier angehakt ist."), {},
+        N_("Schnellwechsel")),
+    # -- Format: KI
     "wer_formt": _format(
         N_("Den Text formt {ki} und greift dabei {eingriff} ein."),
         {"ki": "ki.anbieter", "eingriff": "output.intervention"},

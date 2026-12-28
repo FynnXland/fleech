@@ -103,6 +103,14 @@ class Formatliste(QWidget):
             self._oeffne(zeile)
         self.geklappt.emit(zeile.kopf)
 
+    def klappe_auf(self, profil: dict) -> Formatzeile | None:
+        """Dieses Format öffnen, ein anderes geht dafür zu. None = gibt es nicht (mehr)."""
+        zeile = next((z for z in self.zeilen if z.profil is profil), None)
+        if zeile is not None and zeile.innen is None:
+            self.schliesse()
+            self._oeffne(zeile)
+        return zeile
+
     def schliesse(self) -> None:
         offen = self.offene()
         if offen is not None:

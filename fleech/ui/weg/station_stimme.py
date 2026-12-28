@@ -72,7 +72,7 @@ class StationStimme(Satzseite):
         return Gruppe(tr("Mikrofon"), [
             self._satz("mikrofon", mikrofon=self.mikrofon),
             Ausserdem(tr("gesperrte Geräte"), [
-                f.textfeld("gesperrt", "\n", "CABLE Output\nVoicemeeter", "microphone")])])
+                self._textfeld("gesperrt", "\n", "CABLE Output\nVoicemeeter", "microphone")])])
 
     @staticmethod
     def _mikrofone(namen) -> list:
@@ -153,7 +153,7 @@ class StationStimme(Satzseite):
             self._haken("spiele", spielpille=spielpille, spiellaut=spiellaut),
             self._haken("nicht_stoeren"),
             Ausserdem(tr("Ausnahmen für Spiele, Töne bei „Nicht stören“, Ton bei Wichtigem"), [
-                f.textfeld("kein_spiel", ",", "mpv.exe, vlc.exe"),
+                self._textfeld("kein_spiel", ",", "mpv.exe, vlc.exe"),
                 self._haken("stumm"), self._haken("wichtiger_ton")])])
 
     # -- Anzeigen ----------------------------------------------------------------------

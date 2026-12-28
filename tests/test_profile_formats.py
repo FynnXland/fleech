@@ -10,7 +10,7 @@ import pytest
 from fleech.profiles import (
     PROFILE_FORMATS,
     REWRITING_FORMATS,
-    ensure_default_profile,
+    lege_vorlagen_nach,
     profile_mode,
 )
 
@@ -60,7 +60,7 @@ def test_formate_sind_benannt_und_eindeutig():
 def test_email_und_prompt_profil_werden_nachgezogen():
     """Bestandsinstallationen haben die beiden Profile noch nicht."""
     items = [{"name": "Standard", "default": True}]
-    ensure_default_profile(items)
+    lege_vorlagen_nach(items)
     modi = {profile_mode(i) for i in items}
     assert "email" in modi and "prompt" in modi
 
@@ -71,14 +71,14 @@ def test_vorhandenes_format_wird_nicht_doppelt_angelegt():
              {"name": "Mail an Kunden", "mode": "email"},
              {"name": "Prompts", "mode": "prompt"},
              {"name": "Kurzfassung", "mode": "summary"}]
-    ensure_default_profile(items)
+    lege_vorlagen_nach(items)
     assert len(items) == 4
 
 
 def test_zusammenfassen_wird_nachgezogen():
     """Das Profil, das der Nutzer sich ausdruecklich gewuenscht hat."""
     items = [{"name": "Standard", "default": True}]
-    ensure_default_profile(items)
+    lege_vorlagen_nach(items)
     assert "summary" in {profile_mode(i) for i in items}
 
 

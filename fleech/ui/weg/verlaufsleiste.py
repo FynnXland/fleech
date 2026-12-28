@@ -1,7 +1,7 @@
 """Die Leiste über den Diktaten: „Zeigt alle aus allen Apps“, Suche, Sichern.
 
 Der Satz ist der Filter. Er sagt immer die Wahrheit darüber, was darunter steht, und
-genau das kommt auch in die Datei. Die Suche zieht später in die Kopfzeile um.
+genau das kommt auch in die Datei. Für alles auf einmal gibt es die Suche in der Kopfzeile.
 """
 
 from __future__ import annotations
@@ -128,12 +128,16 @@ class Verlaufsleiste(QWidget):
 
     def zuruecksetzen(self) -> None:
         """Alles zeigen."""
+        self.setze("text", "")
+
+    def setze(self, art: str, wert: str) -> None:
+        """Nur nach diesem Text (`art` „text“) oder dieser App filtern."""
         self.suche.blockSignals(True)
-        self.suche.clear()
+        self.suche.setText(wert if art == "text" else "")
         self.suche.blockSignals(False)
         self._pause.stop()
         self.zeitraum.setze("all")
-        self.app.setze("")
+        self.app.setze(wert if art == "app" else "")
         self._melde()
 
     # -- Ereignisse ----------------------------------------------------------------------

@@ -57,9 +57,11 @@ from .weg.kopfzeile import Kopfzeile, wann
 from .weg.masse import stufe
 from .weg.seite_allgemein import SeiteAllgemein
 from .weg.station_format import StationFormat
+from .weg import sprung
 from .weg.station_stimme import StationStimme
 from .weg.station_text import StationText
 from .weg.station_woerter import StationWoerter
+from .weg.suche import Suche
 from ..protokolltext import inhalt
 
 
@@ -208,12 +210,23 @@ class MainWindow(QMainWindow):
         layout.addWidget(content, 1)
         layout.addWidget(self.fuss)
         self.settings_panel._nav.currentRowChanged.connect(self._markiere_seite)
+        self.suche = Suche(self, settings, store, partial(sprung.inhalt, self._satzseiten))
+        self.suche.gewaehlt.connect(self._springe)
+        self.kopf.nimm_suchfeld(self.suche.feld)
 
         self.apply_interface()
         self.show_page("home")
         self._ordne_rahmen()
 
     # -- Navigation ---------------------------------------------------------------
+
+    def _springe(self, treffer, suchtext: str) -> None:
+        sprung.zu(self, treffer, suchtext)
+
+    def keyPressEvent(self, event) -> None:
+        # Hier kommt nur an, was niemand sonst wollte: Lostippen im Verlauf sucht.
+        if not (self._stack.currentWidget() is self.home and self.suche.tippe(event)):
+            super().keyPressEvent(event)
 
     def _kontext_speicher(self):
         """Verbindung zum Projekt-Gedaechtnis fuer die Insights-Seite (V-14)."""

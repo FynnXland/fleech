@@ -5,6 +5,7 @@ aufbauen koennen, ohne den Aufbau zu kopieren.
 """
 
 from fleech.usersettings import UserSettings
+from fleech.version import APP_VERSION
 
 
 def make_main_window(tmp_path, monkeypatch, with_data=False):
@@ -18,6 +19,9 @@ def make_main_window(tmp_path, monkeypatch, with_data=False):
     from fleech.ui.settings_window import SettingsPanel
 
     settings = UserSettings()
+    # Wie in der App, dort kommen sie immer aus `load()`: Ohne Version gälte eine
+    # gespeicherte Datei beim nächsten Laden als eine von vor 5.12.0.
+    settings.general.last_version = APP_VERSION
     store = HistoryStore(tmp_path / "history.db")
     if with_data:
         for i, app_name in enumerate(("Code.exe", "comet.exe", "Code.exe")):

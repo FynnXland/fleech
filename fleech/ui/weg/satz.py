@@ -18,11 +18,13 @@ import re
 import string
 from math import ceil
 
-from PySide6.QtCore import QEvent, QPointF, QRect, QRectF, QSize
+from PySide6.QtCore import QEvent, QPointF, QRect, QRectF, QSize, QTimer
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
-from ..theme import AUF_WARNUNG, DEAKTIVIERT, FS_KLEIN, FS_WORT, TEXT, WARNUNG_FLAECHE
+from ..theme import (
+    AUF_WARNUNG, DEAKTIVIERT, FS_KLEIN, FS_WORT, ROW_HOVER, TEXT, WARNUNG_FLAECHE,
+)
 
 # Schriftgröße der Sätze und ihrer Wörter.
 SATZ_PT = FS_WORT
@@ -31,6 +33,7 @@ ZEILE = 28           # Mindesthöhe einer Zeile
 RAND = 4             # oben und unten
 HOECHSTBREITE = 640  # breiter wird kein Satz: Lange Zeilen liest niemand gern
 SCHMALSTES_WORT = 40
+HERVOR_MS = 2500
 
 
 def satzschrift(basis: QFont, fett: bool = False, pt: float = SATZ_PT) -> QFont:
@@ -105,6 +108,7 @@ class Satz(QWidget):
         super().__init__(parent)
         self._woerter = dict(woerter or {})
         self._einzug = einzug
+        self._hervor = False
         self._klumpen: list = []
         self._malen: list[tuple[QPointF, str]] = []       # Grundlinie und Text
         self._warnungen: list[tuple[QPointF, str]] = []
@@ -142,6 +146,25 @@ class Satz(QWidget):
         """Der ganze Satz mit den eingestellten Werten."""
         return " ".join("".join(t if art == "text" else self._wert(self._woerter[t])
                                 for art, t in k) for k in self._klumpen)
+
+    def fuer_die_suche(self) -> str:
+        """Der Satz ohne Knöpfe, die neben einem Wert stehen: „… OpenAI: gespeichert“ und
+        nicht auch noch „Schlüssel entfernen“."""
+        mit_wert = any(hasattr(w, "satzwert") for w in self._sichtbare())
+        teile = ("".join(t if art == "text" else "" if mit_wert and not hasattr(
+            self._woerter[t], "satzwert") else self._wert(self._woerter[t]) for art, t in k)
+            for k in self._klumpen)
+        return " ".join(t for t in teile if t)
+
+    def hebe_hervor(self) -> None:
+        """Nach einem Sprung hierher kurz hinterlegt, damit das Auge ihn findet."""
+        self._hervor = True
+        self.update()
+        QTimer.singleShot(HERVOR_MS, self, self._beruhige)
+
+    def _beruhige(self) -> None:
+        self._hervor = False
+        self.update()
 
     @staticmethod
     def _wert(w: QWidget) -> str:
@@ -275,6 +298,8 @@ class Satz(QWidget):
 
     def paintEvent(self, _event) -> None:
         p = QPainter(self)
+        if self._hervor:
+            p.fillRect(self.rect(), QColor(ROW_HOVER))
         p.setPen(QColor(TEXT if self.isEnabled() else DEAKTIVIERT))
         for punkt, text in self._malen:
             p.drawText(punkt, text)

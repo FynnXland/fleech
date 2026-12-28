@@ -121,6 +121,7 @@ class Kopfzeile(QWidget):
         for w in (self.aelter, self._wann, self.neuer, self.klappe):
             self._lay.addWidget(w)
         self._lay.addStretch(1)
+        self.suchfeld = None
         for schluessel, knopf in self.seiten.items():
             knopf.setCheckable(True)
             knopf.setProperty("seite", schluessel)
@@ -130,6 +131,11 @@ class Kopfzeile(QWidget):
         self.neuer.clicked.connect(self._neuer)
         self.setze_diktat("", False, False)
         self.setze_stufe(HOCH)
+
+    def nimm_suchfeld(self, feld) -> None:
+        """Vor „Statistik“ und „Allgemein“; es nimmt sich den freien Platz (`suche.py`)."""
+        self.suchfeld = feld
+        self._lay.insertWidget(self._lay.indexOf(self.seiten["insights"]), feld, 10)
 
     def _geklickt(self) -> None:
         self.seite_gewaehlt.emit(str(self.sender().property("seite")))
@@ -162,6 +168,8 @@ class Kopfzeile(QWidget):
         self.setFixedHeight(stufe.kopf)
         self._lay.setContentsMargins(stufe.rand, 0, stufe.rand - 8, 0)
         self._name.setHidden(stufe is not HOCH)
+        if self.suchfeld is not None:
+            self.suchfeld.setze_stufe(stufe)
 
     def paintEvent(self, _event) -> None:
         p = QPainter(self)

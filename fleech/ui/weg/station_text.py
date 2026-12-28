@@ -113,7 +113,6 @@ class StationText(Eintragstaten, QWidget):
         lay.addWidget(self._rueck_halter)
         self._rueck_halter.setHidden(True)
         for taste, ziel in ((QKeySequence.Undo, self.nimm_zurueck),
-                            (QKeySequence.Find, self.leiste.suche.setFocus),
                             (QKeySequence.Copy, self._kopiere_gewaehltes)):
             QShortcut(QKeySequence(taste), self, ziel, context=Qt.WidgetWithChildrenShortcut)
 
@@ -283,6 +282,20 @@ class StationText(Eintragstaten, QWidget):
         if fokus:
             e.setFocus(Qt.OtherFocusReason)
         return True
+
+    def zeige_fund(self, nummer: int, art: str, wert: str) -> None:
+        """Ein Treffer aus der Kopfzeile. Steht er nicht unter den geladenen, wird danach
+        gefiltert, statt den Verlauf bis dorthin nachzuladen."""
+        if self._daten(nummer) is None:
+            self.leiste.setze(art, wert)
+        if self.waehle(nummer):
+            self.liste.eintrag(nummer).setFocus(Qt.TabFocusReason)
+
+    def zeige_gefilterte(self, art: str, wert: str) -> None:
+        self.leiste.setze(art, wert)
+        if self._treffer:
+            self.waehle(self._treffer[0]["id"])
+            self.liste.eintrag(self.gewaehlt).setFocus(Qt.TabFocusReason)
 
     def _geoeffnet(self, nummer: int) -> None:
         self.waehle(nummer)

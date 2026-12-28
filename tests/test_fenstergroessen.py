@@ -75,6 +75,33 @@ def test_nichts_laeuft_ueber(qapp, tmp_path, monkeypatch, sprache, seite):
     assert not probleme, "\n".join(probleme[:20])
 
 
+@pytest.mark.parametrize("text", ["", "a", "eintrag", "gibtesnicht", "xx" * 60])
+def test_offene_suche_bleibt_im_fenster(qapp, tmp_path, monkeypatch, sprache, text):
+    fenster, *_ = make_main_window(tmp_path, monkeypatch, with_data=True)
+    fenster.settings.output.dictionary[:] = ["a" * 90, *(f"Eintrag {i}" for i in range(9))]
+    fenster.show()
+    suche, liste = fenster.suche, fenster.suche.liste
+    suche._geh_auf()
+    if text:
+        from fleech.ui.weg.suche import _antworte
+
+        suche.feld.setText(text)
+        suche._zeige(text, _antworte(fenster._store, 0, text)[2])
+    for b, h in GROESSEN:
+        fenster.resize(b, h)
+        for _ in range(3):
+            qapp.processEvents()
+        ort = f"{b}x{h}"
+        assert not liste.isHidden() and fenster.rect().contains(liste.geometry()), ort
+        assert liste.y() > suche.feld.mapTo(fenster, QPoint(0, suche.feld.height())).y(), ort
+        assert not _ueberlaeufe(fenster), ort
+        if not liste.hinweis.isHidden():
+            noetig = liste.hinweis.heightForWidth(liste.hinweis.width())
+            assert liste.hinweis.height() >= noetig, f"{ort}: Hinweis abgeschnitten"
+        assert suche.feld.width() >= 130, ort
+    fenster.hide()
+
+
 def test_geraetename_ohne_das_windows_wort():
     from fleech.ui.desktopapp.status import kurzname, taste_text
 

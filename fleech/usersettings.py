@@ -23,7 +23,7 @@ from .einstellungsdatei import backup_pfad as _backup_path
 from .einstellungsdatei import letzter_speicherfehler  # noqa: F401  (Weitergabe)
 from .einstellungsdatei import lies_json as _lies_json
 from .platformpaths import user_data_dir
-from .profiles import ProfilesSettings
+from .profiles import ProfilesSettings, lege_vorlagen_nach
 from .settingsheilung import ist_zurueckgesetzt, protokolliere_umfang, wende_an
 
 log = logging.getLogger(__name__)
@@ -572,6 +572,11 @@ class UserSettings:
                      "(alte Vorgabe, siehe FreihandSettings).")
         if settings.sounds.preset == "soft":  # 6.6: geerbte Chimes-Vorgabe → neue Toene
             settings.sounds.preset = "warm"
+        # Einmalig fuer Dateien von vor 5.12.0; danach bleibt Geloeschtes geloescht. Muss
+        # stehen, bevor unten die Version eingetragen wird. `data` ist None, wenn es keine
+        # brauchbare Datei gab: Dann gelten die Vorgaben, und die sind vollstaendig.
+        if data is not None and not settings.general.last_version:
+            lege_vorlagen_nach(settings.profiles.items)
         # Netz gegen Datenverlust (`einstellungssicherung`): eine datierte Kopie
         # beim Versionswechsel, angelegt VOR dem ersten Schreiben.
         from .version import APP_VERSION

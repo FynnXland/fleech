@@ -17,6 +17,7 @@ from ..settings.fusszeile import Fusszeile
 from ..theme import (
     AUF_WARNUNG, BG, FS_TEXT, FS_WORT, MUTED, RADIUS_KLEIN, TEXT, WARNUNG_FLAECHE, style_button,
 )
+from .anspringen import Anspringen
 from .bindung import Bindungen
 from .masse import SCHMAL_UNTER
 from .satz import HOECHSTBREITE, Satz
@@ -91,7 +92,7 @@ class Warnzeile(QLabel):
         self.setHidden(not text)
 
 
-class Satzseite(QWidget):
+class Satzseite(Anspringen, QWidget):
     seite_gewuenscht = Signal(str)       # Name einer der alten Einstellungsseiten
     NAME = "satzseite"
 
@@ -151,6 +152,11 @@ class Satzseite(QWidget):
     def _haken(self, schluessel: str, abschnitt: str = "", /, **woerter: QWidget) -> Satz:
         satz = self._saetze[schluessel] = self.felder.haken(schluessel, woerter, abschnitt)
         return satz
+
+    def _textfeld(self, schluessel: str, trenner: str, platzhalter: str, abschnitt: str = ""):
+        feld = self.felder.textfeld(schluessel, trenner, platzhalter, abschnitt)
+        self._saetze[schluessel] = feld.satz
+        return feld
 
     @staticmethod
     def _knopf(text: str, tat, art: str = "default") -> QPushButton:

@@ -1,0 +1,21 @@
+{
+  "Diktate und Einstellungen durchsuchen": "Search dictations and settings",
+  "Diktate und Einstellungen suchen": "Search dictations and settings",
+  "Pfeiltasten wählen, Enter öffnet, Esc schließt.": "Arrow keys choose, Enter opens, Esc closes.",
+  "Tipp ein Wort aus einem Diktat, eine App oder eine Einstellung, etwa „Mikrofon“.": "Type a word from a dictation, an app or a setting, such as “microphone”.",
+  "Diktate werden durchsucht …": "Searching dictations …",
+  "Strg+K": "Ctrl+K",
+  "Nichts gefunden für „{suche}“. Gesucht wird in Diktaten, Formaten, Wörtern und Einstellungen.": "Nothing found for “{suche}”. The search covers dictations, formats, words and settings.",
+  "Suchergebnis": "Search results",
+  "Einen API-Schlüssel braucht erst ein Cloud-Anbieter. Wähl ihn hier.": "Only a cloud provider needs an API key. Choose one here.",
+  "Eine Adresse braucht erst ein eigener Server. Wähl ihn hier.": "Only your own server needs an address. Choose it here.",
+  "Ein Modell gibt es erst, wenn eine KI den Text formt.": "There is a model only when an AI shapes your text.",
+  "Testen lässt sich erst, wenn eine KI den Text formt.": "There is something to test only when an AI shapes your text.",
+  "Nach neueren Modellen sieht Fleech nicht bei „niemand“ und nicht bei einem eigenen Server.": "Fleech does not look for newer models with “nobody” or with your own server.",
+  "Ausweichen gibt es nur für die KI auf diesem Rechner.": "Only the AI on this computer can have a stand-in.",
+  "Dieser Schlüssel ist erst nötig, wenn ein Cloud-Anbieter einspringen soll.": "This key is needed only when a cloud provider should step in.",
+  "Alle Diktate mit „{suche}“ zeigen": "Show all dictations with “{suche}”",
+  "Alle Diktate aus {app} zeigen": "Show all dictations from {app}",
+  "{n} weitere Einstellungen": "{n} more settings",
+  "Ein Format bestimmt, was aus deinem Diktat wird und in welchen Apps das gilt. Klick eins an, um es zu ändern.": "A format decides what becomes of your dictation and in which apps. Click one to change it."
+}

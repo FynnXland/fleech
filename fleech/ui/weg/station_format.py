@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from PySide6.QtCore import QPoint, QTimer, Signal
+from PySide6.QtCore import QPoint, Qt, QTimer, Signal
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ... import appzuordnung as zuordnung
@@ -186,6 +186,27 @@ class StationFormat(KiSaetze, Satzseite):
         offen = self.formate.offene()
         if offen is not None and offen.innen.mehr.offen():
             offen.innen.ausnahme.zeige_titel()
+
+    # -- Für die Suche ------------------------------------------------------------------------
+
+    def lies_neu(self) -> None:
+        self._zeige_ki()                 # welche KI-Sätze dastehen, hängt am Anbieter
+        super().lies_neu()
+
+    def formatkoepfe(self) -> list:
+        return [(p, self.quelle.kopf(p)) for p in self.quelle.formate()]
+
+    def ziel(self, schluessel: str) -> QWidget:
+        return {"formate": self.formate, "schnellwechsel": self.appwechsel}.get(
+            schluessel) or super().ziel(schluessel)
+
+    def zeige_format(self, profil: dict) -> None:
+        """Aufgeklappt, Fokus auf der Kopfzeile. Gibt es das Format nicht mehr, bleibt es bei
+        der Liste."""
+        zeile = self.formate.klappe_auf(profil)
+        teil = zeile or self.formate
+        (zeile.kopf if zeile else self).setFocus(Qt.TabFocusReason)
+        self.rolle_zu(teil)
 
     # -- Rollen ----------------------------------------------------------------------------------
 

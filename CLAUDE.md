@@ -151,6 +151,9 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   Logik für alte und neue Seite gemeinsam: `fleech/formatpflege.py` (anlegen, umbenennen samt
   Schnellwechsel und Handwahl, löschen), `fleech/appzuordnung.py` (Apps, Titel-Ausnahmen,
   Schnellwechsel), `fleech/llm/kiwahl.py` (Anbieter, Modelle, Test).
+  Suche (7.7.0): `suchquelle` (ohne Qt, was gefunden wird), `suche` (Feld, Tipp-Pause, Thread),
+  `suchliste` (Treffer), `sprung`/`anspringen` (Ziel öffnen, hinrollen, Fokus). Neue Einstellung =
+  Eintrag in `verzeichnis` mit Suchwörtern, sonst ist sie nicht zu finden. Der Suchtext geht nie ins Log.
   `fleech/wortvergleich.py` sagt, welche Wörter gestrichen oder geändert sind.
   `desktopapp/verworfen.py`: verworfene Aufnahme bis zum nächsten Diktat im Arbeitsspeicher.
 - **Oberfläche 7.0:** `zweispalter.py` (Liste +

@@ -247,6 +247,29 @@ class Wortliste(QWidget):
         """In welcher Reihe der Liste dieser Eintrag steht; -1 = gerade nicht zu sehen."""
         return next((r for r, (s, _z) in enumerate(self.liste.modell.zeilen) if s == stelle), -1)
 
+    # -- Aus der Suche in der Kopfzeile -------------------------------------------------------------
+
+    def _zeige_liste(self, suchtext: str) -> None:
+        if self._textfeld is not None and not self._textfeld.isHidden():
+            self._wechsle_ansicht()
+        self.suche.setText(suchtext)
+        self._alle = True
+        self._zeige()
+
+    def zeige_eintrag(self, stelle: int, roh: str) -> None:
+        """Diesen Eintrag wählen; Enter ändert ihn. `stelle` kann inzwischen verrutscht sein."""
+        zeilen = self.quelle.roh()
+        if not (stelle < len(zeilen) and zeilen[stelle] == roh):
+            stelle = zeilen.index(roh) if roh in zeilen else -1
+        if self._reihe(stelle) < 0 or self.liste.isHidden():
+            self._zeige_liste("")
+        self.liste.setFocus(Qt.TabFocusReason)
+        self.liste.zeige_zeile(max(0, self._reihe(stelle)))
+
+    def zeige_gefilterte(self, suchtext: str) -> None:
+        self._zeige_liste(suchtext)
+        self.liste.setFocus(Qt.TabFocusReason)
+
     def hideEvent(self, event) -> None:
         super().hideEvent(event)
         if self._geloescht:               # wer die Seite verlässt, hat sich entschieden

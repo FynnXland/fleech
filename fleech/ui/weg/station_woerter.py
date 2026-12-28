@@ -7,6 +7,9 @@ von „KI & Text“. Begriffe, Bausteine und Gelerntes bleiben Listen (`wortlist
 
 from __future__ import annotations
 
+from functools import partial
+
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QMessageBox
 
 from ...i18n import tr
@@ -127,6 +130,23 @@ class StationWoerter(Satzseite):
             liste.refresh()
         self._zeige_umfang()
         super().refresh()
+
+    # -- Für die Suche ------------------------------------------------------------------------
+
+    def _suchliste(self, art: str) -> Wortliste:
+        return self.woerter if art == "wort" else self.bausteine
+
+    def zeige_eintrag(self, art: str, stelle: int, roh: str) -> None:
+        liste = self._suchliste(art)
+        liste.zeige_eintrag(stelle, roh)
+        self.rolle_zu(liste)
+        # Noch einmal, wenn die ganz aufgeklappte Liste ihre Höhe hat: Vorher rollt es zu kurz.
+        QTimer.singleShot(0, liste, partial(liste.zeige_eintrag, stelle, roh))
+
+    def zeige_gefilterte(self, art: str, text: str) -> None:
+        liste = self._suchliste(art)
+        liste.zeige_gefilterte(text)
+        self.rolle_zu(liste)
 
     def _zeige_umfang(self) -> None:
         text = priming_satz(self.settings.output)

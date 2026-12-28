@@ -76,16 +76,23 @@ def _default_profiles() -> list:
 
 
 def ensure_default_profile(items: list) -> None:
-    """Migration: fehlende Standard-Profile nachziehen (additiv, nie loeschend).
+    """Repariert, was jede Liste braucht: ein Standard, und keinen Rest vom Formel-Format.
 
-    Bestehende Installationen haben die beiden umformulierenden Profile noch nicht.
-    Sie werden ergaenzt, wenn kein Profil dieses Format traegt — wer sie geloescht
-    oder umbenannt hat, bekommt sie also nicht wieder aufgedraengt, solange das
-    Format belegt ist."""
+    Vorlagen ergaenzt sie nicht. Bis 7.6.0 tat sie das bei jedem Oeffnen der Seite, ein
+    geloeschtes „E-Mail" war dann wieder da (siehe `lege_vorlagen_nach`)."""
     if not any(isinstance(i, dict) and i.get("default") for i in items):
         items.insert(0, {"name": "Standard", "default": True, "intervention": "",
                          "tags": [], "apps": []})
     _entschaerfe_formel_format(items)
+
+
+def lege_vorlagen_nach(items: list) -> None:
+    """Ein umformulierendes Format (E-Mail, KI-Prompt, Stichpunkte) ergaenzen, wenn keines
+    diese Ausgabeform hat.
+
+    Nur fuer Einstellungen von vor 5.12.0, und auch dort nur einmal: `UserSettings.load`
+    erkennt sie an der fehlenden `general.last_version`. Neue Installationen haben alle aus
+    `_default_profiles`; wer eines geloescht hat, soll es geloescht behalten."""
     vorhandene = {profile_mode(i) for i in items if isinstance(i, dict)}
     for vorlage in _default_profiles():
         mode = profile_mode(vorlage)

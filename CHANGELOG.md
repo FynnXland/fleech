@@ -11,6 +11,17 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 7.7.0 — 2026-12-28
+
+*Noch nicht veröffentlicht. Siebter Schritt zur neuen Oberfläche.*
+
+**Ein Suchfeld für alles.** Strg+K oder Strg+F findet Diktate, Einstellungen, Formate, Wörter und
+Textbausteine. Ein Treffer springt direkt an die richtige Stelle. Einstellungen findest du auch
+unter ihrem früheren Namen. Was du suchst, wird nirgends gespeichert.
+
+**Gelöschte Formate bleiben gelöscht.** „E-Mail“, „KI-Prompt“ und „Stichpunkte“ kamen bisher beim
+nächsten Start wieder, wenn kein anderes Format dieselbe Ausgabeform hatte.
+
 ## 7.6.0 — 2026-12-28
 
 *Noch nicht veröffentlicht. Sechster Schritt zur neuen Oberfläche.*
