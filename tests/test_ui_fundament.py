@@ -473,6 +473,9 @@ def test_verlauf_ist_ein_tab_stopp_und_per_tastatur_bedienbar(qapp, tmp_path, mo
     zeilen[1].keyPressEvent(QKeyEvent(QEvent.KeyPress, Qt.Key_Return, Qt.NoModifier))
     assert geoeffnet == [True]
 
+    # Das echte Menue wartet auf eine Wahl und hielte den Test fest. Bis 7.1.2 fiel das
+    # nicht auf: Ein beim Aufbau aufgeblitztes Fenster beendete die Schleife mit.
+    home._entry_menu = lambda *_a: None
     menue = []
     zeilen[1].context_requested.connect(menue.append)
     zeilen[1].keyPressEvent(QKeyEvent(QEvent.KeyPress, Qt.Key_Menu, Qt.NoModifier))

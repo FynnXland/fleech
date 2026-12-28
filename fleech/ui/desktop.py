@@ -47,7 +47,7 @@ from .desktopapp.vorerkennung import (
 # Der Name des IPC-Kanals gehoert zum Server (desktopapp/lebenszyklus.py). Hier
 # re-exportiert, weil `packaging/stop_fleech.py` ihn von `fleech.ui.desktop` holt —
 # und weil `_wake_running_instance()` unten die Gegenstelle ist.
-from .desktopapp.status import spiel_grund, zeige_geraete
+from .desktopapp.status import spiel_grund, zeige_geraete, verbinde_startfenster
 from .desktopapp.lebenszyklus import IPC_NAME  # noqa: F401
 from . import tonwiedergabe
 from .windowsfocus import MAX_TITLE_LEN, FocusProbe
@@ -66,7 +66,7 @@ class DesktopApp(
     Mixins und nicht als eigene Controller-Objekte angebunden sind.
     """
 
-    def __init__(self):
+    def __init__(self, start=None):
         self.settings = UserSettings.load()
         _qt_sprache(i18n.setze(self.settings.general.ui_language))
         self.config = load_config()
@@ -124,6 +124,7 @@ class DesktopApp(
             on_reprocess=self._reprocess_entry,
         )
         self._verdrahte_signale()
+        verbinde_startfenster(self, start)
         # Live-Vorschau (Opt-in): kleines separates Whisper-Modell + Streamer, beide
         # lazy — wer das Feature nie einschaltet, zahlt keinerlei Kosten.
         self._preview_model = None
@@ -1025,7 +1026,8 @@ def _apply_dark_theme(app) -> None:
     wende_an(app)
 
 
-def run_desktop() -> int:
+def run_desktop(still: bool = False) -> int:
+    """`still`: von Windows gestartet (`--autostart`) — ohne Startfenster."""
     app = QApplication.instance() or QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)  # Kern des Tray-Modells
     app.setApplicationName("Fleech")
@@ -1069,6 +1071,13 @@ def run_desktop() -> int:
     # (fleech/tresor). None = ohne Schluessel beendet.
     from .tresordialoge import tresor_bereitstellen
 
+    start = None
+    if not still:
+        from .startfenster import Startfenster
+
+        start = Startfenster()
+        start.beginne("daten")
+        start.zeige()
     tresor_bericht = tresor_bereitstellen()
     if tresor_bericht is None:
         lock.release()
@@ -1077,7 +1086,10 @@ def run_desktop() -> int:
     desktop = None
     try:
         try:
-            desktop = DesktopApp()
+            if start is not None:
+                start.beende("daten")
+                start.beginne("fenster")
+            desktop = DesktopApp(start)
         except Exception:
             # Ein Startfehler MUSS ins Protokoll. Bis 5.8.0 flog der Traceback nur
             # auf stderr — bei der gepackten EXE gibt es dort niemanden, der
@@ -1110,6 +1122,8 @@ def run_desktop() -> int:
         from PySide6.QtCore import QTimer
 
         if not desktop.settings.general.onboarding_done:
+            if start is not None:
+                start.close()      # die Einfuehrung zeigt selbst, was sie laedt
             QTimer.singleShot(400, desktop.show_onboarding)
         QTimer.singleShot(1200, lambda: desktop._melde_tresor(tresor_bericht))
         # Positive Startbestaetigung. Ohne sie laesst sich ein geglueckter Start

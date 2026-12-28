@@ -117,8 +117,9 @@ def _verschluesselung(panel, form) -> None:
     panel._code_offen = hint(tr("Noch nicht notiert. Ohne Code sind die Daten nach einer "
                                 "Neuinstallation weg."))
     panel._code_offen.setStyleSheet(f"color: {WARNUNG}; font-size: {FS_KLEIN}pt;")
-    panel._code_offen.setHidden(bool(s.general.wiederherstellung_notiert))
     form.addRow("", panel._code_offen)
+    if s.general.wiederherstellung_notiert:
+        panel._code_offen.hide()
 
     _ref = s
     _hinweis = panel._code_offen

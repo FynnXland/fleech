@@ -84,6 +84,8 @@ def main() -> int:
         help="Alter Terminal-Modus (Tk-Overlay, Logs in der Konsole) statt Desktop-App",
     )
     parser.add_argument("--gui", action="store_true", help="Desktop-App (Standard)")
+    parser.add_argument("--autostart", action="store_true",
+                        help="Vom System beim Anmelden gestartet: ohne Startfenster")
     parser.add_argument("--cwd", help="Arbeitsverzeichnis setzen (fuer Autostart)")
     parser.add_argument(
         "--list-devices", action="store_true", help="Verfuegbare Audio-Geraete anzeigen"
@@ -184,7 +186,7 @@ def main() -> int:
 
     from .ui.desktop import run_desktop
 
-    return run_desktop()
+    return run_desktop(still=args.autostart)
 
 
 if __name__ == "__main__":

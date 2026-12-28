@@ -31,7 +31,7 @@ from ...usersettings import UserSettings
 from ..dialogs import PromptDialog
 from ..theme import (
     ACCENT, BORDER_CONTROL, FS_KLEIN, FS_TEXT, FS_UNTERTITEL, MUTED, PAGE_MARGINS,
-    PAGE_SPACING, TEXT, TEXT_2, rund, style_button,
+    PAGE_SPACING, TEXT, TEXT_2, rund, style_button, toenung,
 )
 from ..settings.fusszeile import Fusszeile, speichere_und_melde
 from ..spaltenliste import ZEILE, Spalte, Spaltenkopf, richte_ein
@@ -889,9 +889,9 @@ class ProfilesPage(Zweispalter):
         Haken oder eine Aufhellung, wuerde man die Farbe selbst nicht mehr richtig
         sehen — und genau die soll man ja beurteilen."""
         rand = (f"border: 2px solid {TEXT};" if gewaehlt
-                else "border: 1px solid rgba(255,255,255,0.10);")
+                else f"border: 1px solid {toenung(0.10)};")
         return (f"QPushButton {{ background: {farbe}; border-radius: {rund(24)}px; {rand} }}"
-                f"QPushButton:hover {{ border: 2px solid rgba(232,232,236,0.55); }}")
+                f"QPushButton:hover {{ border: 2px solid {MUTED}; }}")
 
     def _farbe_gewaehlt(self, farbe: str) -> None:
         if self._loading:

@@ -69,7 +69,7 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 [Registry]
 ; Autostart (optional per Task). uninsdeletevalue entfernt ihn bei Deinstallation.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
-    ValueType: string; ValueName: "Fleech"; ValueData: """{app}\{#AppExeName}"" --gui"; \
+    ValueType: string; ValueName: "Fleech"; ValueData: """{app}\{#AppExeName}"" --gui --autostart"; \
     Flags: uninsdeletevalue; Tasks: autostart
 
 [Run]

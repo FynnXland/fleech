@@ -48,6 +48,8 @@ class StateBus(QObject):
     # Zustand der lokalen KI fuer das Statusfeld: ("bereit"|"laedt"|"frei"|"fehlt"|
     # "cloud"|"aus", Grund bzw. Name). Laden und Entladen laufen in Worker-Threads.
     ki_status = Signal(str, str)
+    # Erstes Laden der Spracherkennung beim Start ist durch (True = sie laeuft).
+    erkennung_geladen = Signal(bool)
     dictionary_suggestion = Signal(str, str, str)  # (erkannt, gemeint, satz) — Rueckfrage
     command_armed = Signal(bool)     # Befehls-Aufnahme laeuft (Trigger-Button) → Pille armen
     # Update-Pruefung/-Download laufen im Worker-Thread; das Ergebnis darf die UI nur

@@ -22,7 +22,7 @@ from PySide6.QtGui import QCursor, QPainter
 from PySide6.QtWidgets import QApplication, QPushButton, QVBoxLayout, QWidget
 
 from ..profiles import APP_STANDARD, anzeigename
-from .theme import ACCENT, FS_LESE, RADIUS_MITTEL, TEXT
+from .theme import FS_LESE, PILLE_AKZENT, PILLE_TEXT, PILLE_TOENUNG, RADIUS_MITTEL
 
 log = logging.getLogger(__name__)
 
@@ -56,13 +56,13 @@ class ProfilePicker(QWidget):
         btn.setCursor(Qt.PointingHandCursor)
         btn.setFocusPolicy(Qt.NoFocus)     # nie Fokus ziehen — Ziel-Textfeld bleibt
         btn.setFixedHeight(_ZEILE_H)
-        farbe = ACCENT if aktiv else TEXT
+        farbe = PILLE_AKZENT if aktiv else PILLE_TEXT
         btn.setStyleSheet(
             f"QPushButton {{ background: transparent; color: {farbe};"
             f"  border: none; border-radius: {RADIUS_MITTEL}px; padding: 4px 12px;"
             f"  text-align: left; font-size: {FS_LESE}pt;"
             f"  font-weight: {'600' if aktiv else '500'}; }}"
-            f"QPushButton:hover {{ background: rgba(255,255,255,0.08); }}"
+            f"QPushButton:hover {{ background: {PILLE_TOENUNG}; }}"
         )
         # setProperty + sender() statt Lambda mit self-Fang: ein Lambda, das `self`
         # faengt und im Kind-Widget liegt, baut einen Referenzzyklus (Qt-Falle).

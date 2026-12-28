@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 
 from ..i18n import dezimal, tr
 from .theme import (
-    ACCENT, ACCENT_DIM, BORDER_CARD, BORDER_CONTROL, CARD, DEAKTIVIERT, FS_KLEIN,
+    ACCENT, ACCENT_DIM, ACCENT_HELL, BORDER_CARD, BORDER_CONTROL, CARD, DEAKTIVIERT, FS_KLEIN,
     FS_TEXT, MUTED, NAV_ACTIVE_BG, ON_ACCENT, RADIUS_GROSS, RADIUS_KLEIN,
     RADIUS_MITTEL, ROW_HOVER, SCHWEBEND, TEXT, TRACK, _STREAK_SHADES, rund, style_button,
 )
@@ -297,9 +297,9 @@ def _link_button(text: str) -> QPushButton:
     # den Fokus aber nicht weg — der Fokusring zeigt sich nur beim Tabben.
     btn.setFocusPolicy(Qt.TabFocus)
     btn.setStyleSheet(
-        f"QPushButton {{ color: {ACCENT_DIM}; background: transparent; border: none;"
+        f"QPushButton {{ color: {ACCENT}; background: transparent; border: none;"
         f"  font-size: {FS_KLEIN}pt; padding: 0; }}"
-        f"QPushButton:hover {{ color: {ACCENT}; }}"
+        f"QPushButton:hover {{ color: {ACCENT_HELL}; }}"
     )
     return btn
 

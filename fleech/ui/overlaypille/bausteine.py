@@ -11,12 +11,15 @@ import math
 from collections import deque
 
 from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QFontMetrics, QIcon, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QPushButton, QWidget
+from PySide6.QtGui import QColor, QFontMetrics, QIcon, QPainter, QPalette, QPen, QPixmap
+from PySide6.QtWidgets import (
+    QApplication, QHBoxLayout, QLabel, QPushButton, QStyleOption, QWidget,
+)
 
 from ..state import AppState
 from .konstanten import (
     _BG,
+    _GRUND_GESPERRT,
     _PROMPT_ACCENT,
     _AGC_FLOOR,
     _AGC_DECAY,
@@ -26,7 +29,7 @@ from .konstanten import (
     _ACCENT,
     _KEIN_TON,
 )
-from ..theme import FS_LESE, TEXT
+from ..theme import FS_LESE, PILLE_TEXT
 
 class WaveformWidget(QWidget):
     """Pegelanzeige: scrollende Balken (Aufnahme), Sinus-Welle (Verarbeitung),
@@ -172,7 +175,19 @@ def _glyph_icon(kind: str, color: QColor = _BAR) -> QIcon:
     else:  # check
         p.drawPolyline([QPointF(7, 12.5), QPointF(10.5, 16), QPointF(17, 8.5)])
     p.end()
-    return QIcon(pm)
+    icon = QIcon(pm)
+    icon.addPixmap(_gesperrt(pm), QIcon.Disabled)
+    return icon
+
+
+def _gesperrt(pm: QPixmap) -> QPixmap:
+    """Ausgegraute Fassung eines Symbols, in jedem Fensterthema dieselbe.
+
+    Ohne sie rechnet Qt sie selbst aus der Palette der App aus: ✕, ✓ und ⏸ saehen
+    dann im hellen Thema anders aus als im dunklen."""
+    opt = QStyleOption()
+    opt.palette.setColor(QPalette.Disabled, QPalette.Window, _GRUND_GESPERRT)
+    return QApplication.style().generatedIconPixmap(QIcon.Disabled, pm, opt)
 
 
 class _StatusDot(QWidget):
@@ -430,7 +445,7 @@ class TranscriptCaption(QWidget):
         self._label = QLabel(self)
         self._label.setWordWrap(True)
         self._label.setAlignment(Qt.AlignCenter)
-        self._label.setStyleSheet(f"color: {TEXT}; font-size: {FS_LESE}pt;")
+        self._label.setStyleSheet(f"color: {PILLE_TEXT}; font-size: {FS_LESE}pt;")
         layout = QHBoxLayout(self)
         layout.setContentsMargins(14, 9, 14, 9)
         layout.addWidget(self._label)

@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 
 from ..hotkey import HotkeySpec
 from ..i18n import tr
-from .theme import ACCENT, CARD, FS_KLEIN, FS_TITEL, FS_UNTERTITEL, MUTED, RADIUS_MITTEL, WARNUNG
+from .theme import ACCENT, CARD, FS_KLEIN, FS_TITEL, FS_UNTERTITEL, MUTED, RADIUS_MITTEL, WARNUNG, toenung
 
 log = logging.getLogger(__name__)
 
@@ -276,7 +276,7 @@ class HotkeyField(QWidget):
         # Design-System: Karten-Feld mit Hairline, 8px Radius (wie Combos).
         self._display.setStyleSheet(
             f"padding: 5px 10px; background: {CARD}; font-weight: 500;"
-            f" border: 1px solid rgba(255,255,255,0.06); border-radius: {RADIUS_MITTEL}px;"
+            f" border: 1px solid {toenung(0.06)}; border-radius: {RADIUS_MITTEL}px;"
             " min-width: 140px;"
         )
         self._button = QPushButton(tr("Aufnehmen"))

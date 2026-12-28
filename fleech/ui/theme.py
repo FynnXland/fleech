@@ -16,58 +16,100 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QPushButton
 
-# Flaechen, vier Stufen (Oberflaeche 7.0): Grund, Leisten und Detailbereich, Karten
-# und Felder, Schwebendes (Menues, Tooltips). Getrennt wird mit 1-px-Linien, nicht mit
-# immer helleren Kaesten.
-BG = "#121418"
-SIDEBAR = "#16181C"
-CARD = "#1C1F25"
-SCHWEBEND = "#22262E"
-ACCENT = "#35C0D8"
-ACCENT_DIM = "#219FB8"
-ACCENT_HELL = "#6FD6E8"                     # Hover der Hauptaktion, Schrift auf AKZENT_FLAECHE
-TEXT = "#E8E8EC"
-# Gedaempfter Text. Bis 6.6.2 #8A8A92 — das hatte auf Kartenflaeche (CARD) nur
-# 4,43:1, knapp unter WCAG-AA 4,5:1, und Hinweise in 8–9 pt stehen genau dort.
-# Jetzt ≥ 4,5:1 auf BG, SIDEBAR, CARD und ROW_HOVER (tests/test_theme_kontrast.py).
-MUTED = "#9A9DA6"
-TEXT_2 = "#B4B7BF"                          # Zweittext: Rohfassung, Nebenangaben, Navigation
-TRACK = "#2E3742"
-NAV_ACTIVE_BG = "#243A40"
-AUSWAHL_BG = "#1F2A30"                      # gewaehlte Zeile in Listen
-ROW_HOVER = "#242830"                       # Zeilen-/Control-Hover (eine Stufe heller)
-BORDER_HAIRLINE = "rgba(255,255,255,0.08)"  # Hairline fuer Knoepfe/Trenner (Felder: BORDER_CONTROL)
-BORDER_CARD = "rgba(255,255,255,0.04)"      # noch dezenter: Karten-Rahmen
-# Rahmen von Bedienelementen, die man sonst nicht als solche erkennt: Eingabefelder,
-# Auswahllisten, Checkbox-Kaestchen. Die Hairline oben (≈ 1,2:1) reicht fuer Karten
-# und Trenner, aber ein leeres Feld (CARD auf BG: 1,17:1) war damit kaum als Feld
-# zu sehen. WCAG 1.4.11 verlangt 3:1 gegen die Flaeche drumherum — BG und CARD.
-BORDER_CONTROL = "#6B727E"
-# Fokusring fuer Tastaturbedienung (fleech/ui/fokusring.py).
-FOCUS_RING = "#35C0D8"
-ON_ACCENT = "#0E2126"                       # dunkle Glyphe/Schrift AUF Akzentflaeche
-# „Schau hier bitte nach" — kein Fehler, aber auch nicht glattgelaufen. Dieselbe
-# Bedeutung wie der amberne Haken der Pille nach einem Rueckfall; jetzt auch im
-# Verlauf, wo der Grund steht.
-AMBER = "#E0A030"
+from .themenwahl import HELL, thema
 
-# -- Zustandsfarben fuer Text --------------------------------------------------------
+# Hell oder dunkel, einmal beim Start gewaehlt (`themenwahl`). Jeder Farb-Token nennt
+# beide Werte in EINER Zeile — so kann keiner nur in einem Thema gepflegt werden.
+THEMA = thema()
+
+
+def _farbe(dunkel: str, hell: str) -> str:
+    return hell if THEMA == HELL else dunkel
+
+
+# Flaechen, vier Stufen: Grund, Leisten und Detailbereich, Karten und Felder,
+# Schwebendes (Menues, Tooltips). Getrennt wird mit 1-px-Linien.
+BG = _farbe("#22272A", "#EEF2F4")
+SIDEBAR = _farbe("#293034", "#E0E8EB")
+CARD = _farbe("#2E3539", "#FFFFFF")
+SCHWEBEND = _farbe("#363E43", "#FFFFFF")
+
+# Der Akzent heisst im Fenster „aktiv/ausgewaehlt" und steht auch als Schrift da. Das
+# Fleech-Blau hat auf Weiss nur 2,1:1, im hellen Thema ist er deshalb ein tiefes
+# Petrol. Das Blau selbst traegt dort das Band (BAND).
+ACCENT = _farbe("#35C0D8", "#0A6172")
+ACCENT_DIM = _farbe("#219FB8", "#1B7F92")   # nur Flaechen und Rahmen, keine Schrift
+ACCENT_HELL = _farbe("#6FD6E8", "#084C59")  # hebt sich vom Akzent ab: Hover, AKZENT_FLAECHE
+ON_ACCENT = _farbe("#0E2126", "#FFFFFF")    # Glyphe/Schrift AUF Akzentflaeche
+
+# Das Band (Kopfbereich der neuen Oberflaeche), Marker und Hauptaktion.
+BAND = _farbe("#219FB8", "#35C0D8")
+BAND_TIEF = _farbe("#2CABC4", "#2BB0C8")    # Zeiger auf einer Station
+AUF_BAND = "#0E2126"
+AUF_BAND_2 = _farbe("#052830", "#0D3B47")
+MARKER = _farbe("#6FD6E8", "#A9E5EF")       # von Fleech geaendert, darauf AUF_MARKER
+AUF_MARKER = "#0E2126"
+TAT = _farbe("#35C0D8", "#15191C")          # die eine Hauptaktion je Flaeche
+TAT_HOVER = _farbe("#6FD6E8", "#333C41")
+TAT_GEDRUECKT = _farbe("#219FB8", "#000000")
+AUF_TAT = _farbe("#0E2126", "#FFFFFF")
+
+TEXT = _farbe("#EEF1F2", "#15191C")
+MUTED = _farbe("#B4BDC2", "#4F595F")        # Hinweise, Nebenangaben: ueberall >= 4,5:1
+TEXT_2 = _farbe("#CBD3D7", "#3A4449")       # Zweittext: Rohfassung, Navigation
+TRACK = _farbe("#3F494E", "#CFD8DC")        # Linien, Spuren von Balken und Reglern
+NAV_ACTIVE_BG = _farbe("#27474F", "#C3E6ED")
+AUSWAHL_BG = _farbe("#2A3F46", "#D6EEF3")   # gewaehlte Zeile in Listen
+ROW_HOVER = _farbe("#363E43", "#E4EBEE")    # Zeilen-/Control-Hover
+AKZENT_FLAECHE = _farbe("#1B3E47", "#C9EAF0")  # aktiver Filter-Chip (Zeitraum)
+
+
+def toenung(anteil: float) -> str:
+    """Durchscheinende Toenung in Schriftfarbe: im Dunklen heller, im Hellen dunkler.
+    Weisse Ueberlagerungen waeren auf hellem Grund unsichtbar."""
+    return _farbe(f"rgba(255,255,255,{anteil})", f"rgba(21,25,28,{anteil})")
+
+
+BORDER_HAIRLINE = toenung(0.12)  # Hairline fuer Knoepfe/Trenner (Felder: BORDER_CONTROL)
+BORDER_CARD = toenung(0.07)      # noch dezenter: Karten-Rahmen
+# Rahmen von Bedienelementen, die man sonst nicht als solche erkennt: Eingabefelder,
+# Auswahllisten, Checkbox-Kaestchen. WCAG 1.4.11 verlangt 3:1 gegen die Flaeche drumherum.
+BORDER_CONTROL = _farbe("#8D999F", "#6F7C83")
+# Fokusring fuer Tastaturbedienung (fleech/ui/fokusring.py).
+FOCUS_RING = _farbe("#6FD6E8", "#15191C")
+
+# -- Zustandsfarben ------------------------------------------------------------------
 #
-# Bis 6.6.4 standen Gruen, Gelb und Rot als Hex-Werte in jeder Datei, die sie
-# brauchte — vier Rottoene, drei Gelbtoene, und das Fehlerrot #E5484D hatte auf
-# Kartenflaeche nur 3,9:1. Jetzt je Bedeutung EIN Wert, alle ≥ 4,5:1 auf BG,
-# SIDEBAR, CARD und ROW_HOVER (tests/test_theme_kontrast.py).
-ERFOLG = "#4CC38A"
+# Je Bedeutung EIN Wert fuer Schrift, alle >= 4,5:1 auf BG, SIDEBAR, CARD und ROW_HOVER
+# in beiden Themen (tests/test_theme_kontrast.py). Leuchtendes Bernstein ist auf Weiss
+# nicht lesbar: Als Flaeche mit dunkler Schrift gibt es dafuer WARNUNG_FLAECHE.
+#
+# AMBER heisst „Schau hier bitte nach" — kein Fehler, aber auch nicht glattgelaufen.
+AMBER = _farbe("#E8AD45", "#7A4B00")
 WARNUNG = AMBER
-FEHLER = "#EE7777"
+WARNUNG_FLAECHE = _farbe("#E0A030", "#F0B03C")
+AUF_WARNUNG = "#1C1202"
+ERFOLG = _farbe("#5FD39B", "#17633F")
+FEHLER = _farbe("#FF9C90", "#A8231B")
 DANGER_TEXT = FEHLER                        # Danger-Knoepfe (Verlauf löschen)
-DEAKTIVIERT = "#5A5C64"                     # gesperrter Text (von WCAG ausgenommen)
+DEAKTIVIERT = _farbe("#737D82", "#98A3A8")  # gesperrter Text (von WCAG ausgenommen)
 TOOLTIP_BG = SCHWEBEND
-AKZENT_FLAECHE = "#16333A"                  # aktiver Filter-Chip (Zeitraum)
+SCHLIESSEN_HOVER = _farbe("#B4373C", "#E08A8E")  # Schliessen-Knopf der Titelleiste
+
+# -- Pille und Tray: in beiden Themen gleich ------------------------------------------
+#
+# Beide liegen auf fremdem Grund (Bildschirm, Taskleiste) und nicht im Fenster. Die
+# Pille sieht deshalb immer gleich aus (Nutzerentscheidung 2026-12-27), und nichts in
+# `overlaypille/` darf eine Farbe nehmen, die mit dem Thema wechselt
+# (tests/test_themen.py).
+PILLE_AKZENT = "#35C0D8"
+PILLE_TEXT = "#E8E8EC"
+PILLE_TOENUNG = "rgba(255,255,255,0.08)"
+TRAY_RUHE = "#9A9DA6"
+TRAY_ARBEIT = "#E0A030"
 AUFNAHME = "#E04848"                        # Tray-Symbol waehrend der Aufnahme
 FEHLER_SYMBOL = "#B03060"                   # Tray-Symbol bei Fehler — karmesin, damit es
                                             # sich vom Aufnahme-Rot unterscheidet (kein Text)
-SCHLIESSEN_HOVER = "#B4373C"                # Schliessen-Knopf der Titelleiste
 
 # Modusfarben (Punkt in der Profilliste, Rahmen der Pille) — bewusst OHNE den
 # Akzent, der im ganzen Programm „aktiv/ausgewaehlt" heisst. Wie die Profilfarben
@@ -94,6 +136,7 @@ FS_UNTERTITEL = 11.25
 FS_TITEL = 15
 FS_ZAHL = FS_TITEL
 FS_MARKE = 11.25
+FS_START = 40          # Schriftzug im Startfenster, ebenfalls Teil der Marke
 SCHRIFTSTUFEN = (FS_KLEIN, FS_TEXT, FS_UNTERTITEL, FS_TITEL)
 
 # Beide Schriften liegen in `assets/fonts` und werden in `grundstil.py` geladen — damit
@@ -124,7 +167,9 @@ def rund(hoehe: int) -> int:
 # (tests/test_design_token.py misst nach).
 FORM_LABEL_W = 240
 
-_STREAK_SHADES = ["#2A313B", "#12525F", "#219FB8", "#35C0D8"]
+# Aktivitaetsraster, von „nichts" bis „viel" — viel hebt sich am staerksten vom Grund ab.
+_STREAK_SHADES = [_farbe("#3F494E", "#DCE4E7"), _farbe("#1F6673", "#8CCBD7"),
+                  _farbe("#219FB8", "#1B7F92"), _farbe("#35C0D8", "#0A6172")]
 
 # -- Seitenmasse ---------------------------------------------------------------------
 #
@@ -161,10 +206,10 @@ def button_qss(variant: str = "default") -> str:
             f"QPushButton:pressed {{ background: {SIDEBAR}; }}"
         ),
         "primary": (
-            f"QPushButton {{ background: {ACCENT}; color: {ON_ACCENT};"
+            f"QPushButton {{ background: {TAT}; color: {AUF_TAT};"
             f"  border: none; font-weight: 600; }}"
-            f"QPushButton:hover {{ background: {ACCENT_HELL}; }}"
-            f"QPushButton:pressed {{ background: {ACCENT_DIM}; }}"
+            f"QPushButton:hover {{ background: {TAT_HOVER}; }}"
+            f"QPushButton:pressed {{ background: {TAT_GEDRUECKT}; }}"
         ),
         "danger": (
             f"QPushButton {{ background: {CARD}; color: {DANGER_TEXT};"

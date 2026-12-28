@@ -26,7 +26,7 @@ from ..provisioning import SetupRunner, build_steps
 from ..i18n import tr
 from .theme import (
     ACCENT, BORDER_HAIRLINE, FEHLER, FS_LESE, FS_TEXT, FS_TITEL, FS_UNTERTITEL, MUTED,
-    RADIUS_GROSS, TEXT, WARNUNG, rund, style_button,
+    RADIUS_GROSS, TEXT, WARNUNG, rund, style_button, toenung,
 )
 
 log = logging.getLogger(__name__)
@@ -57,7 +57,7 @@ class _StepRow(QFrame):
         super().__init__(parent)
         self.setObjectName("stepRow")
         self.setStyleSheet(
-            f"QFrame#stepRow {{ background: rgba(255,255,255,0.03);"
+            f"QFrame#stepRow {{ background: {toenung(0.03)};"
             f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: {RADIUS_GROSS}px; }}"
         )
         self.key = step.key
@@ -92,7 +92,7 @@ class _StepRow(QFrame):
         self._bar.setTextVisible(False)
         self._bar.setFixedHeight(6)
         self._bar.setStyleSheet(
-            f"QProgressBar {{ background: rgba(255,255,255,0.07); border: none;"
+            f"QProgressBar {{ background: {toenung(0.07)}; border: none;"
             f"  border-radius: {rund(6)}px; margin-left: 26px; }}"
             f"QProgressBar::chunk {{ background: {ACCENT}; border-radius: {rund(6)}px; }}"
         )

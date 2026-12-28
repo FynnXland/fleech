@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from .statusfeld import Statusfeld
+from .marke import zeichen_pixmap
 from .theme import (
     ACCENT, BORDER_HAIRLINE, CARD, FS_MARKE, FS_TEXT, MUTED, NAV_ACTIVE_BG, RADIUS_MITTEL,
     SIDEBAR, TEXT, TEXT_2,
@@ -23,25 +24,8 @@ BREIT, SCHMAL = 208, 56
 
 
 def logo_pixmap(size: int = 26, dpr: float = 1.0) -> QPixmap:
-    """Brand-Waveform (5 Balken) in Akzentfarbe — wie Tray/Overlay, eine Sprache.
-
-    Rendert in Geraetepixeln (dpr) und setzt devicePixelRatio → auch auf HiDPI scharf."""
-    px = max(1, round(size * dpr))
-    pm = QPixmap(px, px)
-    pm.fill(Qt.transparent)
-    p = QPainter(pm)
-    p.setRenderHint(QPainter.Antialiasing)
-    p.setPen(Qt.NoPen)
-    p.setBrush(QColor(ACCENT))
-    bar_w = px * 0.13
-    gap = (px - 5 * bar_w) / 4
-    for i, h in enumerate((0.42, 0.68, 1.0, 0.68, 0.42)):
-        bh = px * h
-        p.drawRoundedRect(QRectF(i * (bar_w + gap), (px - bh) / 2, bar_w, bh),
-                          bar_w / 2, bar_w / 2)
-    p.end()
-    pm.setDevicePixelRatio(dpr)
-    return pm
+    """Das Fleech-Zeichen in Akzentfarbe — dasselbe wie in Tray und Startfenster."""
+    return zeichen_pixmap(ACCENT, size, dpr)
 
 
 def _male(p: QPainter, art: str, farbe: str) -> None:

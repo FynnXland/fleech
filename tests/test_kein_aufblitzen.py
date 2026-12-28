@@ -1,0 +1,74 @@
+"""Beim Aufbau darf kein Baustein als eigenes Fenster aufblitzen.
+
+Wer ein Widget ohne Elternfenster sichtbar schaltet (`setHidden(False)`, `setVisible(True)`),
+bekommt von Qt ein echtes, winziges Fenster. Bis 7.1.2 passierte das je Verlaufszeile mit
+Tonaufnahme — beim Start flackerte es, bis alle Zeilen standen.
+"""
+
+import time
+
+import numpy as np
+import pytest
+
+pytest.importorskip("PySide6")
+
+from PySide6.QtCore import QEvent, QObject
+from PySide6.QtWidgets import QWidget
+
+
+class _Fensterwache(QObject):
+    def __init__(self):
+        super().__init__()
+        self.funde = []
+
+    def eventFilter(self, obj, event) -> bool:
+        if event.type() == QEvent.Show and isinstance(obj, QWidget) and obj.isWindow():
+            text = getattr(obj, "text", lambda: "")()
+            self.funde.append(f"{type(obj).__name__} {text[:40]!r}")
+        return False
+
+
+@pytest.fixture
+def wache(qapp):
+    w = _Fensterwache()
+    qapp.installEventFilter(w)
+    yield w
+    qapp.removeEventFilter(w)
+
+
+@pytest.mark.parametrize("notiert", [True, False])
+def test_hauptfenster_mit_gefuelltem_verlauf(qapp, wache, tmp_path, notiert):
+    from fleech.history import DictationRecord, HistoryStore
+    from fleech.ui.main_window import MainWindow
+    from fleech.ui.settings_window import SettingsPanel
+    from fleech.usersettings import UserSettings
+
+    store = HistoryStore(tmp_path / "h.db")
+    for n in range(4):
+        nr = store.add(DictationRecord(
+            ts=time.time() - n * 60, raw="ähm ein satz", cleaned="Ein Satz.", audio_seconds=2.0,
+            app="Code.exe", mode="cleanup", reason="Ollama nicht erreichbar" if n else ""))
+        if n < 3:
+            store.ton.speichere(nr, np.zeros(1600, np.float32), 16000)
+    s = UserSettings()
+    s.general.wiederherstellung_notiert = notiert
+    s.overlay.live_preview = True
+    panel = SettingsPanel(s, lambda *_: None, lambda: ["Mikrofon A"])
+    fenster = MainWindow(s, store, panel, lambda: None)
+    for seite in ("home", "insights", "profiles", "apps", "settings"):
+        fenster.show_page(seite)
+    fenster.refresh_data()
+    assert not wache.funde, wache.funde
+
+
+def test_einfuehrung_und_dialoge(qapp, wache):
+    from fleech.ui.kiaustauschdialog import KiAustauschDialog
+    from fleech.ui.nachbearbeitungdialog import NachbearbeitungDialog
+    from fleech.ui.onboarding import OnboardingDialog
+    from fleech.usersettings import UserSettings
+
+    OnboardingDialog(UserSettings(), lambda: ["Mikrofon A"], audio=False, netz=False)
+    KiAustauschDialog([{"nr": 1, "modell": "m", "anbieter": "ollama", "ms": 1, "eingabe": "e",
+                        "antwort": "a", "system": "s"}])
+    NachbearbeitungDialog("ein satz", "E-Mail").zeige_ergebnis("Ein Satz.")
+    assert not wache.funde, wache.funde

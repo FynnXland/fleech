@@ -20,7 +20,8 @@ import ctypes
 import logging
 import sys
 
-from .theme import RADIUS_MITTEL, SCHLIESSEN_HOVER, SIDEBAR, TEXT, TRACK
+from .theme import RADIUS_MITTEL, SCHLIESSEN_HOVER, SIDEBAR, TEXT, THEMA, TRACK
+from .themenwahl import DUNKEL
 
 log = logging.getLogger(__name__)
 
@@ -40,7 +41,8 @@ def _colorref(hex_color: str) -> int:
     return (b << 16) | (g << 8) | r
 
 
-def apply_dark_titlebar(widget, hide_caption: bool = False) -> None:
+def apply_dark_titlebar(widget, hide_caption: bool = False, leiste: str = _CAPTION,
+                        schrift: str = _TEXT) -> None:
     """Titelleiste + Rahmen des (Top-Level-)Widgets in die Markenfarben faerben.
 
     hide_caption=True blendet zusaetzlich App-Icon UND Titeltext in der Leiste aus
@@ -59,9 +61,9 @@ def apply_dark_titlebar(widget, hide_caption: bool = False) -> None:
         return
     dwm = ctypes.windll.dwmapi
     for attr, value in (
-        (_DWMWA_USE_IMMERSIVE_DARK_MODE, 1),
-        (_DWMWA_CAPTION_COLOR, _colorref(_CAPTION)),
-        (_DWMWA_TEXT_COLOR, _colorref(_TEXT)),
+        (_DWMWA_USE_IMMERSIVE_DARK_MODE, int(THEMA == DUNKEL)),
+        (_DWMWA_CAPTION_COLOR, _colorref(leiste)),
+        (_DWMWA_TEXT_COLOR, _colorref(schrift)),
         (_DWMWA_BORDER_COLOR, _colorref(_BORDER)),
     ):
         try:

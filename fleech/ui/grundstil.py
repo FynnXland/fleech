@@ -16,7 +16,7 @@ import logging
 
 from .theme import (
     ACCENT, ACCENT_DIM, BG, BORDER_CONTROL, CARD, DEAKTIVIERT, FONT_UI, FS_TEXT, MUTED,
-    NAV_ACTIVE_BG, RADIUS_KLEIN, RADIUS_MITTEL, SIDEBAR, TEXT, TOOLTIP_BG, TRACK,
+    NAV_ACTIVE_BG, RADIUS_KLEIN, RADIUS_MITTEL, SIDEBAR, TEXT, TOOLTIP_BG, TRACK, toenung,
 )
 
 log = logging.getLogger(__name__)
@@ -31,16 +31,16 @@ _TOOLTIP_BG = TOOLTIP_BG
 _GLOBAL_QSS = f"""
 QScrollBar:vertical {{ background: transparent; width: 12px; margin: 2px 2px 2px 0; }}
 QScrollBar::handle:vertical {{
-    background: rgba(255,255,255,0.13); border-radius: {RADIUS_KLEIN}px; min-height: 34px;
+    background: {toenung(0.13)}; border-radius: {RADIUS_KLEIN}px; min-height: 34px;
 }}
-QScrollBar::handle:vertical:hover {{ background: rgba(255,255,255,0.28); }}
+QScrollBar::handle:vertical:hover {{ background: {toenung(0.28)}; }}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; width: 0; }}
 QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {{ background: transparent; }}
 QScrollBar:horizontal {{ background: transparent; height: 12px; margin: 0 2px 2px 2px; }}
 QScrollBar::handle:horizontal {{
-    background: rgba(255,255,255,0.13); border-radius: {RADIUS_KLEIN}px; min-width: 34px;
+    background: {toenung(0.13)}; border-radius: {RADIUS_KLEIN}px; min-width: 34px;
 }}
-QScrollBar::handle:horizontal:hover {{ background: rgba(255,255,255,0.28); }}
+QScrollBar::handle:horizontal:hover {{ background: {toenung(0.28)}; }}
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {{ width: 0; height: 0; }}
 QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {{ background: transparent; }}
 QAbstractSpinBox {{

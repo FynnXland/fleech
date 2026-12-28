@@ -21,7 +21,7 @@ from ...app import DictationApp
 from ...audio import Recorder
 from ...pipeline_factory import build_pipeline
 from ..state import AppState
-from .status import melde_ki, merke_freigabe, spiel_grund
+from .status import melde_erkennung, melde_ki, merke_freigabe, spiel_grund
 from ...i18n import tr
 
 log = logging.getLogger(__name__)
@@ -65,10 +65,13 @@ class ModelleMixin:
         try:
             self.pipeline.stt.transcribe(np.zeros(8000, dtype=np.float32), 16000)
             log.info("STT warm. %s", self.focus.status_line())
+            melde_erkennung(self, True)
         except ModellFehlt as exc:
+            melde_erkennung(self, False)
             self._stt_modell_fehlt(exc.modell)
         except Exception:
             log.exception("STT-Warm-up fehlgeschlagen.")
+            melde_erkennung(self, False)
 
     def _stt_modell_fehlt(self, modell: str) -> None:
         """Das Erkennungsmodell liegt nicht auf der Platte — die Einrichtung holt es.

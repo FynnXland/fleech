@@ -4,20 +4,20 @@ from __future__ import annotations
 
 import logging
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction, QBrush, QColor, QIcon, QPainter, QPixmap
+from PySide6.QtGui import QAction, QIcon
 from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
 from ..i18n import N_, tr
+from .marke import zeichen_pixmap
 from .state import AppState
-from .theme import AUFNAHME, FEHLER_SYMBOL, MUTED, WARNUNG
+from .theme import AUFNAHME, FEHLER_SYMBOL, TRAY_ARBEIT, TRAY_RUHE
 
 log = logging.getLogger(__name__)
 
 _STATE_COLOR = {
-    AppState.IDLE: MUTED,
+    AppState.IDLE: TRAY_RUHE,
     AppState.LISTENING: AUFNAHME,
-    AppState.PROCESSING: WARNUNG,
+    AppState.PROCESSING: TRAY_ARBEIT,
     AppState.ERROR: FEHLER_SYMBOL,
 }
 _STATE_TOOLTIP = {
@@ -29,28 +29,14 @@ _STATE_TOOLTIP = {
 
 
 def _make_icon(color: str) -> QIcon:
-    """Brand-Waveform (5 Balken) in Status-Farbe, zur Laufzeit gemalt (keine Assets)."""
-    size = 64
-    pm = QPixmap(size, size)
-    pm.fill(Qt.transparent)
-    p = QPainter(pm)
-    p.setRenderHint(QPainter.Antialiasing)
-    p.setBrush(QBrush(QColor(color)))
-    p.setPen(Qt.NoPen)
-    heights = (0.40, 0.66, 1.00, 0.66, 0.40)
-    n = len(heights)
-    bar_w = size * 0.11
-    gap = size * 0.065
-    total = n * bar_w + (n - 1) * gap
-    x0 = (size - total) / 2
-    cy = size / 2
-    max_h = size * 0.62
-    for i, h in enumerate(heights):
-        bx = x0 + i * (bar_w + gap)
-        bh = max_h * h
-        p.drawRoundedRect(bx, cy - bh / 2, bar_w, bh, bar_w / 2, bar_w / 2)
-    p.end()
-    return QIcon(pm)
+    """Das Fleech-Zeichen in Status-Farbe, zur Laufzeit gemalt (keine Assets).
+
+    Je Groesse eigens gezeichnet: In der Taskleiste stehen 16 bis 24 px, dort traegt nur
+    die Fassung mit weniger und breiteren Strichen."""
+    icon = QIcon()
+    for groesse in (16, 20, 24, 32, 48, 64):
+        icon.addPixmap(zeichen_pixmap(color, groesse, rand=0.06))
+    return icon
 
 
 class TrayController:

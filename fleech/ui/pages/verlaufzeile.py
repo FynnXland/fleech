@@ -123,9 +123,11 @@ class HistoryEntryRow(QFrame):
             platz = self._ton_btn.sizePolicy()
             platz.setRetainSizeWhenHidden(True)
             self._ton_btn.setSizePolicy(platz)
+            # Erst einsetzen, dann sichtbar schalten: Ohne Elternfenster blitzt der Knopf
+            # sonst als eigenes kleines Fenster auf, je Zeile einmal (bis 7.1.2).
+            row.addWidget(self._ton_btn)
             self._ton_btn.setHidden(not entry["ton"])
             self.zeige_wiedergabe(0)
-            row.addWidget(self._ton_btn)
         # Rechts teilen sich Wartezeit und × denselben Platz: Das × erscheint bei
         # Hover oder Fokus, ohne dass etwas springt.
         warten, geladen = wartezeit(entry)

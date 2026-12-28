@@ -113,5 +113,15 @@
   "Whisper, Deutsch-optimiert": "Whisper, tuned for German",
   "Nano": "Nano",
   "Lade Spracherkennung „{name}“ ({groesse}) …": "Downloading speech recognition “{name}” ({groesse}) …",
-  "Jetzt aktiv: Spracherkennung „{name}“.": "Now active: speech recognition “{name}”."
+  "Jetzt aktiv: Spracherkennung „{name}“.": "Now active: speech recognition “{name}”.",
+  "Fleech startet": "Fleech is starting",
+  "Deine Daten werden geöffnet …": "Opening your data …",
+  "Fenster werden aufgebaut …": "Building the windows …",
+  "Die Spracherkennung wird geladen …": "Loading speech recognition …",
+  "Die KI wird geladen …": "Loading the AI …",
+  "Die Spracherkennung ließ sich nicht laden.": "Speech recognition could not be loaded.",
+  "Bereit. Diktieren mit {taste}.": "Ready. Dictate with {taste}.",
+  "Bereit.": "Ready.",
+  "Du kannst schon diktieren. Die KI wird noch geladen …": "You can start dictating. The AI is still loading …",
+  "Im Hintergrund weiter": "Continue in the background"
 }

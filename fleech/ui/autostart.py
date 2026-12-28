@@ -1,8 +1,8 @@
 """Autostart — funktioniert fuer die installierte App UND im Dev-Modus.
 
 Windows (HKCU\\...\\Run):
-- Installiert (frozen): startet direkt die Fleech.exe mit --gui (kein Python sichtbar).
-- Dev: pythonw -m fleech --gui --cwd <projekt>.
+- Installiert (frozen): startet direkt die Fleech.exe mit --gui --autostart (kein Python sichtbar).
+- Dev: pythonw -m fleech --gui --autostart --cwd <projekt>.
 Die Deinstallation entfernt den Eintrag ueber den Inno-Uninstaller (reg delete).
 
 Linux (XDG): ~/.config/autostart/fleech.desktop mit demselben Kommando-Schema.
@@ -29,14 +29,14 @@ _VALUE_NAME = "Fleech"
 
 def _command() -> str:
     if getattr(sys, "frozen", False):
-        return f'"{sys.executable}" --gui'
+        return f'"{sys.executable}" --gui --autostart'
     exe = Path(sys.executable)
     if sys.platform == "win32":
         pythonw = exe.with_name("pythonw.exe")
         if pythonw.exists():
             exe = pythonw
     project = Path(__file__).resolve().parent.parent.parent
-    return f'"{exe}" -m fleech --gui --cwd "{project}"'
+    return f'"{exe}" -m fleech --gui --autostart --cwd "{project}"'
 
 
 # -- Linux: XDG-Autostart ----------------------------------------------------------------

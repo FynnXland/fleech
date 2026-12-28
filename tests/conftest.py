@@ -8,6 +8,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 # ein echtes Fenster zu öffnen. Lag früher in test_ui_smoke.py; alle anderen
 # Qt-Tests hingen damit an der Dateireihenfolge.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# Nicht vom Windows-Thema des Rechners abhängen, auf dem getestet wird.
+os.environ.setdefault("FLEECH_THEMA", "dunkel")
 
 import pytest
 

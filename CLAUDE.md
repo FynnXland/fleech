@@ -119,6 +119,10 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   Löschen = sofort + `widgets.RueckgaengigLeiste`, keine Rückfrage, wenn es umkehrbar ist
   (Profile, Verlauf via `HistoryStore.entnehme`/`lege_zurueck`, Titel-Ausnahmen); nur „alles
   löschen“ fragt. Neue Felder ohne QFormLayout-Zeile bekommen `setAccessibleName`.
+  **Hell und dunkel** (7.1.2): `themenwahl.py` liest das App-Thema von Windows einmal beim Start,
+  jeder Farb-Token in `theme.py` nennt beide Werte (`_farbe(dunkel, hell)`), durchscheinende
+  Flächen über `toenung()`. Ansehen mit `FLEECH_THEMA=hell|dunkel`. Pille, Schnellwechsel und Tray
+  nehmen nur themenfeste Werte (`PILLE_*`, `TRAY_*`; `tests/test_themen.py`).
   **Schriftgröße, Radius, Farbe nur als Token aus `theme.py`** (`FS_*`-Skala mit vier Stufen
   nach Rolle, `RADIUS_*`, `rund(hoehe)` für runde Formen, `ERFOLG`/`WARNUNG`/`FEHLER` …) —
   `tests/test_design_token.py` findet jede Zahl und jeden Hex-Wert außerhalb. Formulare der
@@ -133,6 +137,11 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   Mit der mitgelieferten Schrift misst auch `offscreen` echte Breiten.
 - Sichtbar heißen Profile seit 7.0 **Formate**, Home **Verlauf**, Insights **Statistik**
   (`docs/glossar.de.md`); Module, Klassen und `settings.json` behalten die alten Namen.
+- `fleech/ui/startfenster.py` + `startfortschritt.py` (ohne Qt) — Startfenster (7.1.2), hängt über
+  `status.verbinde_startfenster` an `bus.erkennung_geladen`/`ki_status`; mit `--autostart` bleibt es weg.
+  `fleech/markenzeichen.py` — das Logo als Geometrie, daraus zeichnen `ui/marke.py` und `make_icons.py`.
+- **Widgets erst ins Layout, dann sichtbar schalten:** `setHidden(False)` ohne Elternfenster blitzt als
+  eigenes Fenster auf (`tests/test_kein_aufblitzen.py`).
 - `fleech/kennzahlen.py` — Kennzahlen je Zeitraum, Wartezeit je Tag, Tempo je KI-Modell.
   `fleech/speicherbedarf.py` — Grafik-/Arbeitsspeicher von Fleech und KI, gemessen bei Windows (PDH).
 - `fleech/ui/pages/` — die Seiten (home = Verlauf, insights = Statistik, profiles + apps = die zwei

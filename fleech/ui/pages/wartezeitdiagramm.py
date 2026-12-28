@@ -21,7 +21,7 @@ from PySide6.QtWidgets import QToolTip, QWidget
 from ...i18n import dezimal, tr
 from ...kennzahlen import Tageswert, perzentil
 from ..theme import (
-    ACCENT, ACCENT_DIM, BG, FONT_MONO, FS_KLEIN, MUTED, TEXT_2,
+    ACCENT, ACCENT_DIM, BG, FONT_MONO, FS_KLEIN, MUTED, TEXT_2, TRACK,
 )
 from .anzeigetext import datum
 
@@ -107,7 +107,7 @@ class WartezeitDiagramm(QWidget):
             p.drawEllipse(QPointF(x, unten), r, r)
 
     def _male_achsen(self, p: QPainter, fm: QFontMetrics) -> None:
-        linie = QColor(255, 255, 255, 20)
+        linie = QColor(TRACK)
         for anteil in (0, 0.5, 1):
             y = self._y(self._oben * anteil)
             p.setPen(QPen(linie, 1))

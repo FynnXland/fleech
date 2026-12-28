@@ -11,6 +11,25 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 7.1.2 — 2026-12-28
+
+*Nicht einzeln veröffentlicht. Erster Schritt zur neuen Oberfläche.*
+
+**Fleech gibt es jetzt auch in Hell.** Es folgt der Einstellung von Windows
+(Personalisierung → Farben → App-Modus). Ein Wechsel wirkt nach dem Neustart von Fleech.
+
+**Neue Farben im dunklen Aussehen.** Der Grund ist etwas heller, Hinweise und Rahmen heben
+sich besser ab. Die Pille bleibt, wie sie ist.
+
+**Kein Flackern mehr beim Start.** Für jede Verlaufszeile mit Tonaufnahme blitzte kurz ein
+winziges Fenster auf, beim Start und bei jedem Auffrischen des Verlaufs.
+
+**Ein Startfenster.** Es zeigt, was gerade geladen wird und wie weit Fleech ist, und sagt
+Bescheid, sobald du diktieren kannst. Du kannst es verschieben, minimieren oder mit „Im
+Hintergrund weiter“ schließen. Startet Windows Fleech beim Anmelden, bleibt es weg.
+
+**Neues Logo.** Aus Schallwellen wird ein F, dessen Striche wie Textzeilen laufen.
+
 ## 7.1.1 — 2026-12-28
 
 *Nicht einzeln veröffentlicht.*

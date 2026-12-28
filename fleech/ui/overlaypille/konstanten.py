@@ -10,13 +10,15 @@ from __future__ import annotations
 from PySide6.QtGui import QColor
 
 from ...i18n import N_
-from ..theme import ACCENT, MODUS_FARBEN
+from ..theme import MODUS_FARBEN, PILLE_AKZENT
 
 # Pillen-Optik: die groessere, randlose „cleane" Pille (bewusste Nutzer-Entscheidung
 # NACH dem Design-Import — das Konzept mit Punkt/Buttons bleibt, nur die Kapseln
 # tragen KEINEN neutralen Rahmen und die Basishoehe bleibt bei 44).
 PILL_WIDTH, PILL_HEIGHT = 272, 44
 _BG = QColor(24, 24, 28, 235)
+# Auf diesen Grund bezogen graut Qt die Symbole gesperrter Knoepfe aus (`_gesperrt`).
+_GRUND_GESPERRT = QColor(18, 20, 24)
 _BG_ARMED = QColor(16, 44, 52, 240)   # Befehls-Modus erkannt: dunkles Cyan
 _BG_PROMPT = QColor(56, 42, 16, 240)  # KI-Prompting aktiv: dunkles Amber
 _BG_PAUSED = QColor(30, 30, 34, 235)  # Pause: sichtbar matter als die Aufnahme
@@ -70,7 +72,7 @@ KEIN_TON_FENSTER_S = 5.0
 # Diktat" oben waren also vermutlich solche Pausen. Ein Mikrofon, das wirklich
 # ausfaellt, meldet die Wache damit spaeter, aber sie meldet es.
 KEIN_TON_NACH_TON_S = 20.0
-_ACCENT = QColor(ACCENT)  # Brand-Akzent (✓, Edit-Modus-Rahmen)
+_ACCENT = QColor(PILLE_AKZENT)  # Brand-Akzent (✓, Edit-Modus-Rahmen)
 _MARGIN = 24  # Abstand zum Bildschirmrand fuer die Presets
 _FALLBACK_FLASH_MS = 3000  # so lange bleibt der Haken nach einem Fallback amber
 # Formel-Vorschau: laenger als das normale Transkript, weil man eine Formel

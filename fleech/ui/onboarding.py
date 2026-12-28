@@ -35,7 +35,7 @@ from .onboardingseiten import modi, probediktat, taste, verlauf, willkommen
 from .onboardingseiten.bausteine import NOTIZ_STIL, auswahl, notiz, text, titel
 from .theme import (
     ACCENT, BORDER_CONTROL, CARD, FS_LESE, FS_TEXT, MUTED, RADIUS_MITTEL, TEXT, rund,
-    style_button,
+    style_button, toenung,
 )
 
 log = logging.getLogger(__name__)
@@ -65,7 +65,7 @@ class OnboardingDialog(QDialog):
             f"QComboBox {{ background: {CARD}; color: {TEXT};"
             f"  border: 1px solid {BORDER_CONTROL}; border-radius: {RADIUS_MITTEL}px;"
             f"  padding: 6px 10px; }}"
-            f"QLineEdit {{ background: rgba(255,255,255,0.04); color: {TEXT};"
+            f"QLineEdit {{ background: {toenung(0.04)}; color: {TEXT};"
             f"  border: 1px solid {BORDER_CONTROL}; border-radius: {RADIUS_MITTEL}px;"
             f"  padding: 6px 10px; }}"
             f"QRadioButton {{ color: {TEXT}; font-size: {FS_LESE}pt; spacing: 8px; }}"
@@ -211,7 +211,7 @@ class OnboardingDialog(QDialog):
         bar.setTextVisible(False)
         bar.setFixedHeight(10)
         bar.setStyleSheet(
-            f"QProgressBar {{ background: rgba(255,255,255,0.07); border: none;"
+            f"QProgressBar {{ background: {toenung(0.07)}; border: none;"
             f"  border-radius: {rund(10)}px; }}"
             f"QProgressBar::chunk {{ background: {ACCENT}; border-radius: {rund(10)}px; }}"
         )

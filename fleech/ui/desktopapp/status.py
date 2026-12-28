@@ -17,6 +17,13 @@ def melde_ki(app, art: str, grund: str = "") -> None:
         signal.emit(art, grund)
 
 
+def melde_erkennung(app, ok: bool) -> None:
+    """Erstes Laden der Spracherkennung ist durch — dem Startfenster sagen."""
+    signal = getattr(getattr(app, "bus", None), "erkennung_geladen", None)
+    if signal is not None:
+        signal.emit(ok)
+
+
 def merke_freigabe(app, grund: str, prozess: str = "") -> None:
     """Fuer „Zuletzt freigegeben" (Einstellungen → Leistung). Nur im Speicher: Was in
     welchem Programm lief, muss nicht auf die Platte."""
@@ -38,6 +45,21 @@ def taste_text(roh: str) -> str:
         return HotkeySpec.parse(roh).display()
     except (ValueError, TypeError):
         return ""
+
+
+def verbinde_startfenster(app, start) -> None:
+    """Das Startfenster zeigt mit, was noch laedt. Nur Schritte, die auch kommen: Bei
+    Cloud, „Ohne KI" oder ausgeschaltetem Warmhalten laedt beim Start keine KI."""
+    from ...llm.providers import ki_lokal
+
+    if start is None:
+        return
+    s = app.settings
+    start.beende("fenster")
+    start.verbinde(
+        app.bus,
+        ki_erwartet=(ki_lokal(s) and s.advanced.llm_keep_warm != "off"),
+        taste=taste_text(s.recording.hotkey))
 
 
 def kurzname(geraet: str) -> str:

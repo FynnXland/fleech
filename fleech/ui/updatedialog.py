@@ -24,7 +24,7 @@ from ..i18n import tr
 from ..usersettings import SETTINGS_DIR
 from .theme import (
     ACCENT, BORDER_HAIRLINE, CARD, FS_LESE, FS_TEXT, FS_TITEL, MUTED, RADIUS_MITTEL, TEXT, rund,
-    style_button,
+    style_button, toenung,
 )
 from .updates import download_update, install_update
 
@@ -85,7 +85,7 @@ class UpdateDialog(QDialog):
             feld.setPlainText(notizen)
             feld.setFixedHeight(140)
             feld.setStyleSheet(
-                f"QTextEdit {{ background: rgba(255,255,255,0.03); color: {TEXT};"
+                f"QTextEdit {{ background: {toenung(0.03)}; color: {TEXT};"
                 f"  border: 1px solid {BORDER_HAIRLINE}; border-radius: {RADIUS_MITTEL}px;"
                 f"  font-size: {FS_LESE}pt; padding: 8px; }}"
             )
@@ -95,7 +95,7 @@ class UpdateDialog(QDialog):
         self._bar.setTextVisible(False)
         self._bar.setFixedHeight(6)
         self._bar.setStyleSheet(
-            f"QProgressBar {{ background: rgba(255,255,255,0.07); border: none;"
+            f"QProgressBar {{ background: {toenung(0.07)}; border: none;"
             f"  border-radius: {rund(6)}px; }}"
             f"QProgressBar::chunk {{ background: {ACCENT}; border-radius: {rund(6)}px; }}"
         )

@@ -240,6 +240,8 @@ def test_hotkeymanager_on_click_aktiviert_und_deaktiviert():
         on_deactivate=lambda name: events.append(("off", name)),
     )
     mgr.set_bindings({"dictate": HotkeySpec.parse("mouse5")})
+    mgr._modifier_fn = lambda: None     # nicht die echte Tastatur fragen: Wer nebenbei
+                                        # Umschalt haelt, liess den Test scheitern
 
     button = types.SimpleNamespace(name="button9")
     mgr._on_click(0, 0, button, True)

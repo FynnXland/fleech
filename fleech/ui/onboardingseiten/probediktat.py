@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QLabel, QPlainTextEdit, QVBoxLayout, QWidget
 
 from ... import i18n
 from ...i18n import tr
-from ..theme import BORDER_CONTROL, FS_LESE, RADIUS_MITTEL, TEXT
+from ..theme import BORDER_CONTROL, FS_LESE, RADIUS_MITTEL, TEXT, toenung
 from .bausteine import GRUEN, NOTIZ_STIL, notiz, text, titel
 from .taste import tasten_name
 
@@ -36,7 +36,7 @@ def build(dialog) -> QWidget:
     beispiel.setWordWrap(True)
     beispiel.setStyleSheet(
         f"color: {TEXT}; font-size: {FS_LESE}pt; font-style: italic;"
-        f" background: rgba(255,255,255,0.05); border-radius: {RADIUS_MITTEL}px; padding: 10px;"
+        f" background: {toenung(0.05)}; border-radius: {RADIUS_MITTEL}px; padding: 10px;"
     )
     dialog._probe_beispiel = beispiel
     lay.addWidget(beispiel)
@@ -45,7 +45,7 @@ def build(dialog) -> QWidget:
     feld.setPlaceholderText(tr("Hier hineinklicken, dann diktieren …"))
     feld.setFixedHeight(90)
     feld.setStyleSheet(
-        f"QPlainTextEdit {{ background: rgba(255,255,255,0.04); color: {TEXT};"
+        f"QPlainTextEdit {{ background: {toenung(0.04)}; color: {TEXT};"
         f"  border: 1px solid {BORDER_CONTROL}; border-radius: {RADIUS_MITTEL}px; padding: 6px;"
         f"  font-size: {FS_LESE}pt; }}"
     )

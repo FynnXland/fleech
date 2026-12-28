@@ -84,11 +84,14 @@ def test_theme_haengt_an_nichts_aus_der_app():
     `main_window` — `updatedialog` importierte das Hauptfenster, nur um CARD zu
     kennen. Damit lag halb die Oberflaeche an der Wurzel des Abhaengigkeitsbaums.
 
-    `theme` darf deshalb NICHTS aus fleech importieren. Sonst faengt es wieder an."""
-    for k in ast.walk(_baum(UI / "theme.py")):
-        if isinstance(k, ast.ImportFrom):
-            assert not k.level, f"theme.py importiert relativ: {ast.dump(k)[:60]}"
-            assert not (k.module or "").startswith("fleech")
+    `theme` darf deshalb NICHTS aus fleech importieren. Sonst faengt es wieder an.
+    Einzige Ausnahme ist `themenwahl` (hell oder dunkel) — und fuer die gilt dasselbe."""
+    for datei, erlaubt in (("theme.py", {"themenwahl"}), ("themenwahl.py", set())):
+        for k in ast.walk(_baum(UI / datei)):
+            if isinstance(k, ast.ImportFrom):
+                assert not k.level or k.module in erlaubt, \
+                    f"{datei} importiert relativ: {ast.dump(k)[:60]}"
+                assert not (k.module or "").startswith("fleech")
 
 
 @pytest.mark.parametrize("modul", [
