@@ -65,6 +65,11 @@ class HakenWort(QCheckBox):
         self.setStyleSheet(f"QCheckBox {{ font-size: {SATZ_PT}pt; }}")
         self.setCursor(Qt.PointingHandCursor)
 
+    def setze_an(self, an: bool) -> None:
+        self.blockSignals(True)
+        self.setChecked(an)
+        self.blockSignals(False)
+
     def sizeHint(self) -> QSize:
         # Rechts etwas Luft, sonst klebt das nächste Kästchen an diesem Wort.
         return super().sizeHint().expandedTo(QSize(0, KASTEN)) + QSize(12, 0)

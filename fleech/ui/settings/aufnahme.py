@@ -60,7 +60,7 @@ def zeilen(panel, form, mehr) -> None:
     pausen_zeilen.append((form, panel._sprechpause_box))
     form.setRowVisible(panel._sprechpause_box, s.recording.mode == "nudge")
     panel._add_hotkey_field(
-        form, tr("Diktiertaste"), "hotkey", "dictate", "f9",
+        form, tr("Diktiertaste"), "hotkey", "dictate",
         hint_text=tr("„Aufnehmen“ klicken, dann Taste, Kombination oder Maustaste "
                      "4/5/Mitte drücken. Esc, Entf oder Backspace = Bindung löschen."),
     )
@@ -74,12 +74,12 @@ def zeilen(panel, form, mehr) -> None:
         hint_text=tr("Wirkt ab der nächsten Aufnahme."),
     )
     panel._add_hotkey_field(
-        mehr, tr("KI-Prompting"), "prompt_toggle_hotkey", "prompt_toggle", "ctrl+alt+p",
+        mehr, tr("KI-Prompting"), "prompt_toggle_hotkey", "prompt_toggle",
         hint_text=tr("Nur WÄHREND einer Aufnahme: dieses Diktat wird als strukturierter "
                      "KI-Prompt formuliert. Dauerhaft: Format „KI-Prompt“ wählen."),
     )
     panel._add_hotkey_field(
-        mehr, tr("Rohtext einsetzen"), "undo_hotkey", "undo", "ctrl+alt+z",
+        mehr, tr("Rohtext einsetzen"), "undo_hotkey", "undo",
         # Befund A-12: Hier stand „solange der Cursor noch dort steht". Geprüft
         # wird aber allein der Fensterwechsel — eigenes Tippen sieht Fleech nicht.
         hint_text=tr("Ersetzt die zuletzt eingefügte Fassung durch das wörtliche "
@@ -89,14 +89,14 @@ def zeilen(panel, form, mehr) -> None:
                      "erkennen — dann lösche lieber von Hand."),
     )
     panel._add_hotkey_field(
-        mehr, tr("Format wechseln"), "profile_hotkey", "profile", "",
+        mehr, tr("Format wechseln"), "profile_hotkey", "profile",
         hint_text=tr("Kurz drücken = nächstes Format. GEDRÜCKT HALTEN = Liste aller "
                      "Formate am Mauszeiger, dort direkt anklicken. Sinnvoll auf "
                      "einer Maus-Zusatztaste (mouse4/mouse5) — deshalb ohne "
                      "Vorbelegung. Esc im Aufnahmefeld löscht eine Bindung."),
     )
     panel._add_hotkey_field(
-        mehr, tr("Pause"), "pause_hotkey", "pause", "ctrl+alt+space",
+        mehr, tr("Pause"), "pause_hotkey", "pause",
         hint_text=tr("Hält die laufende Aufnahme an — währenddessen wird nichts "
                      "aufgezeichnet, du kannst also frei sprechen. Nochmal drücken "
                      "setzt dasselbe Diktat fort. Auch als Knopf in der Pille."),

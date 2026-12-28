@@ -1,7 +1,7 @@
 """Echte Sätze der Station Stimme als Probe für den Baustein Satz.
 
-Die Sätze kommen mit Schritt 5 in die Oberfläche; bis dahin stehen sie samt englischer
-Fassung hier, damit der Katalog keine Einträge ohne Verwendung bekommt.
+Eigene Fassung statt der echten Station (`test_weg_stimme.py`): Der Baustein soll sich
+prüfen lassen, ohne dass eine umformulierte Einstellung diese Tests bricht.
 """
 
 from PySide6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget

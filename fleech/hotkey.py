@@ -67,11 +67,16 @@ _NORMALIZE_NAMED = {
     "cmd": "win", "cmd_l": "win", "cmd_r": "win",
 }
 
+# So steht es auf der Tastatur. Einbuchstabige Tasten und F-Tasten formt `_pretty`.
 _DISPLAY = {
-    "ctrl": "Ctrl", "alt": "Alt", "shift": "Shift", "win": "Win",
-    "space": "Space", "enter": "Enter", "tab": "Tab", "esc": "Esc",
-    "page_up": "Page Up", "page_down": "Page Down", "print_screen": "Print",
-    "scroll_lock": "Scroll Lock", "caps_lock": "Caps Lock", "num_lock": "Num Lock",
+    "ctrl": N_("Strg"), "alt": "Alt", "shift": N_("Umschalt"), "win": "Win",
+    "space": N_("Leertaste"), "enter": N_("Eingabe"), "tab": "Tab", "esc": "Esc",
+    "backspace": N_("Rücktaste"), "delete": N_("Entf"), "insert": N_("Einfg"),
+    "home": N_("Pos1"), "end": N_("Ende"),
+    "page_up": N_("Bild auf"), "page_down": N_("Bild ab"), "print_screen": N_("Druck"),
+    "up": N_("Pfeil hoch"), "down": N_("Pfeil runter"),
+    "left": N_("Pfeil links"), "right": N_("Pfeil rechts"), "menu": N_("Menütaste"),
+    "scroll_lock": N_("Rollen"), "caps_lock": N_("Feststelltaste"), "num_lock": "Num",
     "mouse_middle": N_("Mittlere Maustaste"), "mouse4": N_("Maustaste 4"),
     "mouse5": N_("Maustaste 5"),
 }
@@ -214,6 +219,11 @@ def _pretty(token: str) -> str:
     return token.replace("_", " ").title()
 
 
+def anzeige(tokens) -> str:
+    """„Strg + Alt + Leertaste“ — in der Sprache der Oberfläche."""
+    return " + ".join(_pretty(t) for t in tokens)
+
+
 @dataclass(frozen=True)
 class HotkeySpec:
     key: str
@@ -224,8 +234,7 @@ class HotkeySpec:
         return "+".join(mods + [self.key])
 
     def display(self) -> str:
-        parts = [m for m in MODIFIER_TOKENS if m in self.modifiers] + [self.key]
-        return " + ".join(_pretty(p) for p in parts)
+        return anzeige([m for m in MODIFIER_TOKENS if m in self.modifiers] + [self.key])
 
     @classmethod
     def parse(cls, text: str) -> "HotkeySpec":

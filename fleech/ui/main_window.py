@@ -55,6 +55,7 @@ from .weg.diktatbild import bild
 from .weg.fusszeile import Fusszeile
 from .weg.kopfzeile import Kopfzeile, wann
 from .weg.masse import stufe
+from .weg.station_stimme import StationStimme
 from .weg.station_text import StationText
 from ..protokolltext import inhalt
 
@@ -66,11 +67,11 @@ MINDESTGROESSE = (720, 520)
 
 
 class MainWindow(QMainWindow):
-    PAGE_KEYS = ("home", "insights", "profiles", "apps", "settings")
+    PAGE_KEYS = ("home", "insights", "profiles", "apps", "settings", "stimme")
     # Zu welcher Station eine Einstellungsseite gehoert (Reihenfolge: SettingsPanel.PAGES);
-    # leer = Einstellungen, die an keiner Station wirken.
-    _STATION_DER_SEITE = ("stimme", "format", "woerter", "stimme", "stimme", "", "", "")
-    _EINSTELLUNG = {"stimme": 0, "woerter": 2, "settings": 7}
+    # leer = keine Station, oder sie hat schon eine eigene Seite (Stimme).
+    _STATION_DER_SEITE = ("", "format", "woerter", "", "", "", "", "")
+    _EINSTELLUNG = {"woerter": 2, "settings": 7}
     # „Formate" ist eine Seite mit zwei Reitern; die Navigation fuehrt zum letzten.
     _REITER = ("profiles", "apps")
 
@@ -189,6 +190,10 @@ class MainWindow(QMainWindow):
         self._stack.addWidget(self.profiles)
         self._stack.addWidget(self.apps)
         self._stack.addWidget(settings_panel)
+        settings_panel._nav.setCurrentRow(self._EINSTELLUNG["settings"])
+        self.stimme = StationStimme(settings, settings_panel)
+        self.stimme.seite_gewuenscht.connect(self._oeffne_einstellung)
+        self._stack.addWidget(self.stimme)
         content = QWidget()
         content.setObjectName("content")
         content.setStyleSheet(f"QWidget#content {{ background: {BG}; }}")
@@ -212,8 +217,11 @@ class MainWindow(QMainWindow):
         return oeffne(getattr(self.settings.advanced, "kontext_lernen", True))
 
     def _oeffne_datenschutz(self) -> None:
+        self._oeffne_einstellung("Datenschutz")
+
+    def _oeffne_einstellung(self, seite: str) -> None:
         self.show_page("settings")
-        self.settings_panel._nav.setCurrentRow(6)
+        self.settings_panel._nav.setCurrentRow(self.settings_panel.PAGES.index(seite))
 
     def _add_dictionary_rule(self, wrong: str, right: str):
         """Vorschlag aus der Statistik oder „Wort verbessern“ als Woerterbuch-Regel.
@@ -288,11 +296,10 @@ class MainWindow(QMainWindow):
         elif key in self._REITER:
             self._formate_reiter = key
         index = self.PAGE_KEYS.index(key) if key in self.PAGE_KEYS else 0
-        # Wer die Einstellungen verlaesst, hat fertig getippt: offene Textfelder
-        # jetzt uebernehmen (der Fuss verspricht „automatisch gespeichert").
-        einstellungen = self.PAGE_KEYS.index("settings")
-        if self._stack.currentIndex() == einstellungen and index != einstellungen:
-            self.settings_panel.commit()
+        # Wer Einstellungen verlaesst, hat fertig getippt: offene Textfelder jetzt
+        # uebernehmen (der Fuss verspricht „automatisch gespeichert").
+        if self._stack.currentIndex() != index:
+            self._schreibe_offenes()
         self._stack.setCurrentIndex(index)
         self._markiere_seite()
         if key == "home":
@@ -303,11 +310,21 @@ class MainWindow(QMainWindow):
             self.profiles.refresh()
         elif key == "apps":
             self.apps.refresh()
+        elif key == "stimme":
+            self.stimme.refresh()
+        elif key == "settings":
+            self.settings_panel.zieh_nach()
+
+    def _schreibe_offenes(self) -> None:
+        seite = self._stack.currentWidget()
+        if seite in (self.settings_panel, self.stimme):
+            seite.commit()
 
     def _markiere_seite(self, _zeile: int = 0) -> None:
         """Station oder Kopfzeilen-Seite hervorheben, auf der man gerade steht."""
         seite = self.PAGE_KEYS[self._stack.currentIndex()]
-        station = {"home": "text", "profiles": "format", "apps": "format"}.get(seite, "")
+        station = {"home": "text", "profiles": "format", "apps": "format",
+                   "stimme": "stimme"}.get(seite, "")
         if seite == "settings":
             station = self._STATION_DER_SEITE[max(0, self.settings_panel._nav.currentRow())]
         self.band.setze_gewaehlt(station)
@@ -432,7 +449,7 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event) -> None:
         # Offene Textfelder verbindlich uebernehmen, BEVOR gespeichert wird — sonst
         # geht ein noch nicht bestaetigter Eintrag (Cursor im Feld) verloren.
-        self.settings_panel.commit()
+        self._schreibe_offenes()
         w = self.settings.window
         # `geometry()`, nicht `x()`/`y()`: Letztere sind bei einem Hauptfenster die
         # Ecke des RAHMENS mitsamt Titelleiste, `setGeometry()` beim Start setzt

@@ -45,7 +45,7 @@ def _ueberlappungen(wurzel) -> list[str]:
     return funde
 
 
-SEITEN = ["home", "profiles", "apps", "insights"]
+SEITEN = ["home", "profiles", "apps", "insights", "stimme"]
 
 
 @pytest.fixture(params=["de", "en"])
@@ -101,6 +101,29 @@ def test_jede_einstellungsseite_haelt_auch_aufgeklappt(qapp, tmp_path, monkeypat
             assert fenster.width() == b
             for fund in _ueberlaeufe(fenster) + _ueberlappungen(fenster):
                 probleme.append(f"{b}x{h} {name}: {fund}")
+    assert not probleme, "\n".join(probleme[:20])
+
+
+def test_station_stimme_haelt_auch_aufgeklappt(qapp, tmp_path, monkeypatch, sprache):
+    """Mit langem Mikrofonnamen und doppelter Taste: das Breiteste, was dort stehen kann."""
+    from fleech.ui.weg.ausserdem import Ausserdem
+
+    fenster, _panel, _store, settings, _ = make_main_window(tmp_path, monkeypatch)
+    settings.recording.microphone = "Mikrofonarray (Beispielhersteller High Definition Audio)"
+    settings.recording.hotkey = settings.recording.pause_hotkey = "ctrl+alt+shift+page_down"
+    settings.overlay.visibility, settings.overlay.position = "auto_hide", "custom"
+    fenster.show_page("stimme")
+    for teil in fenster.stimme.findChildren(Ausserdem):
+        teil.oeffne()
+    probleme = []
+    for b, h in GROESSEN:
+        fenster.resize(b, h)
+        for _ in range(3):
+            fenster.grab()
+            qapp.processEvents()
+        assert fenster.width() == b
+        probleme += [f"{b}x{h}: {fund}" for fund in
+                     _ueberlaeufe(fenster.stimme) + _ueberlappungen(fenster.stimme)]
     assert not probleme, "\n".join(probleme[:20])
 
 

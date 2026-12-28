@@ -137,6 +137,10 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   `diktatliste` (Rollen, Nachladen), `eintrag` (ein Diktat, zu und offen), `worttext` (anklickbare
   Wörter), `besser` („Wort verbessern“), `einzelheiten` („Mehr“), `eintragstaten`, `verlaufsleiste`,
   `leerstand`, `knopf`. Das Band folgt `StationText.diktat_gewaehlt`.
+  Station Stimme (7.4.0): `station_stimme`; `bindung` verbindet Bedienelement und Feld, `verzeichnis`
+  nennt je Einstellung Satz, Feld, Station und Suchwörter. Gespeichert wird über
+  `SettingsPanel.uebernimm`; `ui/settings/nachziehen.py` baut veraltete alte Seiten beim Öffnen neu.
+  `tests/test_einstellungen_bedienbar.py` wacht: Kein Feld verliert seine Bedienung.
   `fleech/wortvergleich.py` sagt, welche Wörter gestrichen oder geändert sind.
   `desktopapp/verworfen.py`: verworfene Aufnahme bis zum nächsten Diktat im Arbeitsspeicher.
 - **Oberfläche 7.0:** `zweispalter.py` (Liste +

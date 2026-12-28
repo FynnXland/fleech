@@ -35,6 +35,9 @@ SCHMALSTES_WORT = 40
 
 def satzschrift(basis: QFont, fett: bool = False, pt: float = SATZ_PT) -> QFont:
     schrift = QFont(basis)
+    # Ausdrücklich, auch wenn es dieselbe ist: Sonst nimmt der Painter in Listen die
+    # Schrift, die Windows für Listen vorsieht (Segoe UI), gemessen wird aber mit unserer.
+    schrift.setFamilies(basis.families())
     schrift.setPointSizeF(pt)
     schrift.setWeight(QFont.DemiBold if fett else QFont.Normal)
     return schrift
@@ -142,7 +145,7 @@ class Satz(QWidget):
 
     @staticmethod
     def _wert(w: QWidget) -> str:
-        return w.satzwert() if hasattr(w, "satzwert") else w.text()
+        return w.satzwert() if hasattr(w, "satzwert") else w.text().replace("&&", "&")
 
     def _sichtbare(self) -> list[QWidget]:
         return [self._woerter[n] for n in _namen(self._klumpen)]

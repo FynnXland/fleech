@@ -25,6 +25,7 @@ from ..theme import (
     AUF_MARKER, BORDER_CONTROL, DEAKTIVIERT, FS_KLEIN, FS_TEXT, MARKER, MUTED,
     RADIUS_KLEIN, RADIUS_MITTEL, SCHWEBEND, TEXT,
 )
+from ..widgets import regler_qss
 from .satz import SATZ_PT, satzschrift
 
 HOEHE = 26
@@ -265,6 +266,7 @@ class Auswahl(Wort):
     """Ein Wert aus einer Liste. `optionen`: (wert, text) oder (wert, text, erklärung)."""
 
     gewaehlt = Signal(object)
+    oeffnet = Signal()           # gleich geht die Liste auf: Zeit, sie nachzuziehen
 
     def __init__(self, name: str, optionen, wert, parent=None):
         super().__init__(name, parent)
@@ -294,6 +296,7 @@ class Auswahl(Wort):
         return str(self._wert) if self._wert else tr("bitte wählen")
 
     def oeffne(self) -> None:
+        self.oeffnet.emit()
         fenster = _Fenster(self)
         lay = QVBoxLayout(fenster)
         lay.setContentsMargins(5, 5, 5, 5)
@@ -336,8 +339,10 @@ class Regler(Wort):
 
     verstellt = Signal(int)
 
-    def __init__(self, name: str, wert: int, von: int, bis: int, als_text=prozent, parent=None):
+    def __init__(self, name: str, wert: int, von: int, bis: int, als_text=prozent, parent=None,
+                 schritt: int = 1):
         super().__init__(name, parent)
+        self._schritt = schritt
         self._zahl, self._von, self._bis = wert, von, bis
         self._als_text = als_text
         self._anzeige: QLabel | None = None
@@ -368,9 +373,11 @@ class Regler(Wort):
         lay.setSpacing(12)
         schieber = QSlider(Qt.Horizontal, fenster)
         schieber.setRange(self._von, self._bis)
-        schieber.setPageStep(max(1, (self._bis - self._von) // 10))
+        schieber.setSingleStep(self._schritt)
+        schieber.setPageStep(max(self._schritt, (self._bis - self._von) // 10))
         schieber.setValue(self._zahl)
         schieber.setMinimumWidth(180)
+        schieber.setStyleSheet(regler_qss())
         schieber.setAccessibleName(self.name)
         self._anzeige = QLabel(self.satzwert(), fenster)
         self._anzeige.setFont(fenster.font())
@@ -387,9 +394,12 @@ class Regler(Wort):
 
     def _gezogen(self, zahl: int) -> None:
         self._mindest = max(self._mindest, self.width())
+        zahl = round(zahl / self._schritt) * self._schritt
+        if zahl == self._zahl:
+            return
         self.setze(zahl)
         self._anzeige.setText(self.satzwert())
-        self.verstellt.emit(zahl)
+        self.verstellt.emit(self._zahl)
 
     def _geschlossen(self) -> None:
         self._anzeige, self._mindest = None, 0

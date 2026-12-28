@@ -26,7 +26,7 @@ def test_combination_canonical_order():
     # Reihenfolge egal beim Parsen, kanonisch beim Serialisieren.
     spec = HotkeySpec.parse("shift+ctrl+space")
     assert spec.serialize() == "ctrl+shift+space"
-    assert spec.display() == "Ctrl + Shift + Space"
+    assert spec.display() == "Strg + Umschalt + Leertaste"
 
 
 def test_modifier_variants_normalized():
@@ -306,7 +306,7 @@ def test_mouse_tokens_parse_serialize_display():
     assert spec.display() == "Maustaste 5"
     combo = HotkeySpec.parse("ctrl+mouse4")
     assert combo.serialize() == "ctrl+mouse4"
-    assert combo.display() == "Ctrl + Maustaste 4"
+    assert combo.display() == "Strg + Maustaste 4"
     assert HotkeySpec.parse("mouse_middle").display() == "Mittlere Maustaste"
 
 

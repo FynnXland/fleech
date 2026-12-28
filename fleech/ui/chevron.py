@@ -18,7 +18,7 @@ from pathlib import Path
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 
-from .theme import ACCENT, MUTED, ON_ACCENT
+from .theme import ACCENT, MUTED, ON_ACCENT, THEMA
 
 log = logging.getLogger(__name__)
 
@@ -67,7 +67,9 @@ def _paths() -> dict[str, str]:
         return _CACHE
     out: dict[str, str] = {}
     try:
-        target = Path(tempfile.gettempdir()) / "fleech-chevrons"
+        # Je Thema ein Ordner: Ein zweites Fleech im anderen Thema (Testlauf, Vorschau)
+        # überschrieb sonst die Bilder des laufenden, und der Haken wurde dunkel auf dunkel.
+        target = Path(tempfile.gettempdir()) / "fleech-chevrons" / THEMA
         target.mkdir(parents=True, exist_ok=True)
         specs = {
             "CHEV_DOWN": ("down", _MUTED), "CHEV_UP": ("up", _MUTED),

@@ -16,8 +16,8 @@ from PySide6.QtWidgets import (
     QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
 )
 
-from ..hotkey import HotkeySpec
-from ..i18n import tr
+from ..hotkey import MODIFIER_TOKENS, HotkeySpec, anzeige
+from ..i18n import N_, tr
 from .theme import ACCENT, CARD, FS_KLEIN, FS_TITEL, FS_UNTERTITEL, MUTED, RADIUS_MITTEL, WARNUNG, toenung
 
 log = logging.getLogger(__name__)
@@ -85,12 +85,33 @@ def qt_main_token(event) -> str | None:
     return None
 
 
-_MOD_LABELS = {"ctrl": "Ctrl", "alt": "Alt", "shift": "Shift", "win": "Win"}
-
-
 def _modifier_display(mods: frozenset) -> str:
-    parts = [_MOD_LABELS[m] for m in ("ctrl", "alt", "shift", "win") if m in mods]
-    return " + ".join(parts + ["…"]) if parts else "…"
+    parts = [m for m in MODIFIER_TOKENS if m in mods]
+    return f"{anzeige(parts)} + …" if parts else "…"
+
+
+# Felder in `settings.recording`, die eine Taste tragen, und wie sie in der Warnung heißen.
+TASTENFELDER = {"hotkey": N_("Diktat"), "prompt_toggle_hotkey": N_("KI-Prompting"),
+                "undo_hotkey": N_("Rohtext einsetzen"), "pause_hotkey": N_("Pause"),
+                "profile_hotkey": N_("Format wechseln")}
+
+
+def lies_taste(recording, feld: str) -> HotkeySpec | None:
+    """Gespeicherte Belegung. Leer heißt gelöscht; nur Unlesbares fällt auf die Vorgabe."""
+    roh = getattr(recording, feld)
+    try:
+        return HotkeySpec.parse(roh) if roh else None
+    except ValueError:
+        log.warning("Ungueltige Bindung %s=%r — nutze Vorgabe.", feld, roh)
+        vorgabe = getattr(type(recording)(), feld)
+        return HotkeySpec.parse(vorgabe) if vorgabe else None
+
+
+def andere_tasten(recording, ausser: str) -> dict:
+    """{Name: Belegung} aller übrigen Tasten, für die Warnung bei doppelter Belegung."""
+    belegt = {tr(name): lies_taste(recording, feld)
+              for feld, name in TASTENFELDER.items() if feld != ausser}
+    return {name: spec for name, spec in belegt.items() if spec is not None}
 
 
 def collision_warning(spec: HotkeySpec, others: dict) -> str:

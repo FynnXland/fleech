@@ -12,8 +12,9 @@ Nur die einzeilige Seiten-Einordnung oben bleibt sichtbar.
 from __future__ import annotations
 
 import logging
+from functools import partial
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFormLayout, QFrame,
     QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
@@ -28,6 +29,7 @@ from .theme import (
     NAV_ACTIVE_BG, RADIUS_KLEIN, RADIUS_MITTEL, ROW_HOVER, SCHWEBEND, TEXT, TEXT_2, TRACK,
     button_qss, page_title_qss, rund,
 )
+from .settings.nachziehen import NachziehMixin
 from .settings.navigation import NavigationMixin
 from .settings.wortprobe import WortprobeMixin
 from .widgets import HelpBadge, benenne_felder
@@ -101,7 +103,8 @@ def _combo_help_text(values, help_map, current) -> str:
     return "<br>".join(lines)
 
 
-class SettingsPanel(NavigationMixin, WortprobeMixin, QWidget):
+class SettingsPanel(NachziehMixin, NavigationMixin, WortprobeMixin, QWidget):
+    pille_in_arbeit = Signal(bool)     # „Pille bearbeiten“ läuft (auch für die Station Stimme)
     # Geordnet nach Aufgaben; was selten gebraucht wird, steht je Seite unter „Mehr
     # Optionen" (settings/mehr.py). Die Namen sind zugleich die Schlüssel (Tests,
     # Medien-Skripte); angezeigt werden sie übersetzt.
@@ -126,6 +129,7 @@ class SettingsPanel(NavigationMixin, WortprobeMixin, QWidget):
         self._wortprobe_fn = wortprobe_fn
         self._debounced_commits: list = []  # (QTimer, commit_fn) der Zeilen-Editoren
         self._loading = True
+        self._pille_offen = False
 
         from .chevron import apply_chevrons
 
@@ -163,15 +167,19 @@ class SettingsPanel(NavigationMixin, WortprobeMixin, QWidget):
         outer.addWidget(self._fuss)
 
         self._build_pages()
+        self._richte_felder()
+        self._merke_stand()
+        self._nav.setCurrentRow(0)
+        self._loading = False
+        self._ordne()
+
+    def _richte_felder(self) -> None:
         benenne_felder(self)
         # Der laengste Eintrag einer Auswahl darf die Seite nicht breiter machen, als
         # das Fenster ist; aufgeklappt zeigt die Liste ihn trotzdem ganz.
         for box in self.findChildren(QComboBox):
             box.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
             box.setMinimumContentsLength(10)
-        self._nav.setCurrentRow(0)
-        self._loading = False
-        self._ordne()
 
     # ------------------------------------------------------------------ Hilfsbauer --
 
@@ -192,7 +200,8 @@ class SettingsPanel(NavigationMixin, WortprobeMixin, QWidget):
         holder.setMaximumWidth(860)
         # Seitentitel wie auf den Hauptseiten (Audit-Befund 5): Die Seite sagt selbst,
         # wo man ist, nicht nur die markierte Zeile links.
-        titel = QLabel(tr(self.PAGES[self._pages.count()]))
+        stelle = self._pages.count() if self._neubau is None else self._neubau
+        titel = QLabel(tr(self.PAGES[stelle]))
         titel.setStyleSheet(page_title_qss())
         outer.addWidget(titel)
         form_holder = QWidget()
@@ -205,7 +214,7 @@ class SettingsPanel(NavigationMixin, WortprobeMixin, QWidget):
         outer.addWidget(form_holder)
         outer.addStretch(1)
         page.setWidget(holder)
-        self._pages.addWidget(page)
+        self._pages.insertWidget(stelle, page)
         return page, form
 
     def _row_label(self, text: str, help_text: str = ""):
@@ -380,6 +389,7 @@ class SettingsPanel(NavigationMixin, WortprobeMixin, QWidget):
         if self._loading:
             return
         self._speichern_und_melden()
+        self._merke_stand()
         if section == "dictionary":
             self._refresh_priming_hint()
         self._on_changed(section)
@@ -480,7 +490,7 @@ class SettingsPanel(NavigationMixin, WortprobeMixin, QWidget):
         edit.setPlaceholderText(placeholder)
         edit.setFixedHeight(height)
         edit.setTabChangesFocus(True)
-        timer = QTimer(self)
+        timer = QTimer(edit)
         timer.setSingleShot(True)
         timer.setInterval(800)
 
@@ -552,43 +562,15 @@ class SettingsPanel(NavigationMixin, WortprobeMixin, QWidget):
         form.addRow(label_w, row)
         return s
 
-    # Anzeigenamen fuer die Kollisionswarnung („belegt durch …"). JEDER Hotkey
-    # braucht hier einen Eintrag — fehlt einer, wirft die Warnung einen KeyError,
-    # sobald zwei Felder existieren.
-    # „Mathe-Umschalt" stand hier bis 5.10.2 mit drin, obwohl es das Feld und den
-    # Modus seit v3.0.0 nicht mehr gibt — ein Eintrag, der nur die Erinnerung an
-    # eine Bedienung wachhielt, die ins Leere geht.
-    _HOTKEY_FRIENDLY = {"dictate": N_("Diktat"),
-                        "prompt_toggle": N_("KI-Prompting"), "undo": N_("Rohtext einsetzen"),
-                        "pause": N_("Pause"), "profile": N_("Format wechseln")}
+    def _add_hotkey_field(self, form, label, settings_attr, kind, hint_text=""):
+        from .hotkey_recorder import HotkeyField, andere_tasten, lies_taste
 
-    def _add_hotkey_field(self, form, label, settings_attr, kind, default, hint_text=""):
-        from ..hotkey import HotkeySpec
-        from .hotkey_recorder import HotkeyField
-
-        # Der GESPEICHERTE Wert ist die Wahrheit — auch wenn er leer ist. Frueher
-        # stand hier `… or default`: Eine bewusst geloeschte Bindung zeigte nach
-        # jedem Neustart wieder ihre alte Vorbelegung an, und beim naechsten
-        # Speichern waere sie echt zurueckgekehrt. Genau so wurde es gemeldet
-        # („bei jedem Update resettet er die Hotkeys"). Der Parameter `default`
-        # dient nur noch als Rueckfall fuer einen UNLESBAREN Wert.
-        roh = getattr(self.settings.recording, settings_attr)
-        if not roh:
-            spec = None
-        else:
-            try:
-                spec = HotkeySpec.parse(roh)
-            except ValueError:
-                log.warning("Ungueltige Bindung %s=%r — nutze Vorgabe.", settings_attr, roh)
-                spec = HotkeySpec.parse(default) if default else None
-
-        def others():
-            return {
-                tr(self._HOTKEY_FRIENDLY[k]): fld.spec()
-                for k, fld in self._hotkey_fields.items()
-                if k != kind and fld.spec() is not None
-            }
-
+        # Der GESPEICHERTE Wert ist die Wahrheit — auch wenn er leer ist. Eine bewusst
+        # geloeschte Bindung zeigte frueher nach jedem Neustart wieder ihre alte
+        # Vorbelegung („bei jedem Update resettet er die Hotkeys").
+        aufnahme = self.settings.recording
+        spec = lies_taste(aufnahme, settings_attr)
+        others = partial(andere_tasten, aufnahme, settings_attr)
         field = HotkeyField(spec, others, capture_guard=self._hotkey_capture_guard)
 
         def on_change(new_spec):
@@ -631,6 +613,9 @@ class SettingsPanel(NavigationMixin, WortprobeMixin, QWidget):
         self._overlay_edit_btn.setText(
             tr("Fertig – Position speichern") if editing else tr("Pille bearbeiten")
         )
+        if editing != self._pille_offen:
+            self._pille_offen = editing
+            self.pille_in_arbeit.emit(editing)
 
     def _check_updates(self) -> None:
         from .updates import check_for_updates

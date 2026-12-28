@@ -386,6 +386,16 @@ def checkbox_qss() -> str:
         f"QCheckBox:disabled {{ color: {MUTED}; }}")
 
 
+def regler_qss() -> str:
+    """Schieberegler auf schwebendem Grund: Spur und Griff mindestens 3:1. Fusions Griff
+    ist im dunklen Thema kaum von seiner Spur zu unterscheiden."""
+    return (f"QSlider::groove:horizontal {{ height: 4px; background: {BORDER_CONTROL};"
+            f"  border-radius: {rund(4)}px; }}"
+            f"QSlider::sub-page:horizontal {{ background: {ACCENT}; border-radius: {rund(4)}px; }}"
+            f"QSlider::handle:horizontal {{ width: 14px; height: 14px; margin: -5px 0;"
+            f"  border-radius: {rund(14)}px; background: {TEXT}; }}")
+
+
 def radio_qss() -> str:
     """Radioknopf: Rahmen 3:1, gewaehlt ein Akzentring — in Fusions Standard war der
     ungewaehlte Kreis auf dunklem Grund kaum zu sehen."""

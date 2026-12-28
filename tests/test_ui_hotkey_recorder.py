@@ -220,4 +220,4 @@ def test_hotkey_field_records_and_emits(qapp):
     finally:
         HotkeyRecorderDialog.exec = monkey
     assert emitted and emitted[0].serialize() == "ctrl+shift+space"
-    assert "Ctrl + Shift + Space" in field._display.text()
+    assert "Strg + Umschalt + Leertaste" in field._display.text()

@@ -151,7 +151,7 @@ def _gewaehlt(fenster) -> str:
 
 def test_jede_station_fuehrt_zu_ihrer_seite(fenster):
     assert _gewaehlt(fenster) == "text"
-    for station, seite, zeile in (("stimme", "settings", 0), ("woerter", "settings", 2),
+    for station, seite, zeile in (("stimme", "stimme", None), ("woerter", "settings", 2),
                                   ("format", "profiles", None), ("text", "home", None)):
         fenster.band.stationen[station].click()
         assert fenster.PAGE_KEYS[fenster._stack.currentIndex()] == seite
@@ -170,8 +170,9 @@ def test_band_folgt_der_einstellungsseite(fenster):
     for zeile, station in enumerate(fenster._STATION_DER_SEITE):
         fenster.settings_panel._nav.setCurrentRow(zeile)
         assert _gewaehlt(fenster) == (station or "settings")
-    fenster.settings_panel._nav.setCurrentRow(3)       # Pille & Töne gehört zur Stimme
-    fenster.show_page("stimme")
+    fenster.settings_panel._nav.setCurrentRow(3)       # wer auf einer Seite steht, bleibt dort
+    fenster.show_page("home")
+    fenster.show_page("settings")
     assert fenster.settings_panel._nav.currentRow() == 3
 
 

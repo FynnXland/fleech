@@ -11,6 +11,19 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 7.4.0 — 2026-12-28
+
+*Noch nicht veröffentlicht. Vierter Schritt zur neuen Oberfläche.*
+
+**Einstellungen als Sätze: „Stimme“.** Ein Klick auf „Stimme“ in der Leiste oben zeigt alles rund
+um Taste, Mikrofon, Pille, Töne und Ruhe in einfachen Sätzen, zum Beispiel „Zum Diktieren F9
+halten“. Was unterstrichen ist, lässt sich anklicken und ändern. Selteneres steht unter
+„Außerdem“. Die bisherigen Einstellungsseiten gibt es weiter, beide zeigen dasselbe.
+
+**Tasten auf Deutsch.** Überall steht jetzt „Strg + Alt + Leertaste“ statt „Ctrl + Alt + Space“.
+
+**Behoben:** Haken in den Einstellungen waren im hellen Thema manchmal kaum zu sehen.
+
 ## 7.3.0 — 2026-12-28
 
 *Noch nicht veröffentlicht. Dritter Schritt zur neuen Oberfläche.*
