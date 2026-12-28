@@ -182,6 +182,7 @@ class InterfaceSettings:
 
     home_show_welcome: bool = True      # bis 6.6.8 die Begruessung; seit 7.0 ohne Wirkung
     home_show_stats: bool = True        # Tageszeile ueber dem Verlauf
+    band_zu: bool = False               # Band auch beim Verlauf nur als eine Zeile
     tipptempo: int = 40                 # Woerter/min auf der Tastatur, fuer „gespart"
     # Gemerkter Zeitraum der Insights (siehe INSIGHT_RANGES in der UI).
     insights_range: str = "all"

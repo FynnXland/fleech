@@ -1,4 +1,4 @@
-"""Was das Statusfeld der Seitenleiste zeigt: Zustand der KI, Diktiertaste, Mikrofon.
+"""Was die Fusszeile zeigt: Zustand der KI, Diktiertaste, Mikrofon.
 
 Funktionen statt eines Mixins: `_keep_llm_warm` und `_unload_llms_async` werden in Tests
 auf schlichten Attrappen aufgerufen, die keine Mixin-Methoden haben (wie
@@ -11,7 +11,7 @@ from ...hotkey import HotkeySpec
 
 
 def melde_ki(app, art: str, grund: str = "") -> None:
-    """Aus jedem Thread: ueber den Bus ins Statusfeld. Ohne Bus passiert nichts."""
+    """Aus jedem Thread: ueber den Bus in die Fusszeile. Ohne Bus passiert nichts."""
     signal = getattr(getattr(app, "bus", None), "ki_status", None)
     if signal is not None:
         signal.emit(art, grund)
@@ -64,7 +64,7 @@ def verbinde_startfenster(app, start) -> None:
 
 def kurzname(geraet: str) -> str:
     """„Mikrofon (Scarlett Solo USB)" → „Scarlett Solo USB": Das Wort davor steht im
-    Statusfeld schon, und Windows nennt fast jedes Geraet so."""
+    Fenster schon, und Windows nennt fast jedes Geraet so."""
     geraet = (geraet or "").strip()
     if geraet.endswith(")") and "(" in geraet:
         return geraet[geraet.index("(") + 1:-1].strip() or geraet
@@ -77,7 +77,7 @@ def zeige_geraete(app) -> None:
     from ...llm.providers import AUS, anbieter
 
     s = app.settings
-    app.window.leiste.status.setze_geraete(
+    app.window.fuss.setze_geraete(
         taste_text(s.recording.hotkey),
         kurzname(str(s.recording.microphone or "")) or tr("Windows-Standard"))
     eintrag = anbieter(s.ki.anbieter)

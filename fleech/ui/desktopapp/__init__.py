@@ -29,11 +29,13 @@ from .modellpruefung import ModellpruefungMixin
 from .nachbereitung import NachbereitungMixin
 from .profil import ProfilMixin
 from .updatepruefung import UpdateMixin
+from .verworfen import VerworfenMixin
 from .vorerkennung import VorerkennungMixin
 from .wachhund import WachhundMixin
 
 __all__ = [
     "AnstupsenMixin", "DatenschutzMixin", "ErkennungswahlMixin", "FreihandMixin", "KeinTonMixin", "LebenszyklusMixin",
-    "ModelleMixin", "ModellpruefungMixin", "NachbereitungMixin", "ProfilMixin", "UpdateMixin", "VorerkennungMixin",
+    "ModelleMixin", "ModellpruefungMixin", "NachbereitungMixin", "ProfilMixin", "UpdateMixin", "VerworfenMixin",
+    "VorerkennungMixin",
     "WachhundMixin",
 ]

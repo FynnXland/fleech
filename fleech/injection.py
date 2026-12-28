@@ -47,6 +47,7 @@ class TextInjector:
         # plattformabhaengig injiziert (focusrestore.ziel_ist_vorn). None = unbekannt.
         self.vordergrund_pruefer = None
         self._aufnahmeende = None  # time.monotonic() beim Ende der Aufnahme
+        self.nur_ablage = False    # „Doch erkennen“: nichts tippen (desktopapp/verworfen.py)
 
     def set_focus_target(self, target) -> None:
         """Ziel-Feld, in das der naechste inject() zurueckschreiben soll.
@@ -123,6 +124,10 @@ class TextInjector:
         if not text:
             return True
         with _INJECT_LOCK:
+            if self.nur_ablage:
+                self._set_clipboard(text)
+                self._await_clipboard(text)
+                return False
             if self._zu_spaet_und_woanders():
                 self._set_clipboard(text)
                 self._await_clipboard(text)

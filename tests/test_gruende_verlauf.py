@@ -515,3 +515,20 @@ def test_ladehinweis_bleibt_waehrend_der_bereinigung_stehen(qapp, tmp_path,
     fake._llms_unloaded = entladen
     DesktopApp._process_locked(fake, b"\x00" * 32)
     assert gesehen == [erwartet]
+
+
+def test_doch_erkennen_landet_im_verlauf_ohne_warnung(qapp, tmp_path):
+    """Eine verworfene Aufnahme nachtraeglich erkannt: Zwischenablage ist hier das
+    Ziel und keine Panne — keine Toast-Meldung, kein Grund am Verlaufseintrag, und
+    ein gesprochener Befehl wird nicht ausgefuehrt."""
+    from fleech.ui.desktop import DesktopApp
+
+    fake, _zustaende, blasen, toasts = _app_nach_diktat(tmp_path, "ok", in_ablage=True)
+    fake.settings.general.save_history = True
+    gerufen = {}
+    fake.pipeline.process = lambda audio, rate, **kw: gerufen.update(kw) or "ok"
+    DesktopApp._process_locked(fake, b"\x00" * 32, nur_ablage=True)
+    eintrag = fake.store.recent()[0]
+    assert eintrag["reason"] == "" and eintrag["cleaned"]
+    assert gerufen["suppress_command"] is True
+    assert blasen and not toasts

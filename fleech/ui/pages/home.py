@@ -13,7 +13,7 @@ from __future__ import annotations
 import datetime as _dt
 import logging
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QFrame, QLabel, QScrollArea, QVBoxLayout, QWidget
 
@@ -37,6 +37,8 @@ log = logging.getLogger(__name__)
 
 
 class HomePage(Zweispalter):
+    diktat_gewaehlt = Signal(object)     # Eintrag, dem Kopfzeile und Band folgen
+
     def __init__(self, settings: UserSettings, store: HistoryStore, on_change=None,
                  on_reprocess=None):
         super().__init__(VerlaufDetail())
@@ -120,6 +122,11 @@ class HomePage(Zweispalter):
     def _eintrag(self, nummer: int) -> dict | None:
         return next((e for e in self._treffer if e["id"] == nummer), None)
 
+    def waehle(self, nummer: int) -> None:
+        """Von aussen (Pfeile in der Kopfzeile). Ausserhalb der Treffer bleibt die Liste."""
+        if nummer != self._gewaehlt:
+            self._waehle(nummer)
+
     def _waehle(self, nummer: int, oeffnen: bool = False) -> None:
         """Diktat `nummer` in den Detailbereich. `oeffnen`: angeklickt bzw. Enter — bei
         einer Spalte tritt das Detail dann an die Stelle der Liste."""
@@ -136,6 +143,7 @@ class HomePage(Zweispalter):
         if oeffnen:
             self._detail_offen = True
         self._ordne()
+        self.diktat_gewaehlt.emit(eintrag)
 
     def apply_interface(self, ui) -> None:
         """Bausteine gemaess InterfaceSettings ein-/ausblenden."""

@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-APP_VERSION = "7.1.2"  # 7.1.0: zweite Spracherkennung (Nano)
+APP_VERSION = "7.2.0"  # neue Oberfläche: Band mit Stimme, Wörter, Format, Text
 
 
 def _read_build() -> str:

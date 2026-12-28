@@ -4,9 +4,7 @@ Alles hier ist seitenunabhaengig: Was mehr als eine Seite braucht, steht in
 dieser Datei; was nur eine Seite braucht, bleibt bei ihr. Bis 5.4.0 lag das
 zusammen mit den vier Seiten in einer 2970-Zeilen-Datei.
 
-Die Trennlinie ist bewusst so gezogen: `_logo_pixmap` und `_nav_icon` sind NICHT
-hier, weil sie nur das Fenstergeruest benutzt — sie waeren hier ein Angebot, das
-niemand annimmt.
+Was nur das Fenstergeruest benutzt (Kopfzeile, Band, Fusszeile), steht in `ui/weg/`.
 """
 
 from __future__ import annotations

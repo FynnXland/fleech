@@ -11,6 +11,26 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 7.2.0 — 2026-12-28
+
+*Noch nicht veröffentlicht. Zweiter Schritt zur neuen Oberfläche.*
+
+**Das Fenster zeigt den Weg deiner Worte.** Oben steht statt der Seitenleiste ein blaues Band
+mit vier Stationen: Stimme, Wörter, Format und Text. Es zeigt dein letztes Diktat, vom Ton bis
+zum fertigen Text, und welche Wörter Fleech gestrichen hat. Ein Klick auf eine Station (oder
+Alt+1 bis Alt+4) öffnet, was dazugehört: das Mikrofon unter Stimme, das Wörterbuch unter Wörter,
+die Formate unter Format, der Verlauf unter Text. Mit den Pfeilen daneben blätterst du durch
+ältere Diktate. Groß ist das Band nur beim Verlauf, und auch dort klappst du es mit dem kleinen
+Pfeil auf eine Zeile ein. Auf allen anderen Seiten ist es von selbst schmal. Die Seiten darunter sind noch die bisherigen, sie folgen Schritt für Schritt.
+
+**Unten steht, was als Nächstes passiert.** Zum Beispiel: „Das nächste Diktat wird E-Mail, weil
+Thunderbird vorn ist.“ Das Format kannst du dort direkt ändern. Lädt die KI gerade oder ruht sie,
+steht es daneben.
+
+**Verworfene Aufnahme doch noch erkennen.** Nach einem Klick auf das ✕ der Pille steht unten im
+Fenster „Doch erkennen“. Der Text kommt in den Verlauf und in die Zwischenablage. Die Aufnahme
+liegt nur im Arbeitsspeicher und ist beim nächsten Diktat weg.
+
 ## 7.1.2 — 2026-12-28
 
 *Nicht einzeln veröffentlicht. Erster Schritt zur neuen Oberfläche.*

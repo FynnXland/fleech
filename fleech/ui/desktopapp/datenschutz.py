@@ -29,11 +29,22 @@ class DatenschutzMixin:
     def _hebe_ton_auf(self, nummer: int | None, audio) -> None:
         """Die Aufnahme zum eben gespeicherten Diktat ablegen, wenn gewuenscht. Im
         Hintergrund: Komprimieren darf das naechste Diktat nicht aufhalten."""
+        # Fuer die Balken im Band: das juengste Diktat hat immer einen Ton, auch wenn
+        # keine Aufnahmen gespeichert werden. Nur im Arbeitsspeicher, nur dieses eine.
+        self._juengster_ton = (nummer, audio)
         if nummer is None or not self.settings.general.ton_speichern:
             return
         rate = self.config.audio.samplerate
         threading.Thread(target=self._speichere_ton, args=(nummer, audio, rate),
                          daemon=True, name="fleech-ton").start()
+
+    def _ton_von(self, nummer: int):
+        """Die Aufnahme zu Diktat `nummer`, wenn es sie noch gibt."""
+        juengste, audio = getattr(self, "_juengster_ton", (None, None))
+        if nummer == juengste:
+            return audio
+        gelesen = self.store.ton.lies(nummer)
+        return gelesen[0] if gelesen else None
 
     def _speichere_ton(self, nummer: int, audio, rate: int) -> None:
         if self.store.ton.speichere(nummer, audio, rate):

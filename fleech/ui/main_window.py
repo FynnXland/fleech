@@ -1,4 +1,7 @@
-"""Das Fenstergeruest: Sidebar, Seitenwechsel, Titelleiste, Geometrie.
+"""Das Fenstergeruest: Kopfzeile, Band, Fusszeile, Seitenwechsel, Geometrie.
+
+Das Band (`weg/band.py`) ist die Navigation und zeigt zugleich das gewaehlte Diktat.
+Bis die Stationen eigene Seiten haben, oeffnen sie die bisherigen.
 
 Die vier Seiten selbst liegen in `ui/pages/`, die Bausteine in `ui/widgets.py`,
 die Dialoge in `ui/dialogs.py`, die Farben in `ui/theme.py`. Hier bleibt nur, was
@@ -18,18 +21,18 @@ import logging
 import sys
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QHBoxLayout, QMainWindow, QSizeGrip, QStackedWidget, QVBoxLayout, QWidget,
+    QMainWindow, QSizeGrip, QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from .. import __version__
 from ..i18n import tr
 from ..history import HistoryStore
 from ..usersettings import UserSettings
-from .seitenleiste import Seitenleiste
-from .seitenleiste import logo_pixmap as _logo_pixmap  # noqa: F401
 from .theme import (  # noqa: F401
-    ACCENT, ACCENT_DIM, BG, BORDER_HAIRLINE, CARD, MUTED, SIDEBAR, TEXT, _STREAK_SHADES,
+    ACCENT, ACCENT_DIM, AUF_BAND, BAND, BAND_TIEF, BG, BORDER_HAIRLINE, CARD, MUTED, SIDEBAR,
+    TEXT, _STREAK_SHADES,
     button_qss, style_button,
 )
 
@@ -47,19 +50,27 @@ from .pages.profiles import ProfilesPage  # noqa: F401
 from .widgets import (  # noqa: F401
     HelpBadge, StreakCalendar, UsageBar, _ElidedLabel, _dauer, _diktierzeit_text, _passt,
 )
+from .weg.band import STATIONEN, Band
+from .weg.diktatbild import bild
+from .weg.fusszeile import Fusszeile
+from .weg.kopfzeile import Kopfzeile, wann
+from .weg.masse import stufe
 from ..protokolltext import inhalt
 
 
 log = logging.getLogger(__name__)
 
 
-# Darunter schrumpft die Seitenleiste auf eine Symbolspalte.
-LEISTE_BREIT_AB = 1000
 MINDESTGROESSE = (720, 520)
+DIKTATE_IM_BAND = 200         # so weit blaettern die Pfeile in der Kopfzeile zurueck
 
 
 class MainWindow(QMainWindow):
     PAGE_KEYS = ("home", "insights", "profiles", "apps", "settings")
+    # Zu welcher Station eine Einstellungsseite gehoert (Reihenfolge: SettingsPanel.PAGES);
+    # leer = Einstellungen, die an keiner Station wirken.
+    _STATION_DER_SEITE = ("stimme", "format", "woerter", "stimme", "stimme", "", "", "")
+    _EINSTELLUNG = {"stimme": 0, "woerter": 2, "settings": 7}
     # „Formate" ist eine Seite mit zwei Reitern; die Navigation fuehrt zum letzten.
     _REITER = ("profiles", "apps")
 
@@ -95,8 +106,8 @@ class MainWindow(QMainWindow):
 
         root = QWidget()
         root.setObjectName("root")
-        root.setStyleSheet(f"QWidget#root {{ background: {SIDEBAR}; }}")
-        layout = QHBoxLayout(root)
+        root.setStyleSheet(f"QWidget#root {{ background: {BG}; }}")
+        layout = QVBoxLayout(root)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
         if sys.platform.startswith("linux"):
@@ -109,11 +120,12 @@ class MainWindow(QMainWindow):
             self.setWindowFlag(Qt.FramelessWindowHint, True)
             wrapper = QWidget()
             wrapper.setObjectName("rootwrap")
-            wrapper.setStyleSheet(f"QWidget#rootwrap {{ background: {SIDEBAR}; }}")
+            wrapper.setStyleSheet(f"QWidget#rootwrap {{ background: {BAND}; }}")
             vbox = QVBoxLayout(wrapper)
             vbox.setContentsMargins(0, 0, 0, 0)
             vbox.setSpacing(0)
-            self._linux_titlebar = LinuxTitleBar(self, bg=SIDEBAR, fg=MUTED, hover_bg=CARD)
+            self._linux_titlebar = LinuxTitleBar(self, bg=BAND, fg=AUF_BAND,
+                                                 hover_bg=BAND_TIEF)
             vbox.addWidget(self._linux_titlebar.build())
             vbox.addWidget(root, 1)
             self.setCentralWidget(wrapper)
@@ -125,19 +137,31 @@ class MainWindow(QMainWindow):
         else:
             self.setCentralWidget(root)
 
-        # -- Seitenleiste ----------------------------------------------------------
-        self.leiste = Seitenleiste((
-            ("home", tr("Verlauf"), "liste"), ("formate", tr("Formate"), "kacheln"),
-            ("insights", tr("Statistik"), "statistik"),
-            ("settings", tr("Einstellungen"), "regler")), self.devicePixelRatioF())
-        self.leiste.seite_gewaehlt.connect(self.show_page)
-        self._nav_buttons = self.leiste.knoepfe
-        layout.addWidget(self.leiste)
+        # -- Kopfzeile, Band, Fusszeile ----------------------------------------------
+        self.kopf = Kopfzeile(self.devicePixelRatioF())
+        self.band = Band()
+        self.fuss = Fusszeile(settings)
+        self.kopf.seite_gewaehlt.connect(self.show_page)
+        self.kopf.blaettern.connect(self._blaettere)
+        self.kopf.klappen.connect(self._klappe_band)
+        self.band.station_gewaehlt.connect(self.show_page)
+        for i, (schluessel, _titel) in enumerate(STATIONEN):
+            kuerzel = QShortcut(QKeySequence(f"Alt+{i + 1}"), self)
+            kuerzel.activated.connect(self.band.stationen[schluessel].click)
+        self._store = store
+        self.ton_fn = None             # callable(nummer) → Aufnahme, sonst das Tonarchiv
+        self._diktate: list[dict] = []
+        self._diktat = 0               # Nummer des Diktats im Band
+        self._diktat_folgt = True      # das Band zeigt immer das neueste
+        self._bildstand = None
+        layout.addWidget(self.kopf)
+        layout.addWidget(self.band)
 
         # -- Seiten ----------------------------------------------------------------
         self._stack = QStackedWidget()
         self.home = HomePage(settings, store, on_change=self._on_history_edited,
                              on_reprocess=on_reprocess)
+        self.home.diktat_gewaehlt.connect(self._zeige_diktat)
         self.insights = InsightsPage(store, on_add_rule=self._add_dictionary_rule,
                                      settings=settings,
                                      on_ignored=self._reload_dictionary_editor,
@@ -171,9 +195,12 @@ class MainWindow(QMainWindow):
         content_lay.setContentsMargins(0, 0, 0, 0)
         content_lay.addWidget(self._stack)
         layout.addWidget(content, 1)
+        layout.addWidget(self.fuss)
+        self.settings_panel._nav.currentRowChanged.connect(self._markiere_seite)
 
         self.apply_interface()
         self.show_page("home")
+        self._ordne_rahmen()
 
     # -- Navigation ---------------------------------------------------------------
 
@@ -231,6 +258,13 @@ class MainWindow(QMainWindow):
             reload_editor()
 
     def show_page(self, key: str) -> None:
+        key = {"text": "home", "format": "formate"}.get(key, key)
+        if key in self._EINSTELLUNG:
+            # Wer schon auf einer passenden Seite steht, bleibt dort.
+            ziel = "" if key == "settings" else key
+            if self._STATION_DER_SEITE[self.settings_panel._nav.currentRow()] != ziel:
+                self.settings_panel._nav.setCurrentRow(self._EINSTELLUNG[key])
+            key = "settings"
         if key == "formate":
             key = self._formate_reiter
         elif key in self._REITER:
@@ -242,8 +276,8 @@ class MainWindow(QMainWindow):
         if self._stack.currentIndex() == einstellungen and index != einstellungen:
             self.settings_panel.commit()
         self._stack.setCurrentIndex(index)
-        seite = self.PAGE_KEYS[index]
-        self._nav_buttons["formate" if seite in self._REITER else seite].setChecked(True)
+        self._markiere_seite()
+        self._lade_diktate()
         if key == "home":
             self.home.refresh()
         elif key == "insights":
@@ -252,6 +286,57 @@ class MainWindow(QMainWindow):
             self.profiles.refresh()
         elif key == "apps":
             self.apps.refresh()
+
+    def _markiere_seite(self, _zeile: int = 0) -> None:
+        """Station oder Kopfzeilen-Seite hervorheben, auf der man gerade steht."""
+        seite = self.PAGE_KEYS[self._stack.currentIndex()]
+        station = {"home": "text", "profiles": "format", "apps": "format"}.get(seite, "")
+        if seite == "settings":
+            station = self._STATION_DER_SEITE[max(0, self.settings_panel._nav.currentRow())]
+        self.band.setze_gewaehlt(station)
+        self.kopf.setze_gewaehlt("" if station else seite)
+        self._ordne_rahmen()
+
+    # -- Das Diktat im Band ---------------------------------------------------------
+
+    def _lade_diktate(self) -> None:
+        """Liste fuer die Pfeile nachziehen; das Band folgt dem neuesten Diktat, bis
+        jemand ein aelteres waehlt."""
+        self._diktate = self._store.recent(DIKTATE_IM_BAND)
+        gewaehlt = next((e for e in self._diktate if e["id"] == self._diktat), None)
+        if self._diktat_folgt or gewaehlt is None:
+            gewaehlt = self._diktate[0] if self._diktate else None
+        self._zeige_diktat(gewaehlt)
+
+    def _blaettere(self, schritt: int) -> None:
+        nummern = [e["id"] for e in self._diktate]
+        if self._diktat not in nummern:
+            return
+        ziel = nummern.index(self._diktat) + schritt
+        if 0 <= ziel < len(nummern):
+            self._zeige_diktat(self._diktate[ziel])
+            self.home.waehle(nummern[ziel])
+
+    def _zeige_diktat(self, eintrag: dict | None) -> None:
+        nummern = [e["id"] for e in self._diktate]
+        nummer = eintrag["id"] if eintrag else 0
+        self._diktat = nummer
+        self._diktat_folgt = not nummern or nummer == nummern[0]
+        stelle = nummern.index(nummer) if nummer in nummern else -1
+        self.kopf.setze_diktat(wann(eintrag["ts"]) if eintrag else "",
+                               0 <= stelle < len(nummern) - 1, stelle > 0)
+        stand = (nummer, eintrag["cleaned"], eintrag.get("ton")) if eintrag else None
+        if stand == self._bildstand:
+            return                     # sonst laese jede Aktualisierung die Aufnahme neu
+        self._bildstand = stand
+        self.band.setze_bild(bild(eintrag, self._store.raw_text(nummer) if eintrag else "",
+                                  self._ton(nummer) if eintrag else None))
+
+    def _ton(self, nummer: int):
+        if self.ton_fn is not None:
+            return self.ton_fn(nummer)
+        gelesen = self._store.ton.lies(nummer)
+        return gelesen[0] if gelesen else None
 
     def open_page(self, key: str) -> None:
         """Fenster anzeigen + Seite waehlen (Tray-Klick, Zweitstart).
@@ -293,6 +378,7 @@ class MainWindow(QMainWindow):
         """Nach jedem aufgezeichneten Diktat: sichtbare Seite aktualisieren."""
         if not self.isVisible():
             return
+        self._lade_diktate()
         current = self._stack.currentIndex()
         if current == 0:
             self.home.refresh()
@@ -310,15 +396,30 @@ class MainWindow(QMainWindow):
         # Leiste (der Fenstertitel bleibt fuer Taskleiste/Alt-Tab erhalten).
         from .titlebar import apply_dark_titlebar
 
-        apply_dark_titlebar(self, hide_caption=True)
+        apply_dark_titlebar(self, hide_caption=True, leiste=BAND, schrift=AUF_BAND)
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
-        self.leiste.setze_schmal(self.width() < LEISTE_BREIT_AB)
+        self._ordne_rahmen()
         grip = getattr(self, "_size_grip", None)
         if grip is not None:
             grip.move(self.width() - grip.width(), self.height() - grip.height())
             grip.raise_()
+
+    def _ordne_rahmen(self) -> None:
+        hoehen = stufe(self.width(), self.height())
+        # Offen ist das Band nur beim Verlauf; jede andere Seite braucht den Platz selbst.
+        beim_verlauf = self._stack.currentWidget() is self.home
+        zu = self.settings.interface.band_zu
+        self.kopf.setze_stufe(hoehen)
+        self.kopf.setze_klappe(beim_verlauf, zu)
+        self.band.setze_stufe(hoehen, zu or not beim_verlauf)
+        self.fuss.setze_stufe(hoehen)
+
+    def _klappe_band(self) -> None:
+        self.settings.interface.band_zu = not self.settings.interface.band_zu
+        self.settings.save()
+        self._ordne_rahmen()
 
     def closeEvent(self, event) -> None:
         # Offene Textfelder verbindlich uebernehmen, BEVOR gespeichert wird — sonst

@@ -123,12 +123,19 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   jeder Farb-Token in `theme.py` nennt beide Werte (`_farbe(dunkel, hell)`), durchscheinende
   Flächen über `toenung()`. Ansehen mit `FLEECH_THEMA=hell|dunkel`. Pille, Schnellwechsel und Tray
   nehmen nur themenfeste Werte (`PILLE_*`, `TRAY_*`; `tests/test_themen.py`).
-  **Schriftgröße, Radius, Farbe nur als Token aus `theme.py`** (`FS_*`-Skala mit vier Stufen
+  **Schriftgröße, Radius, Farbe nur als Token aus `theme.py`** (`FS_*`-Skala mit fünf Stufen
   nach Rolle, `RADIUS_*`, `rund(hoehe)` für runde Formen, `ERFOLG`/`WARNUNG`/`FEHLER` …) —
   `tests/test_design_token.py` findet jede Zahl und jeden Hex-Wert außerhalb. Formulare der
   Einstellungen: `mehr.angleichen` setzt die Spalte auf `FORM_LABEL_W`, Knöpfe ungestreckt.
-- **Oberfläche 7.0:** `seitenleiste.py` (Navigation, schmal unter 1000 px) mit `statusfeld.py`
-  (gespeist aus `desktopapp/status.py`: `melde_ki`, `merke_freigabe`), `zweispalter.py` (Liste +
+- **`fleech/ui/weg/`** — die neue Oberfläche „Weg“ (7.2.0, Bauplan in neun Schritten, die Seiten
+  darunter sind noch die von 7.0). Rahmen: `kopfzeile`, `band` (Navigation und gezeigtes Diktat),
+  `fusszeile` (Zustand, nächstes Format und Grund, „Doch erkennen“; gespeist aus
+  `desktopapp/status.py`), `masse` (drei Höhenstufen), `diktatbild` (ohne Qt: was das Band zeigt),
+  `wortspur` (zeichnet Balken und Striche). Einstellungen als Sätze: `satz`, `wort`, `haken`,
+  `ausserdem` — Sätze ohne parent bauen und in Lesefolge ins Layout legen, sonst stimmt Tab nicht.
+  `fleech/wortvergleich.py` sagt, welche Wörter gestrichen oder geändert sind.
+  `desktopapp/verworfen.py`: verworfene Aufnahme bis zum nächsten Diktat im Arbeitsspeicher.
+- **Oberfläche 7.0:** `zweispalter.py` (Liste +
   Detail; unter 860 px Seitenbreite Detail statt Liste — Verlauf, Formate und Apps erben davon),
   `spaltenliste.py` (QListWidget-Zeilen in Spalten), `umbruch.py` (Reihen, die umbrechen statt
   abzuschneiden), `tonwiedergabe.py`. Schriften in `assets/fonts` (Inter, Geist Mono), geladen von

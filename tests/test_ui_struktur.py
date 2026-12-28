@@ -29,7 +29,7 @@ def _zeilen(pfad: pathlib.Path) -> int:
 
 
 def test_die_teile_existieren():
-    for name in ("theme.py", "widgets.py", "dialogs.py", "seitenleiste.py", "statusfeld.py"):
+    for name in ("theme.py", "widgets.py", "dialogs.py"):
         assert (UI / name).exists(), f"{name} fehlt"
     for name in ("home.py", "insights.py", "apps.py", "profiles.py"):
         assert (UI / "pages" / name).exists(), f"pages/{name} fehlt"

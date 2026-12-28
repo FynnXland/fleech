@@ -39,8 +39,9 @@ from .desktopapp import (
     AnstupsenMixin, DatenschutzMixin, ErkennungswahlMixin, FreihandMixin, KeinTonMixin,
     LebenszyklusMixin,
     ModelleMixin, ModellpruefungMixin, NachbereitungMixin, ProfilMixin, UpdateMixin,
-    VorerkennungMixin, WachhundMixin,
+    VerworfenMixin, VorerkennungMixin, WachhundMixin,
 )
+from .desktopapp.verworfen import merke_verworfen
 from .desktopapp.vorerkennung import (
     abschnitte_ergebnis, uebergib_abschnitte, verwirf_abschnitte,
 )
@@ -58,7 +59,7 @@ log = logging.getLogger(__name__)
 class DesktopApp(
     ProfilMixin, FreihandMixin, KeinTonMixin, AnstupsenMixin, ModelleMixin,
     NachbereitungMixin, UpdateMixin, ModellpruefungMixin, LebenszyklusMixin,
-    WachhundMixin, VorerkennungMixin, DatenschutzMixin, ErkennungswahlMixin,
+    WachhundMixin, VorerkennungMixin, DatenschutzMixin, ErkennungswahlMixin, VerworfenMixin,
 ):
     """Verdrahtung der App: Aufbau, Aufnahme-Lebenszyklus, Hotkeys, Fenster.
 
@@ -245,9 +246,12 @@ class DesktopApp(
         nachschlagen will, ohne den Aufbau der halben App zu lesen.
         """
         self.bus.history_changed.connect(self.window.refresh_data)
-        status = self.window.leiste.status
-        self.bus.state_changed.connect(status.setze_zustand)
-        self.bus.ki_status.connect(status.setze_ki)
+        self.window.ton_fn = self._ton_von
+        fuss = self.window.fuss
+        self.bus.state_changed.connect(fuss.setze_zustand)
+        self.bus.ki_status.connect(fuss.setze_ki)
+        fuss.format_gewaehlt.connect(self._set_profile)
+        fuss.doch_erkennen.connect(self._doch_erkennen)
         zeige_geraete(self)
         self.bus.state_changed.connect(self.tray.set_state)
         self.bus.state_changed.connect(self.overlay.set_app_state)
@@ -332,6 +336,7 @@ class DesktopApp(
         if self.settings.advanced.llm_keep_warm != "always":
             threading.Thread(target=self._keep_llm_warm, daemon=True).start()
         self._prompt_oneshot = False    # One-Shot gilt immer nur fuer EINE Aufnahme
+        self._verworfene_aufnahme = None
         # Kein-Ton-Wache scharf machen: die Warnung gilt je Aufnahme. Bewusst nur
         # das Flag — die Pille selbst raeumt `set_app_state` auf, denn diese
         # Methode laeuft im pynput-Thread (Befund D-6).
@@ -382,8 +387,10 @@ class DesktopApp(
     def _cancel_recording(self) -> None:
         """Overlay-X: Aufnahme verwerfen — kein STT, kein LLM, kein Paste."""
         lauscher = self._freihand_lauscher()
+        freihand_ton = getattr(lauscher, "aufnahme_audio", lambda: None)()
         if lauscher is not None and lauscher.verwirf_vorzeitig():
             log.info("Freihand-Diktat per Pille verworfen.")
+            merke_verworfen(self, freihand_ton)
             self._stop_preview()
             return
         kind = self.controller.cancel()
@@ -400,12 +407,14 @@ class DesktopApp(
         self._stop_preview()
         verwirf_abschnitte(self)
         threading.Thread(target=self.focus.on_recording_stop, daemon=True).start()
-        self.recorder.stop()  # Audio bewusst verwerfen
+        audio = self.recorder.stop()
         self.bus.set_state(AppState.IDLE, "verworfen")
+        # Ein Befehl gehoert zu dem Text davor und laesst sich nicht nachholen.
+        merke_verworfen(self, None if kind == "command" else audio)
         log.info("Aufnahme verworfen (%s).", kind)
 
     def _process(self, audio, force_command: bool = False,
-                 prompt_oneshot: bool = False, abschnitte=None) -> None:
+                 prompt_oneshot: bool = False, abschnitte=None, nur_ablage: bool = False) -> None:
         """Verarbeitung eines Diktats — global serialisiert.
 
         Aus Nutzersicht sind Diktate ohnehin sequenziell, technisch koennen sich zwei
@@ -420,6 +429,7 @@ class DesktopApp(
         # endeten so, im schlimmsten belegten Fall nach 163 s Rede. Genau EINE
         # Aufnahme, nur im Arbeitsspeicher, nie auf Platte.
         self._letzte_aufnahme = audio
+        self._verworfene_aufnahme = None      # galt nur bis zu diesem Diktat
         if self._process_lock.locked():
             log.info("Vorheriges Diktat laeuft noch — Verarbeitung wird eingereiht.")
             self.bus.progress.emit(tr("Vorheriges Diktat wird noch verarbeitet …"))
@@ -429,11 +439,19 @@ class DesktopApp(
                 # die Ladezeit (~13 s statt ~5 s). Das sichtbar machen, sonst wirkt
                 # die App haengengeblieben.
                 self.bus.progress.emit(tr("KI-Modell wird geladen …"))
-            self._process_locked(audio, force_command,
-                                 prompt_oneshot, abschnitte)
+            if not nur_ablage:
+                self._process_locked(audio, force_command, prompt_oneshot, abschnitte)
+                return
+            injector = self.pipeline.injector
+            injector.nur_ablage = True
+            try:
+                self._process_locked(audio, nur_ablage=True)
+            finally:
+                injector.nur_ablage = False
 
     def _process_locked(self, audio, force_command: bool = False,
-                        prompt_oneshot: bool = False, abschnitte=None) -> None:
+                        prompt_oneshot: bool = False, abschnitte=None,
+                        nur_ablage: bool = False) -> None:
         import time as _time
 
         t0 = _time.monotonic()
@@ -455,7 +473,8 @@ class DesktopApp(
             output_format = slot_mode if slot_mode in REWRITING_FORMATS else ""
             # Gesprochenes Safe-Word je Profil abschaltbar (Meetings/Grossraum): der
             # »-Knopf bleibt immer nutzbar, nur das laute Wort entfaellt.
-            suppress_command = not prof.command_allowed(
+            # „Doch erkennen“ fuehrt nie einen Befehl aus: Der Text, dem er galt, ist weg.
+            suppress_command = nur_ablage or not prof.command_allowed(
                 self.settings.output.command_enabled
             )
             # Diktiersprache: Profil schlaegt Einstellung. Sie steuert dreierlei —
@@ -502,7 +521,7 @@ class DesktopApp(
         if result in ("ok", "fallback") and self.settings.general.save_history \
                 and geliefert:
             grund = self.pipeline.last_reason or ""
-            if in_ablage and not self.pipeline.last_injected:
+            if in_ablage and not self.pipeline.last_injected and not nur_ablage:
                 grund = gruende.TRENNER.join(g for g in (grund, gruende.IN_ABLAGE) if g)
             record = DictationRecord(
                 ts=_time.time(),
@@ -581,6 +600,8 @@ class DesktopApp(
             # Einstellung. Der Toast bleibt als zusaetzlicher Weg fuer alle, die
             # Benachrichtigungen an haben (am 2026-10-02 war er abgeschaltet).
             self.bus.in_ablage.emit(getattr(self.pipeline, "in_ablage_text", ""))
+            if nur_ablage:
+                return                  # so gewollt, keine Meldung ueber „zu spaet“
             self.notifier.toast(
                 "critical_error", "Fleech",
                 tr("Das Diktat wurde erst spät fertig — damit du nicht aus deinem "

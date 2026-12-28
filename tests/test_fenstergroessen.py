@@ -75,34 +75,6 @@ def test_nichts_laeuft_ueber(qapp, tmp_path, monkeypatch, sprache, seite):
     assert not probleme, "\n".join(probleme[:20])
 
 
-def test_seitenleiste_wird_schmal_und_behaelt_ihre_namen(qapp, tmp_path, monkeypatch):
-    fenster, *_ = make_main_window(tmp_path, monkeypatch)
-    fenster.resize(800, 600)
-    fenster.grab()
-    leiste = fenster.leiste
-    assert leiste.schmal and leiste.knoepfe["home"].text() == ""
-    assert leiste.knoepfe["home"].toolTip() == "Verlauf"
-    assert leiste.knoepfe["home"].accessibleName() == "Verlauf"
-    fenster.resize(1200, 700)
-    fenster.grab()
-    assert not leiste.schmal and "Verlauf" in leiste.knoepfe["home"].text()
-
-
-def test_statusfeld_nennt_zustand_und_grund(qapp):
-    from fleech.ui.state import AppState
-    from fleech.ui.statusfeld import Statusfeld, ki_text
-
-    assert ki_text("frei", "Spiel (VeloPlay)") == "KI ruht: Spiel (VeloPlay)"
-    f = Statusfeld()
-    f.setze_geraete("F9", "Scarlett Solo USB")
-    f.setze_ki("laedt")
-    f.setze_zustand(AppState.LISTENING)
-    assert f.accessibleName() == \
-        "Nimmt auf, KI lädt …, Taste: F9, Mikrofon: Scarlett Solo USB"
-    f.setze_schmal(True)
-    assert "KI lädt" in f.toolTip() and f._titel.isHidden()
-
-
 def test_geraetename_ohne_das_windows_wort():
     from fleech.ui.desktopapp.status import kurzname, taste_text
 
