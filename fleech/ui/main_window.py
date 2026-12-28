@@ -55,8 +55,10 @@ from .weg.diktatbild import bild
 from .weg.fusszeile import Fusszeile
 from .weg.kopfzeile import Kopfzeile, wann
 from .weg.masse import stufe
+from .weg.seite_allgemein import SeiteAllgemein
 from .weg.station_stimme import StationStimme
 from .weg.station_text import StationText
+from .weg.station_woerter import StationWoerter
 from ..protokolltext import inhalt
 
 
@@ -67,11 +69,12 @@ MINDESTGROESSE = (720, 520)
 
 
 class MainWindow(QMainWindow):
-    PAGE_KEYS = ("home", "insights", "profiles", "apps", "settings", "stimme")
+    PAGE_KEYS = ("home", "insights", "profiles", "apps", "settings", "stimme", "woerter",
+                 "allgemein")
     # Zu welcher Station eine Einstellungsseite gehoert (Reihenfolge: SettingsPanel.PAGES);
-    # leer = keine Station, oder sie hat schon eine eigene Seite (Stimme).
-    _STATION_DER_SEITE = ("", "format", "woerter", "", "", "", "", "")
-    _EINSTELLUNG = {"woerter": 2, "settings": 7}
+    # leer = keine Station, oder sie hat schon eine eigene Seite (Stimme, Wörter).
+    _STATION_DER_SEITE = ("", "format", "", "", "", "", "", "")
+    _EINSTELLUNG = {"settings": 7}
     # „Formate" ist eine Seite mit zwei Reitern; die Navigation fuehrt zum letzten.
     _REITER = ("profiles", "apps")
 
@@ -192,8 +195,12 @@ class MainWindow(QMainWindow):
         self._stack.addWidget(settings_panel)
         settings_panel._nav.setCurrentRow(self._EINSTELLUNG["settings"])
         self.stimme = StationStimme(settings, settings_panel)
-        self.stimme.seite_gewuenscht.connect(self._oeffne_einstellung)
-        self._stack.addWidget(self.stimme)
+        self.woerter = StationWoerter(settings, settings_panel)
+        self.allgemein = SeiteAllgemein(settings, settings_panel, store)
+        self._satzseiten = (self.stimme, self.woerter, self.allgemein)
+        for seite in self._satzseiten:
+            seite.seite_gewuenscht.connect(self._oeffne_einstellung)
+            self._stack.addWidget(seite)
         content = QWidget()
         content.setObjectName("content")
         content.setStyleSheet(f"QWidget#content {{ background: {BG}; }}")
@@ -217,7 +224,8 @@ class MainWindow(QMainWindow):
         return oeffne(getattr(self.settings.advanced, "kontext_lernen", True))
 
     def _oeffne_datenschutz(self) -> None:
-        self._oeffne_einstellung("Datenschutz")
+        self.show_page("allgemein")
+        self.allgemein.zeige_teil(self.allgemein.daten)
 
     def _oeffne_einstellung(self, seite: str) -> None:
         self.show_page("settings")
@@ -310,25 +318,26 @@ class MainWindow(QMainWindow):
             self.profiles.refresh()
         elif key == "apps":
             self.apps.refresh()
-        elif key == "stimme":
-            self.stimme.refresh()
+        elif self._stack.currentWidget() in self._satzseiten:
+            self._stack.currentWidget().refresh()
         elif key == "settings":
             self.settings_panel.zieh_nach()
 
     def _schreibe_offenes(self) -> None:
         seite = self._stack.currentWidget()
-        if seite in (self.settings_panel, self.stimme):
+        if seite in (self.settings_panel, *self._satzseiten):
             seite.commit()
 
     def _markiere_seite(self, _zeile: int = 0) -> None:
         """Station oder Kopfzeilen-Seite hervorheben, auf der man gerade steht."""
         seite = self.PAGE_KEYS[self._stack.currentIndex()]
         station = {"home": "text", "profiles": "format", "apps": "format",
-                   "stimme": "stimme"}.get(seite, "")
+                   "stimme": "stimme", "woerter": "woerter"}.get(seite, "")
         if seite == "settings":
             station = self._STATION_DER_SEITE[max(0, self.settings_panel._nav.currentRow())]
         self.band.setze_gewaehlt(station)
-        self.kopf.setze_gewaehlt("" if station else seite)
+        # Die bisherige Ansicht gehört zu „Allgemein“, von dort führt der Weg hin.
+        self.kopf.setze_gewaehlt("" if station else "allgemein" if seite == "settings" else seite)
         self._ordne_rahmen()
 
     # -- Das Diktat im Band ---------------------------------------------------------

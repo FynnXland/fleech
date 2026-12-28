@@ -151,7 +151,7 @@ def _gewaehlt(fenster) -> str:
 
 def test_jede_station_fuehrt_zu_ihrer_seite(fenster):
     assert _gewaehlt(fenster) == "text"
-    for station, seite, zeile in (("stimme", "stimme", None), ("woerter", "settings", 2),
+    for station, seite, zeile in (("stimme", "stimme", None), ("woerter", "woerter", None),
                                   ("format", "profiles", None), ("text", "home", None)):
         fenster.band.stationen[station].click()
         assert fenster.PAGE_KEYS[fenster._stack.currentIndex()] == seite
@@ -160,8 +160,9 @@ def test_jede_station_fuehrt_zu_ihrer_seite(fenster):
         assert _gewaehlt(fenster) == station
     fenster.kopf.seiten["insights"].click()
     assert _gewaehlt(fenster) == "insights"
-    fenster.kopf.seiten["settings"].click()
-    assert _gewaehlt(fenster) == "settings"
+    fenster.kopf.seiten["allgemein"].click()
+    assert fenster._stack.currentWidget() is fenster.allgemein
+    assert _gewaehlt(fenster) == "allgemein"
 
 
 def test_band_folgt_der_einstellungsseite(fenster):
@@ -169,7 +170,7 @@ def test_band_folgt_der_einstellungsseite(fenster):
     assert len(fenster._STATION_DER_SEITE) == len(fenster.settings_panel.PAGES)
     for zeile, station in enumerate(fenster._STATION_DER_SEITE):
         fenster.settings_panel._nav.setCurrentRow(zeile)
-        assert _gewaehlt(fenster) == (station or "settings")
+        assert _gewaehlt(fenster) == (station or "allgemein")
     fenster.settings_panel._nav.setCurrentRow(3)       # wer auf einer Seite steht, bleibt dort
     fenster.show_page("home")
     fenster.show_page("settings")
@@ -232,7 +233,7 @@ def test_band_ist_nur_beim_verlauf_offen(fenster, qapp):
     """Nutzer, 2026-12-28: Auf der Statistik nahm die Übersicht die halbe Ansicht weg."""
     fenster.resize(1120, 780)
     offen = fenster.band.height()
-    for seite in ("insights", "settings", "stimme", "woerter", "format", "apps"):
+    for seite in ("insights", "allgemein", "settings", "stimme", "woerter", "format", "apps"):
         fenster.show_page(seite)
         assert fenster.band.height() == 36 and fenster.kopf.klappe.isHidden(), seite
         fenster.grab()
@@ -368,8 +369,7 @@ def test_vorhandene_regel_bleibt_beim_rueckgaengig(fenster):
 
 def test_aufbewahren_oeffnet_den_datenschutz(fenster):
     fenster.home._oeffne_aufbewahren()
-    zeile = fenster.settings_panel._nav.currentRow()
-    assert fenster.settings_panel.PAGES[zeile] == "Datenschutz"
+    assert fenster._stack.currentWidget() is fenster.allgemein      # Gruppe „Deine Daten“
 
 
 def test_langes_diktat_steht_in_der_kleinen_schrift(fenster):

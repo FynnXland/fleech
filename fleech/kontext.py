@@ -321,6 +321,35 @@ class KontextSpeicher:
             log.debug("Kontext-Loeschen fehlgeschlagen.", exc_info=True)
             return 0
 
+    def entnehme(self, begriff: str) -> list[tuple]:
+        """Einen Begriff vergessen und seine Zeilen zurueckgeben — fuer „Rueckgaengig".
+        Leer, wenn es ihn nicht gibt oder das Loeschen scheiterte."""
+        try:
+            with self._lock, self._connect() as con:
+                zeilen = [tuple(z) for z in con.execute(
+                    "SELECT app, segment, begriff, klein, treffer, zuletzt FROM begriffe"
+                    " WHERE klein = ?", (begriff.strip().lower(),)).fetchall()]
+                con.execute("DELETE FROM begriffe WHERE klein = ?", (begriff.strip().lower(),))
+                return zeilen
+        except Exception:
+            log.debug("Kontext-Loeschen fehlgeschlagen.", exc_info=True)
+            return []
+
+    def lege_zurueck(self, zeilen: list[tuple]) -> bool:
+        """Mit `entnehme` Geloeschtes zurueck. Wurde der Begriff inzwischen neu gelernt,
+        zaehlen die Treffer zusammen."""
+        try:
+            with self._lock, self._connect() as con:
+                con.executemany(
+                    "INSERT INTO begriffe (app, segment, begriff, klein, treffer, zuletzt)"
+                    " VALUES (?,?,?,?,?,?) ON CONFLICT(app, segment, klein) DO UPDATE SET"
+                    "   treffer = treffer + excluded.treffer,"
+                    "   zuletzt = MAX(zuletzt, excluded.zuletzt)", zeilen)
+            return True
+        except Exception:
+            log.debug("Kontext-Zuruecklegen fehlgeschlagen.", exc_info=True)
+            return False
+
     def aufraeumen(self) -> int:
         """Verfallene Eintraege entfernen. Rueckgabe: Anzahl geloeschter Zeilen."""
         grenze = time.time() - VERFALL_TAGE * 86400

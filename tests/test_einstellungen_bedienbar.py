@@ -73,6 +73,43 @@ STIMME = {f for f in FELDER if f.split(".")[0] in ("freihand", "audio_focus", "s
     f for f in FELDER if f.startswith("focus.") and ".toast" not in f}
 
 
+# Seit Schritt 5 an der Station Wörter.
+WOERTER = {"general.language", "advanced.stt_modell", "advanced.prefer_gpu",
+           "advanced.kontext_lernen", "overlay.live_preview", "math.auto_latex", "math.enabled"} | {
+    f"output.{f}" for f in ("dictionary", "dictionary_ignores", "textbausteine", "spoken_symbols",
+                            "command_enabled", "trigger_word")}
+
+
+# Seit Schritt 5 auf der Seite Allgemein.
+ALLGEMEIN = {f for f in FELDER if f.startswith(("general.", "focus.toast"))} \
+    - {"general.language"} | {"recording.undo_hotkey", "output.restore_focus"} | {
+    f"advanced.{f}" for f in ("auto_update_check", "auto_update_download", "debug_logging",
+                              "llm_idle_unload_minutes", "llm_keep_warm", "protokoll_inhalte",
+                              "update_feed_url")}
+# Kommt mit der Station Format (Schritt 6).
+FEHLT_NOCH = {f for f in FELDER if f.startswith("ki.")} | {
+    "output.intervention", "recording.profile_hotkey", "recording.prompt_toggle_hotkey"}
+
+
+def test_seite_allgemein_aendert_alles_uebrige(app):
+    fenster, _panel, settings = app
+    seite = fenster.allgemein
+    assert aenderbare_felder(seite, settings, seite.commit) == ALLGEMEIN
+
+
+def test_auf_den_neuen_seiten_fehlt_nur_die_station_format(app):
+    assert FELDER - STIMME - WOERTER - ALLGEMEIN == FEHLT_NOCH
+    assert not (STIMME & WOERTER | STIMME & ALLGEMEIN | WOERTER & ALLGEMEIN)
+
+
+def test_station_woerter_aendert_alles_was_zu_den_woertern_gehoert(app):
+    fenster, _panel, settings = app
+    settings.output.dictionary_ignores[:] = ["kimano => kimono"]
+    woerter = fenster.woerter
+    woerter.refresh()
+    assert aenderbare_felder(woerter, settings, woerter.commit) == WOERTER
+
+
 def test_station_stimme_aendert_alles_was_zur_stimme_gehoert(app):
     fenster, _panel, settings = app
     stimme = fenster.stimme
@@ -94,6 +131,10 @@ def test_knoepfe_der_pille_und_des_tons_wirken_an_beiden_stellen(app):
     for knopf in fenster.stimme.findChildren(QPushButton):
         knopf.click()
     assert set(fenster.gerufen) == KNOEPFE - {"toast"}
+    fenster.gerufen.clear()
+    next(k for k in fenster.allgemein.findChildren(QPushButton)
+         if k.text() == "Test-Benachrichtigung").click()
+    assert fenster.gerufen == ["toast"]
 
 
 def test_verzeichnis_und_station_nennen_dieselben_felder(app):
@@ -102,7 +143,10 @@ def test_verzeichnis_und_station_nennen_dieselben_felder(app):
     felder = [f for e in EINSTELLUNGEN.values() for f in e.felder.values()]
     assert len(felder) == len(set(felder)), "ein Feld steht in zwei Sätzen"
     # Vier Ränder sind eine Stufe, den Platz setzt die Pille selbst.
-    erwartet = STIMME - {"overlay.edge_right", "overlay.edge_top", "overlay.edge_bottom"}
+    # Benachrichtigungen sind eine Stufe aus fünf Feldern.
+    erwartet = (STIMME | WOERTER | ALLGEMEIN) - {
+        f for f in FELDER if f.startswith("focus.toast_")} - {"overlay.edge_right", "overlay.edge_top",
+                                     "overlay.edge_bottom", "math.auto_latex"}
     assert set(felder) == erwartet | {"overlay.position"}
     assert set(felder) <= set(flach(app[2]))
 
@@ -114,11 +158,11 @@ def test_jede_bisherige_bezeichnung_steht_im_verzeichnis(app):
     from fleech.ui.weg.verzeichnis import EINSTELLUNGEN
     from fleech.ui.widgets import _bezeichnung
 
-    woanders = {"KI-Prompting", "Rohtext einsetzen", "Format wechseln", "Diktiersprache",
-                "Spracherkennung", "Windows-Banner", "Bearbeiten", "Testen", ""}
+    # Kommt mit der Station Format; „Sitzung“ ist nur ein Hinweis unter Wayland.
+    woanders = {"KI-Prompting", "Format wechseln", "Eingriffsgrad", "Bearbeiten", "Sitzung", ""}
     bekannt = {wort for e in EINSTELLUNGEN.values() for wort in e.suche}
     panel = app[1]
-    for i in (0, 3, 4):
+    for i in (0, 2, 3, 4, 5, 6, 7):
         for form in panel._pages.widget(i).findChildren(QFormLayout):
             for zeile in range(form.rowCount()):
                 label = form.itemAt(zeile, QFormLayout.LabelRole)

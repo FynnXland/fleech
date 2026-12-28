@@ -93,8 +93,8 @@ def build(dialog, capture_guard=None) -> QWidget:
     lay.addSpacing(6)
     lay.addWidget(notiz(tr(
         "Während der Aufnahme erscheint eine kleine Pille am Bildschirmrand: x bricht "
-        "ab, der Haken fügt ein. Weitere Tasten (Pause, Rohtext, Formate) findest du "
-        "unter Einstellungen → Diktieren → Mehr Optionen."
+        "ab, der Haken fügt ein. "
+        "Weitere Tasten (Pause, Formate, Rohtext) findest du unter Stimme und Allgemein."
     )))
     lay.addStretch(1)
     return page

@@ -337,6 +337,19 @@ class HistoryStore:
         return (sum(z[1] for z in zeilen), sum(z[2] for z in zeilen),
                 float(sum(z[3] for z in zeilen)), {z[0]: z[1] for z in zeilen})
 
+    def aelter_als(self, tage: int, jetzt: float | None = None) -> int:
+        """Wie viele Diktate `aufbewahren` bei dieser Frist loeschen wuerde."""
+        if tage <= 0:
+            return 0
+        grenze = (jetzt if jetzt is not None else _dt.datetime.now().timestamp()) - tage * 86400
+        try:
+            with self._connect() as con:
+                return int(con.execute("SELECT COUNT(*) FROM dictations WHERE ts < ?",
+                                       (grenze,)).fetchone()[0])
+        except Exception:
+            log.exception("Historie: alte Diktate nicht zaehlbar.")
+            return 0
+
     def clear(self) -> None:
         with self._connect() as con:
             con.execute("DELETE FROM dictations")

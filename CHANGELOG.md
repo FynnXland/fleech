@@ -11,6 +11,25 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 7.5.0 — 2026-12-28
+
+*Noch nicht veröffentlicht. Fünfter Schritt zur neuen Oberfläche.*
+
+**„Wörter“: dein Wörterbuch als Liste.** Eintrag anklicken, ändern, fertig. Entferntes holst du an
+derselben Stelle mit „Rückgängig“ oder Strg+Z zurück. Textbausteine funktionieren genauso. Auch
+Diktiersprache, Spracherkennung, Rufwort und Formeln stehen jetzt hier. Trägst du für dasselbe Wort
+eine zweite Ersetzung ein, sagt Fleech dir, dass es schon eine gibt.
+
+**„Allgemein“ ersetzt „Einstellungen“.** Start, Sprache, Speicher, Benachrichtigungen, deine Daten
+und Updates in einfachen Sätzen auf einer Seite. Die bisherigen Einstellungsseiten erreichst du ganz
+unten auf „Allgemein“.
+
+**Nichts verschwindet ungefragt.** Stellst du dort eine kürzere Frist für den Verlauf ein, nennt
+Fleech vorher die Zahl der Diktate, die dadurch gelöscht würden.
+
+**Behoben:** Die Suche nach Updates hält das Fenster nicht mehr an. Nach einem Speicherfehler konnte
+„Erneut versuchen“ veraltete Texte zurückschreiben.
+
 ## 7.4.0 — 2026-12-28
 
 *Noch nicht veröffentlicht. Vierter Schritt zur neuen Oberfläche.*

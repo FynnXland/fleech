@@ -441,8 +441,8 @@ class ProfilesPage(Zweispalter):
 
         adv.addWidget(_abschnitt(
             tr("Eingriff"), tr("Wie stark die KI das Diktat glättet. „Wie "
-                               "Einstellungen“ = globaler Wert aus Einstellungen → "
-                               "KI & Text.")))
+                               "Einstellungen“ = globaler Wert aus "
+                               "Allgemein → KI & Text.")))
         self._intervention_combo = self._combo(
             adv, [(v, tr(n)) for v, n in self._INTERVENTION_LABELS],
             self._on_intervention_changed)
@@ -450,8 +450,8 @@ class ProfilesPage(Zweispalter):
         # Kommentar in der IDE.
         adv.addWidget(_abschnitt(
             tr("Diktiersprache"), tr("In welcher Sprache du bei diesem Format sprichst. „Wie "
-                                     "Einstellungen“ = globaler Wert aus Einstellungen → "
-                                     "Diktieren. „Automatisch erkennen“ kostet Genauigkeit "
+                                     "Einstellungen“ = "
+                                     "globaler Wert aus Wörter → Sprache. „Automatisch erkennen“ kostet Genauigkeit "
                                      "bei kurzen Diktaten.")))
         self._profile_sprache_combo = self._combo(
             adv, [(v, tr(n)) for v, n in PROFILE_SPRACHEN], self._on_profile_sprache_changed)

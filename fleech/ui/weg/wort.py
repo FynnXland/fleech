@@ -132,6 +132,8 @@ class Wort(QAbstractButton):
 class _Fenster(QFrame):
     """Schwebendes Fenster unter einem Wort; schließt bei Esc und Klick daneben."""
 
+    geht_zu = Signal()
+
     def __init__(self, wort: Wort):
         super().__init__(wort, Qt.Popup | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
         self.setAttribute(Qt.WA_DeleteOnClose, True)
@@ -159,6 +161,10 @@ class _Fenster(QFrame):
         ort.setX(max(platz.left(), min(ort.x(), platz.right() - groesse.width())))
         self.setGeometry(QRect(ort, groesse))
         self.show()
+
+    def closeEvent(self, event) -> None:
+        self.geht_zu.emit()
+        super().closeEvent(event)
 
     def mousePressEvent(self, event) -> None:
         # Klick auf das Wort selbst schließt nur. Ohne das schickte Windows den Klick
@@ -268,9 +274,11 @@ class Auswahl(Wort):
     gewaehlt = Signal(object)
     oeffnet = Signal()           # gleich geht die Liste auf: Zeit, sie nachzuziehen
 
-    def __init__(self, name: str, optionen, wert, parent=None):
+    def __init__(self, name: str, optionen, wert, parent=None, fremd=str):
+        """`fremd(wert)`: Text für Gespeichertes, das nicht zur Wahl steht."""
         super().__init__(name, parent)
         self._optionen: list = []
+        self._fremd = fremd
         self._wert = wert
         self._liste: _Liste | None = None
         self.clicked.connect(self.oeffne)
@@ -293,7 +301,7 @@ class Auswahl(Wort):
             if wert == self._wert:
                 return text
         # Gespeichertes, das es gerade nicht gibt (abgezogenes Mikrofon), bleibt lesbar.
-        return str(self._wert) if self._wert else tr("bitte wählen")
+        return self._fremd(self._wert) if self._wert else tr("bitte wählen")
 
     def oeffne(self) -> None:
         self.oeffnet.emit()

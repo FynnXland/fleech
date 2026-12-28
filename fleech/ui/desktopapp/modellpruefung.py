@@ -83,5 +83,5 @@ class ModellpruefungMixin:
         log.info("Modellpruefung: %s → %s vorgeschlagen.", befund.aktuell, befund.neuer)
         if neu:
             self.tray.notify(tr("Fleech — Vorschlag zum KI-Modell"),
-                             tr("{grund} Übernehmen unter Einstellungen → KI & Text.",
+                             tr("{grund} Übernehmen unter Allgemein → KI & Text.",
                                 grund=befund.grund))

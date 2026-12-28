@@ -341,28 +341,14 @@ class SettingsPanel(NachziehMixin, NavigationMixin, WortprobeMixin, QWidget):
 
     def _refresh_priming_hint(self) -> None:
         """„X von Y Begriffen aktiv geprimt" — nur zeigen, wenn das Limit greift."""
-        from ..dictionary import parse_dictionary, primed_terms
+        from .settings.woerterbuch import priming_satz
 
         label = getattr(self, "_priming_hint", None)
-        if label is None:
-            return
-        try:
-            terms, _rules = parse_dictionary(self.settings.output.dictionary)
-            active = len(primed_terms(terms, self.settings.output.dictionary_usage))
-        except Exception:
-            label.setText("")
-            return
-        if len(terms) <= active:
-            label.setText("")
-            return
-        label.setText(tr(
-            "{active} von {total} Begriffen werden der Erkennung vorab genannt — "
-            "bevorzugt die, die du tatsächlich benutzt. Ersetzungsregeln "
-            "(„falsch => richtig“) greifen immer, unabhängig davon.",
-            active=active, total=len(terms)))
+        if label is not None:
+            label.setText(priming_satz(self.settings.output))
 
-    def _restore_cards(self) -> None:
-        """Alle ausgeblendeten Home-/Insights-Karten zurueckholen."""
+    def _restore_cards(self) -> str:
+        """Alle ausgeblendeten Home-/Insights-Karten zurueckholen. Gibt zurueck, was geschah."""
         from dataclasses import fields
 
         ui = self.settings.interface
@@ -374,11 +360,11 @@ class SettingsPanel(NachziehMixin, NavigationMixin, WortprobeMixin, QWidget):
         for name in hidden:
             setattr(ui, name, True)
         self.settings.save()
-        self._cards_hint.setText(
-            tr("{n} Bereich(e) wieder eingeblendet.", n=len(hidden)) if hidden
-            else tr("Es war nichts ausgeblendet.")
-        )
+        ergebnis = (tr("{n} Bereich(e) wieder eingeblendet.", n=len(hidden)) if hidden
+                    else tr("Es war nichts ausgeblendet."))
+        self._cards_hint.setText(ergebnis)
         self._on_changed("interface")
+        return ergebnis
 
     def _show_onboarding(self) -> None:
         """„Einfuehrung erneut zeigen": ueber die on_changed-Nahtstelle an die
@@ -395,35 +381,12 @@ class SettingsPanel(NachziehMixin, NavigationMixin, WortprobeMixin, QWidget):
         self._on_changed(section)
 
     def _apply_autostart(self, enabled: bool) -> None:
-        """Registry schreiben UND verifizieren, dann ehrlich melden, was gilt.
+        """Registry schreiben UND verifizieren, dann ehrlich melden, was gilt."""
+        from .settings.allgemein import setze_autostart
 
-        Der WUNSCH des Nutzers wird immer gespeichert — auch wenn das Schreiben
-        scheitert. Frueher wurde er hier auf den tatsaechlichen Zustand
-        zurueckgesetzt; das war ein selbstverstaerkender Fehler: Beim naechsten
-        Start sah der Abgleich „Wunsch = aus, Eintrag da" und LOESCHTE den Eintrag
-        aktiv. Ein einmal fehlgeschlagener Schreibversuch schaltete den Autostart
-        damit dauerhaft ab, ohne dass der Nutzer je etwas abgeschaltet haette.
-        """
-        self.settings.general.autostart = enabled
-        autostart.set_autostart(enabled)
-        actual = autostart.is_autostart_enabled()
-        if enabled and not actual:
-            self._autostart_warn.setText(tr(
-                "Eintrag ließ sich nicht schreiben — vermutlich blockiert ein "
-                "Antivirus den Windows-Autostart. Die Einstellung bleibt gemerkt; "
-                "Fleech versucht es bei jedem Start erneut."
-            ))
-            self._autostart_warn.show()
-        elif enabled and autostart.blocked_by_system():
-            # Eintrag da, aber im Task-Manager deaktiviert — Windows ignoriert ihn.
-            self._autostart_warn.setText(tr(
-                "Der Eintrag existiert, ist aber im Task-Manager unter „Autostart“ "
-                "deaktiviert — deshalb startet Fleech nicht mit. Dort wieder "
-                "aktivieren."
-            ))
-            self._autostart_warn.show()
-        else:
-            self._autostart_warn.hide()
+        warnung = setze_autostart(self.settings, enabled)
+        self._autostart_warn.setText(warnung)
+        self._autostart_warn.setHidden(not warnung)
         self.settings.save()
 
     def commit(self) -> None:
@@ -618,23 +581,14 @@ class SettingsPanel(NachziehMixin, NavigationMixin, WortprobeMixin, QWidget):
             self.pille_in_arbeit.emit(editing)
 
     def _check_updates(self) -> None:
+        from .settings.advanced import suchergebnis
         from .updates import check_for_updates
 
         self._update_status.setText(tr("Suche …"))
         result = check_for_updates(self.settings.advanced.update_feed_url or None)
-        status = result["status"]
-        if status == "update_available":
-            self._update_status.setText(tr("Update {version} verfügbar.", version=result["latest"]))
-            hook = (self._test_hooks or {}).get("open_update")
-            if hook is not None:
-                hook()                       # Dialog mit Notizen und Download oeffnen
-        elif status == "up_to_date":
-            self._update_status.setText(tr("Aktuell."))
-        elif status == "no_release":
-            self._update_status.setText(tr("Noch keine Veröffentlichung vorhanden."))
-        else:
-            self._update_status.setText(tr("Fehlgeschlagen: {meldung}",
-                                           meldung=result.get("message", "")[:60]))
+        self._update_status.setText(suchergebnis(result))
+        if result["status"] == "update_available":
+            self._test_hooks.get("open_update", lambda: None)()  # Dialog mit Notizen
 
     def _speichern_und_melden(self) -> None:
         """Speichern und das ECHTE Ergebnis in den Fuss tragen. `is False` statt

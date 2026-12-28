@@ -8,26 +8,16 @@ Gespeichert wird weiter über das `SettingsPanel`.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QEvent, Qt, Signal
-from PySide6.QtWidgets import (
-    QBoxLayout, QFrame, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
-)
+from PySide6.QtWidgets import QWidget
 
 from ...i18n import N_, dezimal, tr
 from ...usersettings import (
-    OVERLAY_COMPACTNESS, apply_overlay_compactness, letzter_speicherfehler, overlay_compactness,
+    OVERLAY_COMPACTNESS, apply_overlay_compactness, overlay_compactness,
 )
-from ..settings.fusszeile import Fusszeile
-from ..theme import BG, FS_WORT, TEXT, style_button
 from .ausserdem import Ausserdem
-from .bindung import Bindungen
-from .masse import SCHMAL_UNTER
-from .satz import HOECHSTBREITE, Satz
-from .verzeichnis import EINSTELLUNGEN
+from .satz import Satz
+from .satzseite import Gruppe, Satzseite
 from .wort import Auswahl
-
-TITELSPALTE = 200
-RAND, RAND_SCHMAL = 24, 16
 
 PLAETZE = (("right_center", N_("rechts am Bildschirmrand")),
            ("left_center", N_("links am Bildschirmrand")),
@@ -46,91 +36,17 @@ def sekunden(hundertstel: int) -> str:
     return tr("{n} Sekunden", n=dezimal(wert, stellen))
 
 
-class Gruppe(QWidget):
-    """Überschrift und ihre Sätze: nebeneinander, im schmalen Fenster untereinander."""
-
-    def __init__(self, titel: str, teile: list[QWidget]):
-        super().__init__()
-        self._lay = QBoxLayout(QBoxLayout.LeftToRight, self)
-        self._lay.setContentsMargins(0, 0, 0, 0)
-        self._titel = QLabel(titel)
-        self._titel.setIndent(0)
-        self._titel.setWordWrap(True)
-        self._titel.setAlignment(Qt.AlignTop | Qt.AlignLeft)
-        self._titel.setStyleSheet(
-            f"color: {TEXT}; font-size: {FS_WORT}pt; font-weight: 600; padding-top: 8px;")
-        spalte = QWidget()
-        spalte.setMaximumWidth(HOECHSTBREITE)
-        innen = QVBoxLayout(spalte)
-        innen.setContentsMargins(0, 0, 0, 0)
-        innen.setSpacing(4)
-        for teil in teile:
-            innen.addWidget(teil)
-        innen.addStretch(1)
-        self._lay.addWidget(self._titel)
-        self._lay.addWidget(spalte, 1)
-        self._lay.addStretch(0)
-
-    def ordne(self, schmal: bool) -> None:
-        self._lay.setDirection(QBoxLayout.TopToBottom if schmal else QBoxLayout.LeftToRight)
-        self._lay.setSpacing(2 if schmal else 24)
-        self._titel.setMinimumWidth(0 if schmal else TITELSPALTE)
-        self._titel.setMaximumWidth(HOECHSTBREITE if schmal else TITELSPALTE)
-
-
-class StationStimme(QWidget):
-    seite_gewuenscht = Signal(str)       # Name einer der alten Einstellungsseiten
+class StationStimme(Satzseite):
+    NAME = "stationStimme"
 
     def __init__(self, settings, panel):
-        super().__init__()
-        self.settings, self._panel = settings, panel
-        self._saetze: dict[str, Satz] = {}
-        self._schmal: bool | None = None
-        self.setObjectName("stationStimme")
-        self.setStyleSheet(f"QWidget#stationStimme, QWidget#stimmeInhalt {{ background: {BG}; }}")
-        self.felder = Bindungen(settings, panel._hotkey_capture_guard, self)
-        self.felder.geaendert.connect(self._nach_bedienung)
-
-        self._gruppen = [self._taste(), self._mikrofon(), self._sprechen(), self._ruhe(),
-                         self._woanders()]
-        inhalt = QWidget()
-        inhalt.setObjectName("stimmeInhalt")
-        self._lay = QVBoxLayout(inhalt)
-        self._lay.setSpacing(28)
-        for gruppe in self._gruppen:
-            self._lay.addWidget(gruppe)
-        self._lay.addStretch(1)
-        self.rollbereich = QScrollArea()
-        self.rollbereich.setWidgetResizable(True)
-        self.rollbereich.setFrameShape(QFrame.NoFrame)
-        self.rollbereich.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.rollbereich.setFocusPolicy(Qt.NoFocus)
-        self.rollbereich.setWidget(inhalt)
-        self._fuss = Fusszeile(self._erneut, mit_hinweis=False)
-        aussen = QVBoxLayout(self)
-        aussen.setContentsMargins(0, 0, 0, 0)
-        aussen.setSpacing(0)
-        aussen.addWidget(self.rollbereich, 1)
-        aussen.addWidget(self._fuss)
+        super().__init__(settings, panel)
         panel.pille_in_arbeit.connect(self._zeige_bearbeiten)
-        self.refresh()
-        self._ordne()
 
     # -- Aufbau ------------------------------------------------------------------------
 
-    def _satz(self, schluessel: str, **woerter: QWidget) -> Satz:
-        satz = self._saetze[schluessel] = Satz(tr(EINSTELLUNGEN[schluessel].satz), woerter)
-        return satz
-
-    def _haken(self, schluessel: str, **woerter: QWidget) -> Satz:
-        satz = self._saetze[schluessel] = self.felder.haken(schluessel, woerter)
-        return satz
-
-    @staticmethod
-    def _knopf(text: str, tat) -> QPushButton:
-        knopf = style_button(QPushButton(text.replace("&", "&&")))   # „&“ wäre ein Kürzel
-        knopf.clicked.connect(tat)               # gebundene Methode, kein Lambda
-        return knopf
+    def baue(self) -> list[Gruppe]:
+        return [self._taste(), self._mikrofon(), self._sprechen(), self._ruhe(), self._woanders()]
 
     def _taste(self) -> Gruppe:
         f = self.felder
@@ -241,18 +157,14 @@ class StationStimme(QWidget):
                 self._haken("stumm"), self._haken("wichtiger_ton")])])
 
     def _woanders(self) -> Gruppe:
-        """Bis die Stationen Wörter und Format stehen: Hier hätte man das bisher gesucht."""
+        """Bis die Station Format steht (Bauplan, Schritt 6)."""
         return Gruppe(tr("Steht noch woanders"), [Satz(
-            tr("Diktiersprache, Spracherkennung und weitere Tasten stehen unter {diktieren}, "
-               "Benachrichtigungen von Windows unter {ruhe}."),
-            {"diktieren": self._knopf(tr("Diktieren"), self._zu_diktieren),
-             "ruhe": self._knopf(tr("Ruhe & Spiele"), self._zu_ruhe)})])
+            tr("Die Tasten für „Format wechseln“ und „KI-Prompt“ stehen unter {diktieren}."),
+            {"diktieren": self._knopf(tr("Diktieren"), self._zu_diktieren)})])
 
     # -- Anzeigen ----------------------------------------------------------------------
 
     def refresh(self) -> None:
-        """Den gespeicherten Stand zeigen: Tray, Einführung und alte Seiten ändern ihn auch."""
-        self.felder.lade()
         o = self.settings.overlay
         optionen = [(k, tr(text)) for k, text in PLAETZE]
         if o.position in WEITERE_PLAETZE:
@@ -260,12 +172,11 @@ class StationStimme(QWidget):
         self.platz.setze_optionen(optionen)
         self.platz.setze(o.position or "right_center")
         self.rand.setze(overlay_compactness(o))
-        self._passe_saetze_an()
+        super().refresh()
 
-    def _passe_saetze_an(self) -> None:
-        """Satzbau für Werte, mit denen der gewöhnliche Satz holpert."""
+    def fassungen(self) -> dict[str, str]:
         s = self.settings
-        fassungen = {
+        return {
             "taste": "" if s.recording.hotkey else tr("Zum Diktieren {taste}."),
             "pause": "" if s.recording.pause_hotkey else tr("Pause und weiter: {pause}."),
             "andere_apps": {
@@ -274,8 +185,6 @@ class StationStimme(QWidget):
             }.get(s.audio_focus.mode, ""),
             "pille": tr("Die Pille erscheint {wann}.") if s.overlay.visibility == "off" else "",
         }
-        for schluessel, text in fassungen.items():
-            self._saetze[schluessel].setze_text(text or tr(EINSTELLUNGEN[schluessel].satz))
 
     def _zeige_bearbeiten(self, laeuft: bool) -> None:
         self.bearbeiten.setText(tr("Fertig – Position speichern") if laeuft
@@ -284,23 +193,10 @@ class StationStimme(QWidget):
 
     # -- Bedienen -----------------------------------------------------------------------
 
-    def _speichere(self, abschnitt: str) -> None:
-        self._panel.uebernimm(abschnitt)
-        self._melde_speichern()
-
-    def _melde_speichern(self) -> None:
-        gescheitert = self._panel._fuss.zeigt_fehler()
-        self._fuss.melde(not gescheitert, letzter_speicherfehler() if gescheitert else None)
-
-    def _erneut(self) -> None:
-        self._panel._save_now()
-        self._melde_speichern()
-
     def _nach_bedienung(self, feld: str, abschnitt: str) -> None:
-        self._speichere(abschnitt)
+        super()._nach_bedienung(feld, abschnitt)
         if feld.endswith("hotkey"):
             self.felder.lade()           # die Warnung „bereits belegt“ steht an beiden Tasten
-        self._passe_saetze_an()
 
     def _platz_gewaehlt(self, platz: str) -> None:
         self._panel._overlay_hooks.get("apply_preset", _nichts)(platz)
@@ -322,40 +218,6 @@ class StationStimme(QWidget):
 
     def _zu_diktieren(self) -> None:
         self.seite_gewuenscht.emit("Diktieren")
-
-    def _zu_ruhe(self) -> None:
-        self.seite_gewuenscht.emit("Ruhe & Spiele")
-
-    def commit(self) -> None:
-        """Offene Textfelder festschreiben (Seite verlassen, Fenster schließen)."""
-        self.felder.schreibe_offenes()
-
-    # -- Qt -----------------------------------------------------------------------------
-
-    def _ordne(self) -> None:
-        schmal = self.width() < SCHMAL_UNTER
-        if schmal == self._schmal:
-            return
-        self._schmal = schmal
-        rand = RAND_SCHMAL if schmal else RAND
-        self._lay.setContentsMargins(rand, 10, rand, 24)
-        self._lay.setSpacing(18 if schmal else 28)
-        for gruppe in self._gruppen:
-            gruppe.ordne(schmal)
-
-    def resizeEvent(self, event) -> None:
-        super().resizeEvent(event)
-        self._ordne()
-
-    def showEvent(self, event) -> None:
-        super().showEvent(event)
-        self.refresh()
-
-    def changeEvent(self, event) -> None:
-        super().changeEvent(event)
-        # Aus dem Tray lässt sich die Pille abschalten, während das Fenster offen ist.
-        if event.type() == QEvent.ActivationChange and self.isActiveWindow() and self.isVisible():
-            self.refresh()
 
 
 def _nichts(*_werte) -> None:

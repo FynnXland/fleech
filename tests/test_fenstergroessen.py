@@ -45,7 +45,7 @@ def _ueberlappungen(wurzel) -> list[str]:
     return funde
 
 
-SEITEN = ["home", "profiles", "apps", "insights", "stimme"]
+SEITEN = ["home", "profiles", "apps", "insights", "stimme", "woerter", "allgemein"]
 
 
 @pytest.fixture(params=["de", "en"])
@@ -124,6 +124,77 @@ def test_station_stimme_haelt_auch_aufgeklappt(qapp, tmp_path, monkeypatch, spra
         assert fenster.width() == b
         probleme += [f"{b}x{h}: {fund}" for fund in
                      _ueberlaeufe(fenster.stimme) + _ueberlappungen(fenster.stimme)]
+    assert not probleme, "\n".join(probleme[:20])
+
+
+def test_station_woerter_haelt_auch_voll_und_aufgeklappt(qapp, tmp_path, monkeypatch, sprache):
+    """Lange Wörter ohne Leerzeichen, offene Formulare, ausgeklappte Listen."""
+    from fleech.ui.weg.ausserdem import Ausserdem
+
+    fenster, _panel, _store, settings, _ = make_main_window(tmp_path, monkeypatch)
+    o = settings.output
+    o.dictionary[:] = [f"Begriff {i}" for i in range(12)] + [
+        "Donaudampfschifffahrtsgesellschaftskapitänsmütze" * 2,
+        "wasfleechdahörtundniemandtrennenkann" * 3 + " => " + "Rindfleischetikettierung" * 4]
+    o.textbausteine[:] = ["Baustein Adresse => " + "Musterweg 1\\n" * 6]
+    o.dictionary_ignores[:] = ["a" * 90 + " => " + "b" * 90]
+    o.trigger_word = "Konstantinopolitanischer Dudelsack"
+    settings.advanced.stt_modell, settings.ki.anbieter = "deutsch", "aus"
+    fenster.show_page("woerter")
+    seite = fenster.woerter
+    for teil in seite.findChildren(Ausserdem):
+        teil.oeffne()
+    seite.woerter._getan("mehr")
+    seite.woerter._oeffne(13)
+    seite.bausteine._oeffne(0)
+    probleme = []
+    for b, h in GROESSEN:
+        fenster.resize(b, h)
+        for _ in range(4):
+            fenster.grab()
+            qapp.processEvents()
+        assert fenster.width() == b
+        probleme += [f"{b}x{h}: {fund}" for fund in _ueberlaeufe(seite) + _ueberlappungen(seite)]
+        liste = seite.woerter.liste                      # nichts abgeschnitten, keine Lücke
+        letzte = liste.visualRect(liste.modell.index(liste.modell.rowCount() - 1))
+        assert letzte.bottom() + 1 == liste.height(), f"{b}x{h}"
+    assert not probleme, "\n".join(probleme[:20])
+
+
+def test_seite_allgemein_haelt_auch_aufgeklappt(qapp, tmp_path, monkeypatch, sprache):
+    """Jeder Hinweis zugleich, dazu das Längste, was in die Sätze passt."""
+    import time
+
+    from fleech.ui import autostart
+    from fleech.ui.settings.leistung import Freigaben
+    from fleech.ui.weg.ausserdem import Ausserdem
+
+    fenster, panel, _store, s, _ = make_main_window(tmp_path, monkeypatch)
+    monkeypatch.setattr(autostart, "is_autostart_enabled", lambda: False)
+    s.general.autostart, s.general.verlauf_tage = True, 45
+    s.general.ui_language = "de" if sprache == "en" else "en"
+    s.general.display_name = "Konstantin-Maximilian Beispielhausen-Musterdorf der Dritte"
+    s.advanced.update_feed_url = "https://updates.beispielhausen.example.org/pfad/fleech.json"
+    s.advanced.llm_keep_warm, s.ki.anbieter = "off", "aus"
+    s.recording.undo_hotkey = "ctrl+alt+shift+page_down"
+    panel._leistung_hooks = {"freigaben": lambda: [
+        (time.time(), "Ein Spiel mit einem sehr langen Namen läuft gerade", "spiel.exe")]}
+    seite = fenster.allgemein
+    fenster.show_page("allgemein")
+    for teil in seite.findChildren(Ausserdem):
+        teil.oeffne()
+    seite.findChild(Freigaben).zeige()
+    seite.wayland.setze("• eins\n• zwei")
+    seite._zeige_gefunden("Fehlgeschlagen: " + "x " * 30)
+    seite.eingeblendet.setHidden(False)
+    probleme = []
+    for b, h in GROESSEN:
+        fenster.resize(b, h)
+        for _ in range(4):
+            fenster.grab()
+            qapp.processEvents()
+        assert fenster.width() == b
+        probleme += [f"{b}x{h}: {fund}" for fund in _ueberlaeufe(seite) + _ueberlappungen(seite)]
     assert not probleme, "\n".join(probleme[:20])
 
 

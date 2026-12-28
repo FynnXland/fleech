@@ -78,7 +78,7 @@ def beschreibe_jetzt(settings, app: str, titel: str, fleech_selbst: bool = False
     """Ein Satz: Ziel-App, aufgeloestes Profil samt Grund, und was es bewirkt."""
     if not getattr(settings.profiles, "enabled", True):
         return tr("Formate sind ausgeschaltet — für jedes Diktat gilt, was unter "
-                  "Einstellungen → KI & Text steht.")
+                  "Allgemein → KI & Text steht.")
 
     if fleech_selbst:
         ziel_text = tr("(Fleech selbst) · zuletzt {app}",

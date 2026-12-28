@@ -114,8 +114,8 @@ class OnboardingDialog(QDialog):
         self._next_btn = style_button(QPushButton(tr("Weiter")), "primary")
         self._skip_btn = QPushButton(tr("Überspringen"))
         self._skip_btn.setToolTip(tr("Einführung beenden — sie kommt nicht wieder von "
-                                     "selbst. Erneut aufrufbar unter Einstellungen → "
-                                     "Allgemein → Mehr Optionen."))
+                                     "selbst. Erneut aufrufbar unter "
+                                     "Allgemein → Außerdem."))
         self._skip_btn.setStyleSheet(
             f"QPushButton {{ color: {MUTED}; background: transparent; border: none;"
             f"  font-size: {FS_TEXT}pt; }} QPushButton:hover {{ color: {TEXT}; }}"

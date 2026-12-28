@@ -38,6 +38,17 @@ class WortprobeMixin:
             zeile = zeile.split("=>", 1)[1]
         return zeile.strip()
 
+    def sprich_ein(self, begriff: str) -> str:
+        """Den Begriff einsprechen lassen. Gibt die Zeile „gehört => gemeint" zurueck, wenn
+        der Nutzer sie eintragen will, sonst ""."""
+        from ..dialogs import WortprobeDialog
+
+        dlg = WortprobeDialog(begriff, self._wortprobe_fn, self.window())
+        angenommen = dlg.exec()
+        vorschlag = dlg.vorschlag if angenommen else ""
+        dlg.deleteLater()
+        return vorschlag
+
     def _wortprobe_starten(self) -> None:
         if self._wortprobe_fn is None:
             return
@@ -45,15 +56,13 @@ class WortprobeMixin:
         if not begriff:
             self._probe_btn.setText(tr("Erst eine Zeile ins Wörterbuch schreiben"))
             return
-        from ..dialogs import WortprobeDialog
-
-        dlg = WortprobeDialog(begriff, self._wortprobe_fn, self)
-        if dlg.exec() and dlg.vorschlag:
+        vorschlag = self.sprich_ein(begriff)
+        if vorschlag:
             # „gehört => gemeint" ans Wörterbuch anhängen, damit die falsche
             # Schreibweise kuenftig automatisch ersetzt wird.
             editor = self._dictionary_editor
             zeilen = [z for z in editor.toPlainText().splitlines()]
-            if dlg.vorschlag not in zeilen:
-                zeilen.append(dlg.vorschlag)
+            if vorschlag not in zeilen:
+                zeilen.append(vorschlag)
                 editor.setPlainText("\n".join(zeilen))
         self._probe_btn.setText(tr("Eintrag einsprechen …"))

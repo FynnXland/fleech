@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-APP_VERSION = "7.4.0"  # Einstellungen als Sätze: Stimme
+APP_VERSION = "7.5.0"  # Einstellungen als Sätze: Wörter und Allgemein
 
 
 def _read_build() -> str:

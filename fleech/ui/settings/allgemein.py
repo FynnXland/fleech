@@ -13,6 +13,35 @@ from .common import hint
 from .mehr import angleichen, bereich
 
 
+def setze_autostart(settings, an: bool) -> str:
+    """Eintrag schreiben UND pruefen. Gibt die Warnung zurueck, "" = alles gut.
+
+    Der WUNSCH des Nutzers wird immer gespeichert — auch wenn das Schreiben
+    scheitert. Frueher wurde er hier auf den tatsaechlichen Zustand
+    zurueckgesetzt; das war ein selbstverstaerkender Fehler: Beim naechsten
+    Start sah der Abgleich „Wunsch = aus, Eintrag da" und LOESCHTE den Eintrag
+    aktiv. Ein einmal fehlgeschlagener Schreibversuch schaltete den Autostart
+    damit dauerhaft ab, ohne dass der Nutzer je etwas abgeschaltet haette.
+    """
+    settings.general.autostart = an
+    autostart.set_autostart(an)
+    return autostart_warnung(an)
+
+
+def autostart_warnung(gewuenscht: bool) -> str:
+    """Warum Fleech trotz Wunsch nicht mit dem Rechner startet; "" = es startet mit."""
+    if gewuenscht and not autostart.is_autostart_enabled():
+        return tr("Eintrag ließ sich nicht schreiben — vermutlich blockiert ein "
+                  "Antivirus den Windows-Autostart. Die Einstellung bleibt gemerkt; "
+                  "Fleech versucht es bei jedem Start erneut.")
+    if gewuenscht and autostart.blocked_by_system():
+        # Eintrag da, aber im Task-Manager deaktiviert — Windows ignoriert ihn.
+        return tr("Der Eintrag existiert, ist aber im Task-Manager unter „Autostart“ "
+                  "deaktiviert — deshalb startet Fleech nicht mit. Dort wieder "
+                  "aktivieren.")
+    return ""
+
+
 def build(panel) -> None:
     s = panel.settings
     seite, form = panel._page()

@@ -23,7 +23,7 @@ def build(dialog) -> QWidget:
                            "z. B. „{trigger}, mach den letzten Satz formeller.“",
                            trigger=trigger)),
         (tr("Formeln"), tr("Werden automatisch im Fließtext erkannt und als LaTeX "
-                           "geschrieben — abschaltbar unter Einstellungen → KI & Text.")),
+                           "geschrieben — abschaltbar unter Wörter → Zeichen und Befehle.")),
         (tr("KI-Prompting"), tr("Strg+Alt+P: dein Diktat wird zu einem strukturierten "
                                 "Prompt für eine KI ausformuliert.")),
     ]

@@ -141,6 +141,11 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   nennt je Einstellung Satz, Feld, Station und Suchwörter. Gespeichert wird über
   `SettingsPanel.uebernimm`; `ui/settings/nachziehen.py` baut veraltete alte Seiten beim Öffnen neu.
   `tests/test_einstellungen_bedienbar.py` wacht: Kein Feld verliert seine Bedienung.
+  Station Wörter und Seite Allgemein (7.5.0): `station_woerter`, `seite_allgemein` (Mixins
+  `deine_daten`, `tempo`), Gerüst aller drei Satzseiten in `satzseite`. Listen: `wortliste` mit
+  `listenzeilen` (gezeichnet, Hunderte Einträge), `eintragsform` und `listenquelle` (ohne Qt, rohe
+  Zeilen bleiben erhalten). `eingabe` = getipptes Wort im Satz, `hintergrund` = Langsames im Thread.
+  Die alten Einstellungsseiten erreicht man nur noch unten auf Allgemein.
   `fleech/wortvergleich.py` sagt, welche Wörter gestrichen oder geändert sind.
   `desktopapp/verworfen.py`: verworfene Aufnahme bis zum nächsten Diktat im Arbeitsspeicher.
 - **Oberfläche 7.0:** `zweispalter.py` (Liste +
@@ -276,6 +281,9 @@ halten (`platformpaths`, `clipboard`, `audiofocus.default_playback_sessions`,
 
 **Weitere feste Regeln:**
 
+- **Tests fassen nie echte Nutzerdaten an:** `tests/conftest.py` leitet den Datenordner um, bevor das
+  erste `fleech`-Modul geladen wird. Nie `monkeypatch.undo()` (hebt auch diesen Schutz auf), sondern
+  `with monkeypatch.context()`; `tests/test_testschutz.py` wacht.
 - **LLM-/Prompt-Änderungen live gegen Ollama prüfen** (kurzes Skript, echter `ChatClient`),
   nicht nur Unit-Tests — Unit-Tests mocken das LLM.
 - **Bugs aus dem Log diagnostizieren, nicht raten**: `%APPDATA%\Fleech\fleech.log`

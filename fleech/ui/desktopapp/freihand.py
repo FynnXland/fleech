@@ -201,8 +201,8 @@ class FreihandMixin:
         try:
             self.notifier.toast(
                 "background_info", tr("Freihand konnte nicht starten"),
-                tr("Das Mikrofon liess sich nicht öffnen. Prüfe die Mikrofon-Auswahl "
-                   "in den Einstellungen."),
+                tr("Das Mikrofon liess sich nicht öffnen. "
+                   "Prüfe das Mikrofon unter Stimme."),
                 bypass_cooldown=True,
             )
         except Exception:

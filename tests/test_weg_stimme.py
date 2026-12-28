@@ -138,10 +138,10 @@ def test_oeffnen_aendert_nichts(fenster):
 
 
 def test_gescheitertes_speichern_steht_an_der_station(fenster, monkeypatch):
-    monkeypatch.setattr(type(fenster.settings), "save", lambda *_a, **_k: False)
-    _waehle(_wort(fenster, Auswahl, "Bedienmodus"), "toggle")
-    assert fenster.stimme._fuss.zeigt_fehler() and not fenster.stimme._fuss.isHidden()
-    monkeypatch.undo()
+    with monkeypatch.context() as m:
+        m.setattr(type(fenster.settings), "save", lambda *_a, **_k: False)
+        _waehle(_wort(fenster, Auswahl, "Bedienmodus"), "toggle")
+        assert fenster.stimme._fuss.zeigt_fehler() and not fenster.stimme._fuss.isHidden()
     fenster.stimme._fuss._erneut.click()
     assert not fenster.stimme._fuss.zeigt_fehler()
 
@@ -250,12 +250,12 @@ def test_stimme_oeffnet_die_station_und_fuehrt_zum_rest(fenster):
     assert fenster.band.height() == 36
     from PySide6.QtWidgets import QPushButton
 
-    for text, seite in (("Diktieren", "Diktieren"), ("Ruhe && Spiele", "Ruhe & Spiele")):
-        fenster.show_page("stimme")
-        next(b for b in fenster.stimme.findChildren(QPushButton) if b.text() == text).click()
-        panel = fenster.settings_panel
-        assert fenster._stack.currentWidget() is panel
-        assert panel.PAGES[panel._nav.currentRow()] == seite
+    # Nur die Tasten für Format und KI-Prompt fehlen noch, sie kommen mit der Station Format.
+    next(b for b in fenster.stimme.findChildren(QPushButton) if b.text() == "Diktieren").click()
+    panel = fenster.settings_panel
+    assert fenster._stack.currentWidget() is panel
+    assert panel.PAGES[panel._nav.currentRow()] == "Diktieren"
+    assert not [b for b in fenster.stimme.findChildren(QPushButton) if "Ruhe" in b.text()]
 
 
 def test_nur_mit_der_tastatur(fenster, qapp):

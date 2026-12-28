@@ -46,8 +46,8 @@ def build(dialog) -> QWidget:
     lay.addSpacing(4)
     lay.addWidget(notiz(tr(
         "Ohne Verlauf funktioniert das Diktieren genau gleich — nur Startseite und "
-        "Auswertungen bleiben leer. Jederzeit änderbar unter Einstellungen → "
-        "Datenschutz, samt Knopf zum Löschen des bisherigen Verlaufs."
+        "Auswertungen bleiben leer. Jederzeit änderbar unter "
+        "Allgemein → Deine Daten, samt Knopf zum Löschen des bisherigen Verlaufs."
     )))
     lay.addStretch(1)
     return page

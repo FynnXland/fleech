@@ -61,11 +61,11 @@
   "„{falsch}“ wurde {n}× zu „{richtig}“ korrigiert.": "“{falsch}” was corrected to “{richtig}” {n}×.",
   "Als Regel übernehmen": "Add as rule",
   "Ignorieren": "Ignore",
-  "Schlägt dieses Paar nicht mehr vor. Die Liste der ignorierten Paare steht unter Einstellungen → Wörterbuch → Mehr Optionen — dort löschen holt den Vorschlag zurück.": "Stops suggesting this pair. The list of ignored pairs is under Settings → Dictionary → More options — deleting it there brings the suggestion back.",
+  "Schlägt dieses Paar nicht mehr vor. Die Liste der ignorierten Paare steht unter Wörter → Deine Wörter → Außerdem — dort entfernen holt den Vorschlag zurück.": "Stops suggesting this pair. The list of ignored pairs is under Words → Your words → Also — removing it there brings the suggestion back.",
   "„{a}“ {n_a}× · „{b}“ {n_b}× — welche Schreibweise stimmt?": "“{a}” {n_a}× · “{b}” {n_b}× — which spelling is right?",
   "„{richtig}“ ist richtig": "“{richtig}” is right",
   "Ersetzt künftig jedes „{falsch}“ durch „{richtig}“ — überall, in jedem Diktat — und vergisst „{falsch}“ im Gedächtnis.": "From now on, replaces every “{falsch}” with “{richtig}” — everywhere, in every dictation — and forgets “{falsch}” in the memory.",
-  "Fragt nie wieder nach diesem Paar — z. B. weil es zwei verschiedene Wörter sind. Zurücknehmen: Einstellungen → Wörterbuch → Mehr Optionen → Ignoriert.": "Never asks about this pair again — e.g. because they are two different words. To undo: Settings → Dictionary → More options → Ignored.",
+  "Fragt nie wieder nach diesem Paar — z. B. weil es zwei verschiedene Wörter sind. Zurücknehmen: Wörter → Deine Wörter → Außerdem.": "Never asks about this pair again — e.g. because they are two different words. To undo: Words → Your words → Also.",
   "Die Fallback-Quote liegt zuletzt bei {jetzt} % (davor {davor} %) — läuft Ollama noch, und stimmt das Modell in der Konfiguration?": "The fallback rate is currently {jetzt} % (previously {davor} %) — is Ollama still running, and is the model in the configuration right?",
   "Befehle: {teile}": "Commands: {teile}",
   "Aktuell {n} Tage · längste Serie {laengste} Tage": "Currently {n} days · longest streak {laengste} days",
@@ -126,7 +126,7 @@
   "Der fertige Text wird nach der Bereinigung in diese Sprache übersetzt — du diktierst weiter in deiner Sprache. Braucht ein KI-Modell; klappt die Übersetzung nicht, kommt der Text unübersetzt und der Verlauf sagt, warum.": "After cleanup, the finished text is translated into this language — you keep dictating in your own language. Needs an AI model; if the translation fails, the text arrives untranslated and the history says why.",
   "Farbe": "Color",
   "Eingriff": "Editing level",
-  "Wie stark die KI das Diktat glättet. „Wie Einstellungen“ = globaler Wert aus Einstellungen → KI & Text.": "How strongly the AI smooths the dictation. “Same as Settings” = the global value from Settings → AI & Text.",
+  "Wie stark die KI das Diktat glättet. „Wie Einstellungen“ = globaler Wert aus Allgemein → KI & Text.": "How strongly the AI smooths the dictation. “Same as Settings” = the global value from General → AI & Text.",
   "Safe-Word (gesprochen)": "Safe word (spoken)",
   "An — gesprochenes Safe-Word erlaubt": "On — spoken safe word allowed",
   "Aus — nur über den »-Knopf": "Off — only via the » button",
@@ -205,7 +205,7 @@
   "{app} entfernen": "Remove {app}",
   "+ App": "+ App",
   "nichts zugeordnet": "nothing assigned",
-  "Formate sind ausgeschaltet — für jedes Diktat gilt, was unter Einstellungen → KI & Text steht.": "Formats are off — every dictation follows Settings → AI & Text.",
+  "Formate sind ausgeschaltet — für jedes Diktat gilt, was unter Allgemein → KI & Text steht.": "Formats are off — every dictation follows General → AI & Text.",
   "Format": "Format",
   "{kopf} → {name} ({grund})": "{kopf} → {name} ({grund})",
   "→ kein Format ({grund})": "→ no format ({grund})",
@@ -281,5 +281,5 @@
   "{s} s Erkennung (Median)": "{s} s recognition (median)",
   "{n} % als Rohtext": "{n}% as raw text",
   "Diktate": "dictations",
-  "In welcher Sprache du bei diesem Format sprichst. „Wie Einstellungen“ = globaler Wert aus Einstellungen → Diktieren. „Automatisch erkennen“ kostet Genauigkeit bei kurzen Diktaten.": "The language you speak with this format. “As in Settings” = the global value from Settings → Dictation. “Detect automatically” costs accuracy in short dictations."
+  "In welcher Sprache du bei diesem Format sprichst. „Wie Einstellungen“ = globaler Wert aus Wörter → Sprache. „Automatisch erkennen“ kostet Genauigkeit bei kurzen Diktaten.": "The language you speak with this format. “As in Settings” = the global value from Words → Language. “Detect automatically” costs accuracy in short dictations."
 }

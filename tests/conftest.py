@@ -1,5 +1,8 @@
+import atexit
 import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -11,7 +14,31 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 # Nicht vom Windows-Thema des Rechners abhängen, auf dem getestet wird.
 os.environ.setdefault("FLEECH_THEMA", "dunkel")
 
+# Der Datenordner des Nutzers ist waehrend der Tests ein leerer Wegwerf-Ordner. Muss
+# stehen, bevor das erste `fleech`-Modul geladen wird: Mehrere merken sich den Pfad schon
+# beim Import. Am 2026-12-28 schrieb ein Test ueber `TonArchiv()` in die echten
+# Tonaufnahmen und haette sie zwei Zeilen spaeter alle geloescht. Einzelne Konstanten
+# umzubiegen (unten) schuetzt nur, was man kennt.
+from fleech.platformpaths import user_data_dir
+
+ECHTER_DATENORDNER = user_data_dir()
+_WEGWERF = tempfile.mkdtemp(prefix="fleech-tests-")
+atexit.register(shutil.rmtree, _WEGWERF, ignore_errors=True)
+for _name in ("APPDATA", "XDG_CONFIG_HOME"):
+    os.environ[_name] = _WEGWERF
+# Jetzt laden, was sich den Pfad beim Import merkt; sonst hinge er davon ab, welcher Test
+# das Modul zuerst braucht.
+import fleech.config  # noqa: E402,F401
+import fleech.prompts  # noqa: E402,F401
+
 import pytest
+
+
+@pytest.fixture(autouse=True)
+def _kein_echter_datenordner(tmp_path, monkeypatch):
+    """Jeder Test bekommt seinen eigenen, leeren Datenordner."""
+    for name in ("APPDATA", "XDG_CONFIG_HOME"):
+        monkeypatch.setenv(name, str(tmp_path / "nutzer"))
 
 
 @pytest.fixture(autouse=True)

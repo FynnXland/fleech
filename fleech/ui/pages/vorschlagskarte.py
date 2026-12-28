@@ -67,7 +67,7 @@ class VorschlaegeMixin:
         ignore = style_button(QPushButton(tr("Ignorieren")))
         ignore.setToolTip(tr(
             "Schlägt dieses Paar nicht mehr vor. Die Liste der ignorierten Paare "
-            "steht unter Einstellungen → Wörterbuch → Mehr Optionen — dort löschen holt den "
+            "steht unter Wörter → Deine Wörter → Außerdem — dort entfernen holt den "
             "Vorschlag zurück."
         ))
         ignore.setProperty("rule_wrong", wrong)
@@ -112,7 +112,7 @@ class VorschlaegeMixin:
         ignore = style_button(QPushButton(tr("Ignorieren")))
         ignore.setToolTip(tr(
             "Fragt nie wieder nach diesem Paar — z. B. weil es zwei verschiedene "
-            "Wörter sind. Zurücknehmen: Einstellungen → Wörterbuch → Mehr Optionen → Ignoriert."
+            "Wörter sind. Zurücknehmen: Wörter → Deine Wörter → Außerdem."
         ))
         ignore.setProperty("rule_wrong", frage.haeufig)
         ignore.setProperty("rule_right", frage.selten)

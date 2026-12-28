@@ -55,7 +55,8 @@ def test_hauptfenster_mit_gefuelltem_verlauf(qapp, wache, tmp_path, notiert):
     s.overlay.live_preview = True
     panel = SettingsPanel(s, lambda *_: None, lambda: ["Mikrofon A"])
     fenster = MainWindow(s, store, panel, lambda: None)
-    for seite in ("home", "insights", "profiles", "apps", "settings", "stimme"):
+    for seite in ("home", "insights", "profiles", "apps", "settings", "stimme", "woerter",
+                  "allgemein"):
         fenster.show_page(seite)
     fenster.refresh_data()
     assert not wache.funde, wache.funde

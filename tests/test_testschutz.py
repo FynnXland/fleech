@@ -23,7 +23,9 @@ import pytest
 import fleech.history as history
 import fleech.kontext as kontext
 import fleech.usersettings as us
+from conftest import _WEGWERF, ECHTER_DATENORDNER
 from fleech.platformpaths import user_data_dir
+from fleech.tonarchiv import TonArchiv
 from fleech.ui import autostart
 
 
@@ -41,7 +43,7 @@ def _norm(pfad) -> str:
 
 
 def _liegt_im_echten_ordner(pfad) -> bool:
-    echt = _norm(user_data_dir())
+    echt = _norm(ECHTER_DATENORDNER)
     return _norm(pfad) == echt or _norm(pfad).startswith(echt + os.sep)
 
 
@@ -58,6 +60,21 @@ def test_verlauf_und_gedaechtnis_ebenso():
     assert not _liegt_im_echten_ordner(kontext.DB_PATH)
 
 
+def test_der_datenordner_selbst_ist_ein_wegwerf_ordner(tmp_path):
+    """Schuetzt auch, was seinen Pfad erst beim Aufruf holt. `TonArchiv()` tat das, und am
+    2026-12-28 schrieb ein Test deshalb in die echten Tonaufnahmen."""
+    assert user_data_dir() == tmp_path / "nutzer" / "Fleech"
+    assert not _liegt_im_echten_ordner(TonArchiv().ordner)
+
+
+def test_beim_import_gemerkte_pfade_liegen_auch_nicht_beim_nutzer():
+    import fleech.config as config
+    import fleech.prompts as prompts
+
+    assert not _liegt_im_echten_ordner(config.USER_DIR)
+    assert not _liegt_im_echten_ordner(prompts.USER_PROMPTS_DIR)
+
+
 def test_speichern_ohne_pfad_landet_nicht_beim_nutzer():
     """Der Beweis am echten Aufruf, nicht nur an der Konstanten.
 
@@ -67,6 +84,24 @@ def test_speichern_ohne_pfad_landet_nicht_beim_nutzer():
     s.save()
     assert Path(us.SETTINGS_PATH).is_file()
     assert not _liegt_im_echten_ordner(us.SETTINGS_PATH)
+
+
+def test_kein_test_hebt_den_schutz_mittendrin_auf():
+    """`monkeypatch.undo()` nimmt auch die Umleitungen aus `conftest.py` zurueck. Am
+    2026-12-28 ueberschrieb ein Test danach die echte settings.json, unlesbar mit dem
+    Test-Schluessel. Wer nur Eigenes zuruecknehmen will: `with monkeypatch.context()`."""
+    ruf = "monkeypatch" + ".undo("
+    treffer = [p.name for p in Path(__file__).parent.glob("*.py")
+               if ruf in p.read_text(encoding="utf-8").replace("`" + ruf, "")]
+    assert not treffer, f"monkeypatch.undo in {treffer}"
+
+
+def test_auch_ohne_die_umleitungen_je_test_bleibt_der_nutzer_verschont(monkeypatch):
+    """Zweites Netz: Was die Module beim Import gemerkt haben, ist schon ein Wegwerf-Pfad."""
+    for name in ("APPDATA", "XDG_CONFIG_HOME"):
+        monkeypatch.setenv(name, _WEGWERF)
+    assert _norm(user_data_dir()).startswith(_norm(_WEGWERF))
+    assert not _liegt_im_echten_ordner(user_data_dir())
 
 
 # -- Der Autostart-Eintrag des Nutzers ebenso nicht -----------------------------------

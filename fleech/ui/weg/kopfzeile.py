@@ -112,7 +112,7 @@ class Kopfzeile(QWidget):
         self._wann.setStyleSheet(f"color: {AUF_BAND}; font-size: {FS_TEXT}pt; font-weight: 500;")
         self._wann.setAccessibleName(tr("Gezeigtes Diktat"))
         self.seiten = {"insights": BandKnopf(tr("Statistik")),
-                       "settings": BandKnopf(tr("Einstellungen"))}
+                       "allgemein": BandKnopf(tr("Allgemein"))}
         for w in (logo, self._name):
             self._lay.addWidget(w)
         self._lay.addSpacing(8)

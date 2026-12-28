@@ -77,7 +77,6 @@
   "Spiele und Ruhe": "Games and quiet",
   "Ausnahmen für Spiele, Töne bei „Nicht stören“, Ton bei Wichtigem": "game exceptions, sounds during Do Not Disturb, sound for important notifications",
   "Steht noch woanders": "Still elsewhere",
-  "Diktiersprache, Spracherkennung und weitere Tasten stehen unter {diktieren}, Benachrichtigungen von Windows unter {ruhe}.": "Dictation language, speech recognition and more keys are under {diktieren}, Windows notifications under {ruhe}.",
   "Strg": "Ctrl",
   "Umschalt": "Shift",
   "Leertaste": "Space",
@@ -96,5 +95,6 @@
   "Pfeil rechts": "Right",
   "Menütaste": "Menu",
   "Rollen": "Scroll Lock",
-  "Feststelltaste": "Caps Lock"
+  "Feststelltaste": "Caps Lock",
+  "Die Tasten für „Format wechseln“ und „KI-Prompt“ stehen unter {diktieren}.": "The keys for “Switch format” and “AI prompt” are under {diktieren}."
 }

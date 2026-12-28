@@ -124,8 +124,8 @@ class ModelleMixin:
                              name="fleech-sttnachladen", daemon=True).start()
         else:
             self.bus.set_state(AppState.ERROR, tr(
-                "Spracherkennung fehlt — Einstellungen → "
-                "Allgemein → Mehr Optionen → „Einführung erneut zeigen“"))
+                "Spracherkennung fehlt — "
+                "Allgemein → Außerdem → „Einführung erneut zeigen“"))
         return True
 
     def _warm_up_stt(self) -> None:
@@ -387,7 +387,7 @@ class ModelleMixin:
         if getattr(self, "_ki_offline_gemeldet", False):
             return
         self._ki_offline_gemeldet = True
-        text = tr("Lokale KI läuft nicht — Einstellungen → Allgemein → Mehr Optionen → "
+        text = tr("Lokale KI läuft nicht — Allgemein → Außerdem → "
                   "„Einführung erneut zeigen“")
         log.error("%s", text)
         try:

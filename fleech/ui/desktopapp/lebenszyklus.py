@@ -167,7 +167,7 @@ class LebenszyklusMixin:
             log.debug("Lautstaerken beim Beenden nicht zuruecksetzbar.", exc_info=True)
 
     def _open_settings(self) -> None:
-        self.window.open_page("settings")
+        self.window.open_page("allgemein")
 
     def _clear_history(self) -> None:
         """Verlauf loeschen NUR nach getippter Bestaetigung („Delete") — ein

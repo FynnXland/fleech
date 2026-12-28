@@ -15,6 +15,23 @@ from .common import hint
 from .mehr import angleichen, bereich
 
 
+def priming_satz(output) -> str:
+    """„X von Y Begriffen werden vorab genannt" — nur, wenn das Limit greift."""
+    from ...dictionary import parse_dictionary, primed_terms
+
+    try:
+        begriffe, _regeln = parse_dictionary(output.dictionary)
+        aktiv = len(primed_terms(begriffe, output.dictionary_usage))
+    except Exception:
+        return ""
+    if len(begriffe) <= aktiv:
+        return ""
+    return tr("{active} von {total} Begriffen werden der Erkennung vorab genannt — "
+              "bevorzugt die, die du tatsächlich benutzt. Ersetzungsregeln "
+              "(„falsch => richtig“) greifen immer, unabhängig davon.",
+              active=aktiv, total=len(begriffe))
+
+
 def build(panel) -> None:
     s = panel.settings
     seite, form = panel._page()

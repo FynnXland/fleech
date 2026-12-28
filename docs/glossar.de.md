@@ -24,3 +24,8 @@ schlägt an, wenn ein Wort aus der rechten Spalte wieder in einem sichtbaren Tex
 Entschieden mit 7.0: Die Hauptseiten heißen *Verlauf*, *Formate* (mit den Reitern *Formate* und *Apps*),
 *Statistik* und *Einstellungen*. Im Code und in `settings.json` heißen Formate weiter „Profile“, damit
 bestehende Daten ohne Umstellung gelten.
+
+Mit „Weg“ (ab 7.2): Die Einstellungen stehen an den Stationen *Stimme*, *Wörter*, *Format* und
+*Text*, alles Übrige auf der Seite *Allgemein*. Das gesprochene Auslösewort für Befehle heißt dort
+*Rufwort* (englisch *trigger word*); die alten Seiten sagen bis zu ihrem Wegfall „Safe-Word“. Die
+Suche kennt beide Wörter (`fleech/ui/weg/verzeichnis.py`).

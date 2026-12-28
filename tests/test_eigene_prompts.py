@@ -56,9 +56,9 @@ def test_zuruecksetzen_stellt_den_werkszustand_wieder_her(werk):
 def test_eigene_prompts_liegen_ausserhalb_des_programmordners():
     """Der Programmordner wird bei jedem Update per robocopy /MIR gespiegelt —
     was dort steht, wäre nach dem nächsten Update weg."""
-    from fleech.platformpaths import user_data_dir
+    from fleech.config import USER_DIR
 
-    assert user_data_dir() in user_prompt_path("email").parents
+    assert USER_DIR.name == "Fleech" and USER_DIR in user_prompt_path("email").parents
 
 
 def test_die_sicherheitsregel_laesst_sich_nicht_wegkuerzen(werk):

@@ -20,6 +20,7 @@ from PySide6.QtWidgets import QLineEdit, QPlainTextEdit, QVBoxLayout, QWidget
 from ...i18n import tr
 from ..hotkey_recorder import andere_tasten, lies_taste
 from ..theme import ACCENT, BORDER_CONTROL, CARD, FS_TEXT, RADIUS_MITTEL, TEXT
+from .eingabe import Eingabe
 from .haken import HakenSatz, HakenWort
 from .satz import HOECHSTBREITE, Satz
 from .verzeichnis import EINSTELLUNGEN, HAKEN
@@ -33,12 +34,20 @@ class _Bindung(NamedTuple):
     feld: str
     abschnitt: str                    # was `SettingsPanel` und App unter der Änderung verstehen
     zeige: Callable                   # Bedienelement ← Wert
-    lesen: Callable                   # gespeichert → gezeigt
-    schreiben: Callable               # gezeigt → gespeichert
+    hole: Callable                    # Einstellungen → Wert
+    setze: Callable                   # Einstellungen, Wert → gespeichert
 
 
 def _gleich(wert):
     return wert
+
+
+def _hole(bereich: str, name: str, lesen, settings):
+    return lesen(getattr(getattr(settings, bereich), name))
+
+
+def _setze(bereich: str, name: str, schreiben, settings, wert) -> None:
+    setattr(getattr(settings, bereich), name, schreiben(wert))
 
 
 class Bindungen(QObject):
@@ -51,23 +60,35 @@ class Bindungen(QObject):
         self._settings, self._wache = settings, wache
         self._alle: list[_Bindung] = []
 
-    def _teil(self, feld: str):
-        bereich, name = feld.split(".")
-        return getattr(self._settings, bereich), name
-
     def _binde(self, widget, feld, zeige, signal, lesen=_gleich, schreiben=_gleich,
                abschnitt: str = ""):
-        self._alle.append(_Bindung(widget, feld, abschnitt or feld.split(".")[0], zeige,
-                                   lesen, schreiben))
+        bereich, name = feld.split(".")
+        return self._merke(widget, feld, zeige, signal, partial(_hole, bereich, name, lesen),
+                           partial(_setze, bereich, name, schreiben), abschnitt or bereich)
+
+    def _merke(self, widget, feld, zeige, signal, hole, setze, abschnitt: str):
+        self._alle.append(_Bindung(widget, feld, abschnitt, zeige, hole, setze))
         signal.connect(self._bedient)
         return widget
 
     # -- Bedienelemente anlegen ---------------------------------------------------------
 
     def auswahl(self, feld: str, name: str, optionen, abschnitt: str = "",
-                lesen=_gleich) -> Auswahl:
-        w = Auswahl(name, optionen, None)
+                lesen=_gleich, fremd=str) -> Auswahl:
+        w = Auswahl(name, optionen, None, fremd=fremd)
         return self._binde(w, feld, w.setze, w.gewaehlt, lesen, abschnitt=abschnitt)
+
+    def stufe(self, feld: str, name: str, optionen, hole, setze, abschnitt: str,
+              fremd=str) -> Auswahl:
+        """Eine Auswahl, die für mehrere Felder steht. `hole(settings)` und
+        `setze(settings, wert)` übersetzen; `feld` nennt eines davon."""
+        w = Auswahl(name, optionen, None, fremd=fremd)
+        return self._merke(w, feld, w.setze, w.gewaehlt, hole, setze, abschnitt)
+
+    def eingabe(self, feld: str, name: str, leer: str, platzhalter: str = "",
+                abschnitt: str = "") -> Eingabe:
+        w = Eingabe(name, "", leer, platzhalter)
+        return self._binde(w, feld, w.setze, w.eingegeben, abschnitt=abschnitt)
 
     def regler(self, feld: str, name: str, von: int, bis: int, als_text=prozent,
                schritt: int = 1) -> Regler:
@@ -77,16 +98,17 @@ class Bindungen(QObject):
                            lambda n: n / 100)
 
     def taste(self, feld: str, name: str) -> Taste:
-        aufnahme, attribut = self._teil(feld)
+        aufnahme, attribut = self._settings.recording, feld.split(".")[1]
         w = Taste(name, None, partial(andere_tasten, aufnahme, attribut), self._wache)
         return self._binde(w, feld, w.setze, w.belegt,
                            lambda _roh: lies_taste(aufnahme, attribut),
                            lambda spec: spec.serialize() if spec else "", "hotkeys")
 
-    def haken(self, schluessel: str, woerter=None) -> HakenSatz:
+    def haken(self, schluessel: str, woerter=None, abschnitt: str = "") -> HakenSatz:
         eintrag = EINSTELLUNGEN[schluessel]
         w = HakenSatz(tr(eintrag.satz), False, woerter)
-        return self._binde(w, eintrag.felder[HAKEN], w.setze_an, w.umgeschaltet)
+        return self._binde(w, eintrag.felder[HAKEN], w.setze_an, w.umgeschaltet,
+                           abschnitt=abschnitt)
 
     def hakenwort(self, feld: str, text: str) -> HakenWort:
         w = HakenWort(text, False)
@@ -103,14 +125,12 @@ class Bindungen(QObject):
 
     def lade(self) -> None:
         for b in self._alle:
-            teil, name = self._teil(b.feld)
-            b.zeige(b.lesen(getattr(teil, name)))
+            b.zeige(b.hole(self._settings))
 
     def _bedient(self, wert) -> None:
         sender = self.sender()
         b = next(b for b in self._alle if b.widget is sender)
-        teil, name = self._teil(b.feld)
-        setattr(teil, name, b.schreiben(wert))
+        b.setze(self._settings, wert)
         self.geaendert.emit(b.feld, b.abschnitt)
 
     def schreibe_offenes(self) -> None:
