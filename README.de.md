@@ -91,13 +91,14 @@ für Entwickler: [docs/architecture.md](docs/architecture.md).
 
 | Betriebsart | Spracherkennung | Bereinigung | Was deinen PC verlässt |
 |---|---|---|---|
-| **Lokal** (Standard) | Whisper `large-v3-turbo`, auf Grafikkarte oder Prozessor | `gemma3:4b-text` über Ollama | nichts (außer du schaltest die Cloud-Ausweiche ein, siehe [Datenschutz](#datenschutz-und-deine-daten)) |
+| **Lokal** (Standard) | Whisper `large-v3-turbo`, auf Grafikkarte oder Prozessor | `gemma4:e2b` über Ollama | nichts (außer du schaltest die Cloud-Ausweiche ein, siehe [Datenschutz](#datenschutz-und-deine-daten)) |
 | **Eigener API-Schlüssel** | lokal | OpenAI, Anthropic, Google Gemini, Mistral, Groq, OpenRouter oder jeder OpenAI-kompatible Server | der diktierte *Text*, an den gewählten Anbieter; nie der Ton |
 | **Ohne KI** | lokal | keine: reines Transkript, Füllwörter entfernt, Wörterbuch angewandt | nichts |
 
-Als anderes lokales Modell steht `gemma4:e2b` zur Wahl. An echten deutschen Diktaten war es fast
-dreimal so schnell wie `gemma3:4b`, mindestens so wortgetreu und brauchte rund 3 GB
-Grafikspeicher. Englische Sätze deutscht es teils ein; stell die Diktiersprache dafür auf Englisch.
+An 258 echten deutschen Diktaten war `gemma4:e2b` fast dreimal so schnell wie das frühere
+Vorgabemodell `gemma3:4b` und mindestens so wortgetreu. Es braucht rund 3 GB Grafikspeicher;
+ohne Grafikkarte dauerte ein kurzes Diktat im Test 0,9 statt 3,5 Sekunden. `gemma3:4b-text` und
+andere Modelle lassen sich weiter wählen.
 
 ## Funktionen
 
@@ -222,9 +223,8 @@ erfundenen Beispieldaten und sagen nichts über dein Tempo.
 
 - Windows 10 oder 11, 64 Bit (getestet unter 11), oder Linux mit X11 (Wayland: Einschränkungen
   stehen unter *Allgemein*). Ein Mikrofon; Internet für die Einrichtung.
-- Rund **10 GB** freier Speicherplatz: Programm 2,2 GB, Ollama 3,1 GB, Sprachmodell 2,5 GB,
-  Spracherkennung 1,6 GB (rund 6,5 GB, wenn Ollama schon installiert ist). Während der
-  Einrichtung braucht das Originalmodell kurz weitere 3,3 GB; Fleech entfernt es wieder.
+- Rund **12 GB** freier Speicherplatz: Programm 2,2 GB, Ollama 3,1 GB, Sprachmodell 4,6 GB,
+  Spracherkennung 1,6 GB (rund 8,5 GB, wenn Ollama schon installiert ist).
 - Eine NVIDIA-Grafikkarte hilft sehr, ist aber nicht nötig: Auf dem Prozessor ist die Erkennung langsamer.
 
 ### Windows
@@ -258,7 +258,7 @@ Nebenher lädt Fleech mit Fortschrittsanzeige, was deine Wahl braucht; für die 
 | Baustein | Wofür | Größe |
 |---|---|---|
 | **Ollama** | führt das Sprachmodell lokal aus | ~3,1 GB |
-| **`gemma3:4b-text`** | räumt den Text auf: `gemma3:4b` ohne den Bildteil, den Fleech nie nutzt (rund 0,8 GB weniger Speicher, gleiche Ergebnisse). Fleech baut es selbst aus `gemma3:4b` und entfernt das Original wieder, wenn es nur dafür geladen wurde | ~2,5 GB |
+| **`gemma4:e2b`** | räumt den Text auf, mit einem eigens darauf abgestimmten Prompt | ~4,6 GB |
 | **Whisper `large-v3-turbo`** | macht aus Sprache Text | ~1,6 GB |
 
 Ollama wird nur auf deinen Klick installiert: unter Windows per `winget`, unter Linux zeigt
@@ -299,8 +299,8 @@ Fleech hat kein Konto, keine Telemetrie und keinen eigenen Server. Was deinen PC
 hängt von der [Betriebsart](#drei-betriebsarten) ab. Darüber hinaus geht Fleech nur hierfür
 ins Netz:
 
-- **Ersteinrichtung:** Ollama (per `winget`), `gemma3:4b` aus der Ollama-Bibliothek (wird auf
-  deinem Rechner zu `gemma3:4b-text`) und das Whisper-Modell von Hugging Face.
+- **Ersteinrichtung:** Ollama (per `winget`), `gemma4:e2b` aus der Ollama-Bibliothek und
+  das Whisper-Modell von Hugging Face.
 - **Update-Prüfung:** fragt GitHub nach dem neuesten Release. Abschaltbar, ebenso der
   Download im Hintergrund, unter *Allgemein*.
 - **Modellprüfung:** Einmal pro Woche sieht Fleech nach, ob es für deine Wahl ein neueres
@@ -347,7 +347,7 @@ siehe [SECURITY.md](SECURITY.md).
 | Problem | Was hilft |
 |---|---|
 | **Es wird nichts erkannt** | *Stimme*: Stimmt das Mikrofon? Der Pegel in der Pille muss sich beim Sprechen bewegen; liefert das Mikrofon nichts, sagt die Pille das. |
-| **Text kommt roh, ohne Bereinigung** | Entweder hat das Modell nicht geantwortet (Ollama läuft nicht, oder ein Cloud-Schlüssel wurde abgelehnt), oder eine Prüfung hat deinen Wortlaut absichtlich behalten. Der Eintrag im Verlauf nennt den Grund. Bei Ollama: Fleech neu starten, die Einrichtungsseite zeigt, was fehlt. |
+| **Text kommt roh, ohne Bereinigung** | Entweder hat das Modell nicht geantwortet (Ollama läuft nicht, oder ein Cloud-Schlüssel wurde abgelehnt), oder eine Prüfung hat deinen Wortlaut absichtlich behalten. Der Eintrag im Verlauf nennt den Grund. Ein beendetes Ollama startet Fleech selbst. Fehlt es ganz, öffnet sich ein Fenster, das es mit dir neu einrichtet; später erreichst du es im Fleech-Fenster unten über „Beheben“. |
 | **Text landet im falschen Fenster oder nur in der Zwischenablage** | Standardmäßig bringt Fleech den Text in das Feld zurück, in dem du angefangen hast (*Allgemein* → *Einfügen*). Ist ein Ergebnis erst mehr als 30 s nach der Aufnahme fertig und bist du dann in einem anderen Fenster, landet es in der Zwischenablage, und die Pille sagt dir das. |
 | **Windows Defender oder SmartScreen schlägt an** | Mit PyInstaller gepackte Programme werden manchmal fälschlich gemeldet. Vergleiche den SHA-256-Wert des Setups mit den Release-Notizen. Stimmt er, stellst du die Datei unter *Windows-Sicherheit → Schutzverlauf* wieder her, meldest den Fehlalarm unter [microsoft.com/wdsi/filesubmission](https://www.microsoft.com/wdsi/filesubmission) und gibst uns in einem [Issue](https://github.com/FynnXland/fleech/issues) Bescheid. |
 | **Es hängt oder stürzt ab** | Das Protokoll liegt unter `%APPDATA%\Fleech\fleech.log` (Linux: `~/.config/Fleech/fleech.log`). Es enthält keinen Diktattext, außer du hast das zur Fehlersuche eingeschaltet; entferne deinen Benutzernamen aus Pfaden, bevor du ein [Issue eröffnest](https://github.com/FynnXland/fleech/issues/new/choose). |

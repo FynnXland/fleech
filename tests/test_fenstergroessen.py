@@ -61,6 +61,38 @@ def sprache(request):
     i18n.setze(vorher)
 
 
+@pytest.mark.parametrize("art, winget", [("fehlt", True), ("fehlt", False),
+                                         ("startet_nicht", True), ("zu_alt", True)])
+def test_ollama_fenster_haelt_in_der_mindestgroesse(qapp, monkeypatch, sprache, art, winget):
+    from types import SimpleNamespace
+
+    from fleech import ollama_setup
+    from fleech.ui.ollamadialog import OllamaDialog
+
+    monkeypatch.setattr(ollama_setup, "status", lambda *a, **k: "missing")
+    monkeypatch.setattr(ollama_setup, "install_available", lambda: winget)
+    ep = SimpleNamespace(model="gemma4:e2b", base_url="http://127.0.0.1:11434", provider="ollama")
+    d = OllamaDialog(art, [ep], "large-v3-turbo", ep.base_url, nachsehen=False)
+    d.resize(d.minimumSize())
+    d.grab()                                       # ordnet an, ohne zu zeigen
+    assert not _ueberlaeufe(d) and not _ueberlappungen(d)
+    assert not [w.text() for w in d.findChildren(QLabel)
+                if w.isVisibleTo(d) and w.wordWrap() and w.height() < w.heightForWidth(w.width())]
+
+
+@pytest.mark.parametrize("breite", [MINDESTGROESSE[0], 860, 1280])
+def test_fusszeile_haelt_auch_ohne_ollama(qapp, sprache, breite):
+    from fleech.ui.weg.fusszeile import Fusszeile
+    from fleech.usersettings import UserSettings
+
+    f = Fusszeile(UserSettings(), vordergrund=lambda: ("chrome.exe", ""))
+    f.setze_geraete("Strg+Umschalt+F9", "Mikrofon")
+    f.setze_ki("fehlt")
+    f.resize(breite, f.height())
+    f.grab()
+    assert not f.beheben.isHidden() and not _ueberlaeufe(f) and not _ueberlappungen(f)
+
+
 @pytest.mark.parametrize("seite", SEITEN)
 def test_nichts_laeuft_ueber(qapp, tmp_path, monkeypatch, sprache, seite):
     fenster, *_ = make_main_window(tmp_path, monkeypatch, with_data=True)

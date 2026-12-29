@@ -88,13 +88,14 @@ your clipboard comes back afterwards. Every step with its limits:
 
 | Mode | Speech recognition | Cleanup | What leaves your PC |
 |---|---|---|---|
-| **Local** (default) | Whisper `large-v3-turbo`, on your GPU or CPU | `gemma3:4b-text` via Ollama | nothing (unless you turn on the cloud fallback, see [Privacy](#privacy-and-your-data)) |
+| **Local** (default) | Whisper `large-v3-turbo`, on your GPU or CPU | `gemma4:e2b` via Ollama | nothing (unless you turn on the cloud fallback, see [Privacy](#privacy-and-your-data)) |
 | **Your own API key** | local | OpenAI, Anthropic, Google Gemini, Mistral, Groq, OpenRouter or any OpenAI-compatible server | the dictated *text*, to the provider you chose; never audio |
 | **No AI** | local | none: plain transcript, fillers removed, dictionary applied | nothing |
 
-Another local model to choose is `gemma4:e2b`. On real German dictations it was almost three
-times as fast as `gemma3:4b`, at least as faithful, and needed about 3 GB of graphics memory. It
-sometimes turns English sentences into German, so set the dictation language to English for those.
+On 258 real German dictations `gemma4:e2b` was almost three times as fast as the previous
+default `gemma3:4b` and at least as faithful. It needs about 3 GB of graphics memory; without a
+graphics card a short dictation took 0.9 instead of 3.5 seconds in our test. `gemma3:4b-text` and
+other models can still be chosen.
 
 ## Features
 
@@ -218,9 +219,8 @@ The GIFs of the four formats and of the formulas use the German interface, becau
 
 - Windows 10 or 11, 64-bit (tested on 11), or Linux with X11 (under Wayland some features
   are limited; *General* lists them). A microphone; internet for the setup.
-- About **10 GB** of free disk space: app 2.2 GB, Ollama 3.1 GB, language model 2.5 GB,
-  speech model 1.6 GB (about 6.5 GB if Ollama is already installed). During setup another
-  3.3 GB are needed briefly for the original model, which Fleech removes again.
+- About **12 GB** of free disk space: app 2.2 GB, Ollama 3.1 GB, language model 4.6 GB,
+  speech model 1.6 GB (about 8.5 GB if Ollama is already installed).
 - An NVIDIA GPU helps a lot but is not required: on the CPU, recognition is slower.
 
 ### Windows
@@ -254,7 +254,7 @@ Meanwhile it downloads what you picked and shows the progress; for the local def
 | Component | Purpose | Size |
 |---|---|---|
 | **Ollama** | runs the language model locally | ~3.1 GB |
-| **`gemma3:4b-text`** | cleans up the text: `gemma3:4b` without its image part, which Fleech never uses (about 0.8 GB less memory, same output). Fleech builds it locally from `gemma3:4b` and removes the original again if it downloaded it just for this | ~2.5 GB |
+| **`gemma4:e2b`** | cleans up the text, with a prompt tuned for this model | ~4.6 GB |
 | **Whisper `large-v3-turbo`** | turns speech into text | ~1.6 GB |
 
 Ollama is installed only when you click: on Windows via `winget`; on Linux, Fleech shows
@@ -294,8 +294,8 @@ window, <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>4</kbd> switch stations.
 Fleech has no account, no telemetry and no server of its own. What leaves your PC depends
 on the [mode you choose](#choose-how-it-runs). Besides that, Fleech only goes online for:
 
-- **First-run setup:** Ollama (via `winget`), `gemma3:4b` from the Ollama library (turned
-  into `gemma3:4b-text` on your machine) and the Whisper model from Hugging Face.
+- **First-run setup:** Ollama (via `winget`), `gemma4:e2b` from the Ollama library and
+  the Whisper model from Hugging Face.
 - **Update check:** asks GitHub for the latest release. You can turn the check off, or just
   the background download, under *General*.
 - **Model check:** once a week Fleech looks for a newer model for your choice, in its model
@@ -340,7 +340,7 @@ everything. Security issues: see [SECURITY.md](SECURITY.md).
 | Problem | What to do |
 |---|---|
 | **Nothing is recognised** | *Voice*: is the right microphone selected? The level in the pill must move when you speak; if the microphone delivers nothing, the pill says so. |
-| **Text arrives raw, not cleaned up** | Either the model did not answer (Ollama not running, or a cloud key rejected) or a quality check kept your words on purpose. The entry in the history names the reason. For Ollama, restart Fleech: the setup page shows what is missing. |
+| **Text arrives raw, not cleaned up** | Either the model did not answer (Ollama not running, or a cloud key rejected) or a quality check kept your words on purpose. The entry in the history names the reason. If Ollama was closed, Fleech starts it by itself. If it is gone, a window opens that sets it up again with you; later you reach it via “Fix” at the bottom of the Fleech window. |
 | **Text lands in the wrong window or only in the clipboard** | By default, Fleech brings the text back to the field where you started (*General* → *Inserting*). If a result is ready more than 30 s after the recording and you are in another window by then, it goes to the clipboard and the pill tells you. |
 | **Windows Defender or SmartScreen flags Fleech** | Apps packaged with PyInstaller are sometimes flagged by mistake. Compare the installer's SHA-256 with the release notes. If it matches, restore the file under *Windows Security → Protection history*, report the false positive at [microsoft.com/wdsi/filesubmission](https://www.microsoft.com/wdsi/filesubmission) and let us know in an [issue](https://github.com/FynnXland/fleech/issues). |
 | **It hangs or crashes** | The log is at `%APPDATA%\Fleech\fleech.log` (Linux: `~/.config/Fleech/fleech.log`). It contains no dictated text unless you turned that on for troubleshooting; remove your user name from paths before you [open an issue](https://github.com/FynnXland/fleech/issues/new/choose). |

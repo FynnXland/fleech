@@ -21,8 +21,6 @@
   "Wer räumt deinen Text auf?": "Who tidies up your text?",
   "Eine KI entfernt Füllwörter und Versprecher und setzt die Zeichen — deine Worte bleiben deine Worte.": "An AI removes filler words and slips of the tongue and adds punctuation — your words stay your words.",
   "Lokal auf diesem Rechner (empfohlen)": "Locally on this computer (recommended)",
-  "Kostenlos, kein Konto, nichts verlässt den PC. Lädt einmal ein Modell (ab etwa 3 GB).": "Free, no account, nothing leaves your PC. Downloads a model once (from about 3 GB).",
-  "Keine NVIDIA-Grafikkarte erkannt: Lokal rechnet dann der Prozessor — mehrere Sekunden je Diktat. Ein Cloud-Anbieter ist hier meist die bessere Wahl.": "No NVIDIA graphics card found: locally, the processor does the work — several seconds per dictation. A cloud provider is usually the better choice here.",
   "Cloud-Anbieter mit eigenem API-Schlüssel": "Cloud provider with your own API key",
   "OpenAI, Anthropic, Google, Mistral, Groq … Kein großer Download; pro Diktat meist Bruchteile eines Cents.": "OpenAI, Anthropic, Google, Mistral, Groq … No big download; usually a fraction of a cent per dictation.",
   "Ohne KI — nur Spracherkennung": "No AI — speech recognition only",
@@ -112,5 +110,7 @@
   "Befehle und KI-Prompting brauchen eine KI — „Ohne KI“ ruhen sie. Für einzelne Apps lässt sich das Verhalten über Formate anpassen (Seite „Formate“).": "Commands and AI prompting need an AI — they are off “Without AI”. You can adjust the behavior for individual apps with formats (“Formats” page).",
   "Format wechseln": "Switch format",
   "„Automatisch“ erkennt die Sprache bei jedem Diktat selbst. Einzelne Apps können über Formate eine eigene Sprache bekommen.": "“Automatic” detects the language of each dictation. Individual apps can get their own language through formats.",
-  "Während der Aufnahme erscheint eine kleine Pille am Bildschirmrand: x bricht ab, der Haken fügt ein. Weitere Tasten (Pause, Formate, Rohtext) findest du unter Stimme und Allgemein.": "While recording, a small pill appears at the edge of the screen: x cancels, the check mark inserts. More keys (pause, formats, raw text) are under Voice and General."
+  "Während der Aufnahme erscheint eine kleine Pille am Bildschirmrand: x bricht ab, der Haken fügt ein. Weitere Tasten (Pause, Formate, Rohtext) findest du unter Stimme und Allgemein.": "While recording, a small pill appears at the edge of the screen: x cancels, the check mark inserts. More keys (pause, formats, raw text) are under Voice and General.",
+  "Kostenlos, kein Konto, nichts verlässt den PC. Lädt einmal ein Modell (etwa 5 GB).": "Free, no account, nothing leaves your PC. Downloads a model once (about 5 GB).",
+  "Keine NVIDIA-Grafikkarte erkannt: Lokal rechnet dann der Prozessor. Das geht, dauert auf älteren Rechnern aber länger; dort ist ein Cloud-Anbieter schneller.": "No NVIDIA graphics card detected: the processor then does the work locally. That is fine but takes longer on older computers; a cloud provider is faster there."
 }

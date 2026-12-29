@@ -14,6 +14,7 @@ from .commands import (
     parse_command_json, replacement_plausible, replacement_too_long,
     sounds_like_deletion,
 )
+from .befehlsabgleich import gleiche_ab
 from .document import DocumentTracker
 from . import gruende, uebersetzung
 from .i18n import N_, tr
@@ -637,7 +638,8 @@ class Pipeline:
             log.info("Cleanup uebersprungen (trivial): %s", inhalt(raw))
             return raw.strip(), False
 
-        system = modellprompt.waehle(self, llm, intervention == "strong" or bool(style_hints))
+        system = modellprompt.waehle(self, llm, intervention == "strong" or bool(style_hints),
+                                     raw)
         if intervention == "strong" and self.strong_addendum:
             system = f"{system}\n\n{self.strong_addendum}"
         if self.auto_latex:
@@ -1090,9 +1092,9 @@ class Pipeline:
         """True = Befehl verarbeitet; False = Aufrufer soll Cleanup-Fallback fahren."""
         t0 = time.perf_counter()
         try:
+            kontext = self.tracker.context_tail()
             reply = self.frist.mitschnitt.frage(
-                self.command_llm, self.command_prompt,
-                build_user_message(self.tracker.context_tail(), raw))
+                self.command_llm, self.command_prompt, build_user_message(kontext, raw))
             cmd = parse_command_json(reply)
         except Exception as exc:
             log.warning("Befehls-Modus fehlgeschlagen (%s) — Cleanup-Fallback.", exc)
@@ -1102,6 +1104,9 @@ class Pipeline:
             "Befehl (%.2f s): scope=%s append=%d Z. replacement=%d Z.",
             time.perf_counter() - t0, cmd.replace_scope, len(cmd.append_text), len(cmd.replacement),
         )
+        cmd = gleiche_ab(cmd, raw, self.trigger_word, self.tracker, kontext)
+        if cmd is None:
+            return False
         # Totalverlust-Schutz (real passiert: "ersetze Wort X" → Modell lieferte
         # LEERES replacement → 2701 Zeichen geloescht): ersatzloses Loeschen nur,
         # wenn die Anweisung wirklich danach klingt — sonst Cleanup-Fallback,

@@ -143,6 +143,8 @@ class SetupPage(QWidget):
     endpoints: LLM-Endpoints (fuer die Modellnamen), stt_model: Whisper-Groesse.
     on_ready: Callable() — wird gerufen, wenn am Ende alles bereit ist (damit die
     App Modelle vorladen kann, ohne auf den ersten Diktat-Fehlschlag zu warten).
+    mit_kopf=False: ohne Titel und Einleitung (`ollamadialog.py` hat eigene).
+    lage: schon bekannter Stand von Ollama fuer die erste Anzeige.
     """
 
     stand = Signal(str)
@@ -150,7 +152,8 @@ class SetupPage(QWidget):
 
     def __init__(self, endpoints, stt_model: str,
                  base_url: str = "http://127.0.0.1:11434",
-                 on_ready=None, parent=None, autostart: bool = True):
+                 on_ready=None, parent=None, autostart: bool = True,
+                 mit_kopf: bool = True, lage: str = ""):
         super().__init__(parent)
         self._endpoints = list(endpoints or [])
         self._stt_model = stt_model
@@ -177,6 +180,8 @@ class SetupPage(QWidget):
         self._intro.setWordWrap(True)
         self._intro.setStyleSheet(f"color: {TEXT}; font-size: {FS_LESE}pt;")
         lay.addWidget(self._intro)
+        titel.setHidden(not mit_kopf)
+        self._intro.setHidden(not mit_kopf)
 
         self._rows_box = QVBoxLayout()
         self._rows_box.setSpacing(8)
@@ -185,10 +190,10 @@ class SetupPage(QWidget):
         knopf_reihe = QHBoxLayout()
         lay.addLayout(knopf_reihe)
         self._btn = style_button(QPushButton(tr("Jetzt einrichten")), "primary")
-        self._btn.clicked.connect(self.start)
+        self._btn.clicked.connect(self._auf_klick)
         knopf_reihe.addWidget(self._btn)
         self._recheck = style_button(QPushButton(tr("Erneut prüfen")))
-        self._recheck.clicked.connect(self.refresh)
+        self._recheck.clicked.connect(self._pruefe_erneut)
         knopf_reihe.addWidget(self._recheck)
         knopf_reihe.addStretch(1)
 
@@ -198,7 +203,7 @@ class SetupPage(QWidget):
         lay.addWidget(self._status)
         lay.addStretch(1)
 
-        self.refresh()
+        self.refresh(lage)
         # Es gibt keinen Grund, den Nutzer erst klicken zu lassen, wenn ohnehin
         # nur Downloads fehlen — aber die Ollama-INSTALLATION bleibt ein Klick
         # (fremde Software installiert man nicht als Nebenwirkung eines Starts).
@@ -230,14 +235,21 @@ class SetupPage(QWidget):
     def alles_bereit(self) -> bool:
         return all(s.state == "done" for s in getattr(self, "_steps", []))
 
+    def braucht_handarbeit(self) -> bool:
+        return any(s.state == "manual" for s in self._steps)
+
+    def wartet_auf_ollama(self) -> bool:
+        return any(s.key == "ollama" and s.state != "done" for s in self._steps)
+
     # -- Stand erheben ------------------------------------------------------------
 
-    def refresh(self) -> None:
+    def refresh(self, lage: str = "") -> None:
         """Stand neu erheben und die Zeilen aufbauen."""
         if self.laeuft():
             return
         try:
-            schritte = build_steps(self._endpoints, self._stt_model, self._base_url)
+            schritte = build_steps(self._endpoints, self._stt_model, self._base_url,
+                                   *([lage] if lage else []))
         except Exception:
             log.exception("Einrichtungsstand nicht ermittelbar.")
             schritte = []
@@ -271,10 +283,11 @@ class SetupPage(QWidget):
                 satz = tr("{satz} Den Rest holt Fleech trotzdem.", satz=satz)
             self._status.setText(satz)
         else:
-            self._status.setText(tr(
-                "Der Download läuft im Hintergrund — du kannst das Fenster offen "
-                "lassen und weiterarbeiten."
-            ))
+            self._status.setText(tr("Ein Klick genügt, den Rest macht Fleech. Du kannst "
+                                    "dabei weiterarbeiten."))
+
+    def _pruefe_erneut(self) -> None:
+        self.refresh()
 
     def _only_downloads_missing(self) -> bool:
         """Fehlt nur noch Herunterladbares (Ollama laeuft schon)?"""
@@ -285,7 +298,10 @@ class SetupPage(QWidget):
 
     # -- Ausfuehrung --------------------------------------------------------------
 
-    def start(self) -> None:
+    def _auf_klick(self) -> None:
+        self.start(auf_klick=True)
+
+    def start(self, auf_klick: bool = False) -> None:
         if self.laeuft():
             return
         self._btn.setEnabled(False)
@@ -307,7 +323,7 @@ class SetupPage(QWidget):
         runner = SetupRunner(
             endpoints=self._endpoints, stt_model=self._stt_model,
             base_url=self._base_url,
-            on_state=melde_state, on_progress=melde_progress,
+            on_state=melde_state, on_progress=melde_progress, auf_klick=auf_klick,
         )
         self._runner = runner
 

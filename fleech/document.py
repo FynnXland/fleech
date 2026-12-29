@@ -38,6 +38,10 @@ SESSION_TIMEOUT_S = 15 * 60
 _MAX_SESSIONS = 8
 _MAX_SESSION_CHARS = 8000
 _MAX_CHUNKS = 10
+# So viel vom Ende des Dokuments sieht das Modell bei einem Befehl, und hoechstens so viel
+# wird ersetzt. Bis 7.9.0 sah es 600 Zeichen, ersetzt wurde trotzdem alles: Ein laengerer
+# Text verlor beim Umformulieren seinen Anfang.
+KONTEXT_ZEICHEN = 4000
 
 
 class _Session:
@@ -168,7 +172,7 @@ class DocumentTracker:
         with self._lock:
             return self._current().text
 
-    def context_tail(self, max_chars: int = 600) -> str:
+    def context_tail(self, max_chars: int = KONTEXT_ZEICHEN) -> str:
         """Die letzten Saetze fuer den KONTEXT-Block von Prompt 2 — liefert auch
         nach einer Fenster-Rueckkehr (genau dafuer gibt es die Sessions)."""
         with self._lock:
@@ -220,7 +224,7 @@ class DocumentTracker:
             if scope == "dictated":
                 return session.last_chunk or None
             if scope == "whole_document":
-                return text
+                return text[-KONTEXT_ZEICHEN:]   # nie mehr ersetzen, als das Modell sah
             if scope == "last_paragraph":
                 idx = text.rstrip().rfind("\n")
                 return text[idx + 1 :] if idx >= 0 else text

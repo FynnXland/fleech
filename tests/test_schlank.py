@@ -206,7 +206,8 @@ def _ollama(monkeypatch, installiert, baue=None):
     protokoll = []
     monkeypatch.setattr(client, "ollama_installed_models", lambda *a, **k: set(installiert))
     monkeypatch.setattr(client, "ollama_pull",
-                        lambda base, m, on_progress=None, timeout=3600.0, on_bytes=None:
+                        lambda base, m, on_progress=None, timeout=3600.0, on_bytes=None,
+                               on_fehler=None:
                         (protokoll.append(("pull", m)), True)[1])
     monkeypatch.setattr(schlank, "baue", baue or (lambda base, m, on_prozent=None:
                                                   protokoll.append(("baue", m))))

@@ -52,5 +52,5 @@
   "Schnell und günstig — reicht zum Aufräumen von Diktaten.": "Fast and inexpensive — good enough for cleaning up dictations.",
   "neuer": "newer",
   "Neuere Fassung derselben Klasse wie {empfohlen}. Von Fleech noch nicht an Diktaten gemessen.": "Newer version in the same class as {empfohlen}. Not yet measured on dictations by Fleech.",
-  "An 258 echten Diktaten gemessen: fast dreimal so schnell wie gemma3:4b und mindestens so wortgetreu, löst Selbstkorrekturen besser auf. Braucht rund 3 GB Grafikspeicher. Rein englische Sätze deutscht es teils ein; dafür die Diktiersprache auf Englisch stellen.": "Measured on 258 real dictations: almost three times as fast as gemma3:4b and at least as faithful, and better at resolving self-corrections. Needs about 3 GB of graphics memory. It turns some all-English sentences partly into German; for those, set the dictation language to English."
+  "An 258 echten Diktaten gemessen: fast dreimal so schnell wie gemma3:4b und mindestens so wortgetreu, löst Selbstkorrekturen besser auf. Braucht rund 3 GB Grafikspeicher und läuft auch ohne Grafikkarte flott.": "Measured on 258 real dictations: almost three times as fast as gemma3:4b and at least as faithful, resolves self-corrections better. Needs about 3 GB of graphics memory and runs quickly even without a graphics card."
 }

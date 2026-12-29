@@ -53,7 +53,6 @@
   "Spracherkennung fehlt — Allgemein → Außerdem → „Einführung erneut zeigen“": "Speech recognition model missing — General → Also → “Show introduction again”",
   "Einrichtung fertig — du kannst diktieren.": "Setup finished — you can dictate.",
   "Die lokale KI rechnet gerade auf dem Prozessor statt auf der Grafikkarte — Diktate dauern dadurch 10–30 Sekunden. Abhilfe: Ollama im Infobereich beenden und neu starten.": "The local AI is currently running on the CPU instead of the graphics card — dictations take 10–30 seconds as a result. Fix: quit Ollama in the system tray and restart it.",
-  "Lokale KI läuft nicht — Allgemein → Außerdem → „Einführung erneut zeigen“": "Local AI isn’t running — General → Also → “Show introduction again”",
   "Spracherkennung konnte nicht geladen werden — die bisherige bleibt aktiv. Internetverbindung prüfen.": "Speech recognition couldn’t be downloaded — the current one stays active. Check your internet connection.",
   "Fleech — Vorschlag zum KI-Modell": "Fleech — AI model suggestion",
   "{grund} Übernehmen unter Format → KI.": "{grund} Apply it under Format → AI.",
@@ -110,5 +109,7 @@
   "Bereit. Diktieren mit {taste}.": "Ready. Dictate with {taste}.",
   "Bereit.": "Ready.",
   "Du kannst schon diktieren. Die KI wird noch geladen …": "You can start dictating. The AI is still loading …",
-  "Im Hintergrund weiter": "Continue in the background"
+  "Im Hintergrund weiter": "Continue in the background",
+  "Ollama antwortet nicht — der Text kam unbereinigt an. Hilfe: im Fleech-Fenster unten auf „Beheben“ klicken": "Ollama isn’t responding — the text arrived without cleanup. Help: click “Fix” at the bottom of the Fleech window",
+  "Die lokale KI ist nicht da. Fleech hilft dir, sie wieder einzurichten.": "The local AI is missing. Fleech helps you set it up again."
 }

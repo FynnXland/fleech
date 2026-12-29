@@ -29,15 +29,12 @@ llm:
                               # und wartet den Verbindungs-Timeout ab. Gemessen:
                               # 3,43 s mit Name gegen 1,19 s mit IP, bei identischer
                               # Rechenzeit laut Ollama selbst.
-    model: gemma3:4b-text     # Seit 6.4.0: gemma3:4b OHNE Bildteil (llm/schlank.py) —
-                              # gleiche Antworten, rund 0,8 GB weniger Speicher; Fleech
-                              # baut sie selbst aus gemma3:4b (kein eigener Download).
-                              # gemma3:4b: an 15 echten Diktaten gegen qwen3.5:9b / qwen3.5:4b /
-                              # qwen2.5:3b gemessen: rechnet 34 % schneller als das 9b
-                              # (0,83 s statt 1,26 s), laedt halb so lang (3,3 statt
-                              # 6,6 GB) — und ergaenzt sogar WENIGER eigene Woerter
-                              # (0,014 statt 0,021) bei praktisch gleicher Wortgetreue
-                              # (0,977 statt 0,982). Beherrscht auch die Befehls-JSONs.
+    model: gemma4:e2b         # Seit 7.10.0 die Vorgabe fuer neue Installationen, mit eigenem
+                              # Prompt (cleanup-gemma4.md). An 258 echten Diktaten fast
+                              # dreimal so schnell wie gemma3:4b und mindestens so
+                              # wortgetreu; ohne Grafikkarte 0,9 statt 3,5 s. Vorher:
+                              # gemma3:4b-text (gemma3 ohne Bildteil, llm/schlank.py).
+                              # Bestehende Installationen behalten ihr Modell.
     temperature: 0.0          # deterministisch — gleicher Input, gleiche Bereinigung
     timeout: 60
     reasoning_effort: ""      # Leer oder "none" = nicht denken: Fleech schickt dem
@@ -61,7 +58,7 @@ llm:
                               # VRAM — der Hauptgrund fuer die staendigen Entladungen
                               # (1074 im Log). Ein Modell = seltener nachladen = in der
                               # Praxis der groessere Zeitgewinn.
-    model: gemma3:4b-text
+    model: gemma4:e2b
     reasoning_effort: ""
   command:                    # Prompt 2 (Safe-Word-Befehle) — ERBT alles von cleanup;
                               # hier stehen nur Abweichungen (z. B. anderes Reasoning/Modell).

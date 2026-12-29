@@ -581,6 +581,8 @@ class UserSettings:
         # brauchbare Datei gab: Dann gelten die Vorgaben, und die sind vollstaendig.
         if data is not None and not settings.general.last_version:
             lege_vorlagen_nach(settings.profiles.items)
+        if data is not None:
+            _behalte_modell(settings)
         # Netz gegen Datenverlust (`einstellungssicherung`): eine datierte Kopie
         # beim Versionswechsel, angelegt VOR dem ersten Schreiben.
         from .version import APP_VERSION
@@ -616,6 +618,20 @@ class UserSettings:
         config.audio_focus.hard_duck_level = stark_abgesenkt(level)
         if self.output.trigger_word.strip():
             config.command.trigger_word = self.output.trigger_word.strip()
+
+
+def _behalte_modell(settings) -> None:
+    """Bis 7.9.0 war gemma3:4b-text die Vorgabe, danach gemma4:e2b. Wer schon eingerichtet
+    ist, behaelt sein Modell: Ein leeres Feld („Vorschlag") hiesse sonst 4,6 GB Download
+    ohne Rueckfrage. Das neue schlaegt die Modellpruefung vor. Eine eigene config.yaml
+    nennt ihr Modell selbst."""
+    from .config import USER_DIR
+
+    ki, allgemein = settings.ki, settings.general
+    teile = [int(t) for t in allgemein.last_version.split(".")[:2] if t.isdigit()]
+    if (teile < [7, 10] and allgemein.onboarding_done and ki.anbieter == "ollama"
+            and not ki.modell and not (USER_DIR / "config.yaml").is_file()):
+        ki.modell = "gemma3:4b-text"
 
 
 def stark_abgesenkt(restlautstaerke: float) -> float:

@@ -82,6 +82,10 @@ def sounds_like_deletion(utterance: str) -> bool:
     return bool(_DELETION_INSTRUCTION.search(utterance))
 
 
+def ist_uebersetzung(utterance: str) -> bool:
+    return bool(_TRANSLATION_INSTRUCTION.search(utterance or ""))
+
+
 # Reihenfolge = Vorrang: „lösch den zusammengefassten Absatz" ist eine Loeschung.
 # Bewusst dieselben Regexe wie die Guards oben — es gibt genau EINE Definition
 # davon, was eine Loesch-/Uebersetzungs-/Kuerzungs-Anweisung ist. Waeren es zwei,

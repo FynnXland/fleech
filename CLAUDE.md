@@ -28,8 +28,9 @@ wacht über die gröbsten Fälle).
    herunterladen darf allein `provisioning.ensure_whisper` (Einrichtung, Deutsch-Modell).
 2. **Routing** (`fleech/routing.py`, `detect_mode`): `cleanup` (Default) | `command`
    (Safe-Word erkannt) | `math` (Hotkey/Latch/gesprochene Delimiter).
-3. **LLM** — Cleanup: standardmäßig lokal Ollama `gemma3:4b-text` (ein Modell für alles) —
-   seit 6.4.0 `gemma3:4b` ohne Bildteil, von Fleech selbst gebaut (`fleech/llm/schlank.py`:
+3. **LLM** — Cleanup: standardmäßig lokal Ollama `gemma4:e2b` (seit 7.10.0, ein Modell für alles,
+   eigener Prompt über `fleech/llm/modellprompt.py`). Bestandsnutzer behalten `gemma3:4b-text`
+   (`usersettings._behalte_modell`): `gemma3:4b` ohne Bildteil, von Fleech selbst gebaut (`fleech/llm/schlank.py`:
    Ollamas GGUF lesen, `v.*`/`mm.*` weglassen, Textgewichte byte-gleich über `/api/blobs` +
    `/api/create` anmelden; scheitert es, läuft das Original und der Nutzer erfährt den Grund).
    Seit 6.1.0 wählbar (Format → KI, `fleech/llm/providers.py`): Cloud-Anbieter
@@ -38,7 +39,7 @@ wacht über die gröbsten Fälle).
    im deterministischen Parser, ohne Modell.
 4. **Injection** (`fleech/injection.py`) — Clipboard + Strg+V, global serialisiert.
 
-**Wichtig zu den Modellen:** Seit v3.5.0 läuft alles über `gemma3:4b` — an 15 echten
+**Wichtig zu den Modellen:** Seit v3.5.0 läuft alles über EIN Modell, bis 7.9.0 `gemma3:4b` — an 15 echten
 Diktaten gemessen 34 % schneller als das frühere `qwen3.5:9b`, halb so groß (3,3 GB)
 und dabei sogar wortgetreuer (ergänzt 0,014 statt 0,021 eigene Wörter). Das zweite,
 kleine Modell ist entfallen: Es brachte 0,1 s und kostete Treue, während zwei Modelle
@@ -63,6 +64,13 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
 
 - `fleech/pipeline.py` — Orchestrierung; `pipeline_factory.py` baut sie aus Config+Settings.
 - `fleech/commands.py` — Safe-Word-Befehle (JSON-Parsing, Plausibilitäts-/Lösch-Guards).
+  `fleech/befehlsabgleich.py` (7.10.0) — gleicht die Antwort mit Gesagtem und Vorhandenem ab: nichts
+  doppelt, nichts verloren. Das Modell sieht und ersetzt höchstens `document.KONTEXT_ZEICHEN`.
+- `fleech/sprachcheck.py` — ist ein Diktat überwiegend englisch? Dann gilt der englische Prompt.
+- **Ollama weg** (7.10.0): `ollama_setup.py` (finden, starten, installieren, aktualisieren),
+  `ui/desktopapp/ollamawache.py` (merkt es im Takt von `_keep_llm_warm`, startet es, höchstens dreimal
+  je Sitzung), `ui/ollamadialog.py` (Reparatur mit der Einrichtungsseite), `llm/frist.py` (Diktate warten nicht
+  auf einen abgelehnten Anschluss). Installiert und aktualisiert wird nur auf Klick.
 - `fleech/routing.py` — Modus-Erkennung, `text_before_trigger`, `split_command_continuation`.
 - `fleech/textfilter.py` — **Qualitäts-Guards der Pipeline**: erfundene Ergänzungen,
   Wortsalat, fremde Schrift, Sinnumkehr. Kern-Fachlogik, keine Helfer-Sammlung.
@@ -183,7 +191,8 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   Katalog nennt weiter das Original (ältere Versionen lesen ihn mit), `bevorzugt()` mappt.
 - `fleech/llm/modellberater.py` — gibt es ein neueres Modell? (Cloud: `/models` des
   Anbieters; Ollama: Registry + Katalog `fleech/llm/modelle.json`, wird wöchentlich
-  von GitHub `main` gelesen — **Empfehlungen dort pflegen**, erreicht alle ohne Update).
+  von GitHub `main` gelesen — **Empfehlungen dort pflegen**, erreicht alle ohne Update; `empfohlen_ab`
+  = erst ab dieser Version).
 - `fleech/ui/onboarding.py` (Rahmen, Navigation, Mikrofon) + `fleech/ui/onboardingseiten/`
   (je Seite ein Modul: willkommen/Sprache, ki, taste, modi, verlauf, probediktat).
 - `fleech/ui/desktopapp/` — die Teilgebiete von `DesktopApp` als **Mixins**: `profil`,

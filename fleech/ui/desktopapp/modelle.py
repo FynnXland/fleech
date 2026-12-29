@@ -21,6 +21,7 @@ from ...app import DictationApp
 from ...audio import Recorder
 from ...pipeline_factory import build_pipeline
 from ..state import AppState
+from . import ollamawache
 from .status import melde_erkennung, melde_ki, merke_freigabe, spiel_grund
 from ...i18n import tr
 
@@ -299,15 +300,18 @@ class ModelleMixin:
             # holt Fleech es selbst — sonst scheitert das erste Diktat mit einer
             # Fehlermeldung, die nur weiterhilft, wenn man Ollama kennt.
             endpoints = self._llm_endpoints()
+            if not ollamawache.pruefe(self, endpoints):
+                return
             # Nicht vor oder waehrend der Einfuehrung: Dort wird erst gewaehlt,
             # welches Modell es sein soll, und die Einrichtungsseite laedt es.
             if (self.settings.general.onboarding_done
-                    and not self._einfuehrung_offen()):
+                    and not self._einfuehrung_offen() and ollamawache.darf_laden(self)):
                 ensure_ollama_models(
                     endpoints, on_progress=self._report_model_download,
                     on_hinweis=self.bus.hinweis.emit,
                     alle=(self.config.llm_cleanup, self.config.llm_cleanup_fast,
-                          self.config.llm_command))
+                          self.config.llm_command),
+                    on_fehler=lambda text: ollamawache.melde_downloadfehler(self, text))
             if getattr(self, "_llms_unloaded", False) or not getattr(self, "_ki_war_da", False):
                 melde_ki(self, "laedt")
             for endpoint in endpoints:
@@ -387,8 +391,8 @@ class ModelleMixin:
         if getattr(self, "_ki_offline_gemeldet", False):
             return
         self._ki_offline_gemeldet = True
-        text = tr("Lokale KI läuft nicht — Allgemein → Außerdem → "
-                  "„Einführung erneut zeigen“")
+        text = tr("Ollama antwortet nicht — der Text kam unbereinigt an. Hilfe: im "
+                  "Fleech-Fenster unten auf „Beheben“ klicken")
         log.error("%s", text)
         try:
             self.bus.progress.emit(text)

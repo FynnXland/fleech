@@ -39,7 +39,7 @@ from .tray import TrayController
 from .desktopapp import (
     AnstupsenMixin, DatenschutzMixin, ErkennungswahlMixin, FreihandMixin, KeinTonMixin,
     LebenszyklusMixin,
-    ModelleMixin, ModellpruefungMixin, NachbereitungMixin, ProfilMixin, UpdateMixin,
+    ModelleMixin, ModellpruefungMixin, NachbereitungMixin, OllamaMixin, ProfilMixin, UpdateMixin,
     VerworfenMixin, VorerkennungMixin, WachhundMixin,
 )
 from .desktopapp.verworfen import merke_verworfen
@@ -59,7 +59,7 @@ log = logging.getLogger(__name__)
 
 class DesktopApp(
     ProfilMixin, FreihandMixin, KeinTonMixin, AnstupsenMixin, ModelleMixin,
-    NachbereitungMixin, UpdateMixin, ModellpruefungMixin, LebenszyklusMixin,
+    NachbereitungMixin, UpdateMixin, ModellpruefungMixin, LebenszyklusMixin, OllamaMixin,
     WachhundMixin, VorerkennungMixin, DatenschutzMixin, ErkennungswahlMixin, VerworfenMixin,
 ):
     """Verdrahtung der App: Aufbau, Aufnahme-Lebenszyklus, Hotkeys, Fenster.
@@ -253,6 +253,8 @@ class DesktopApp(
         self.bus.ki_status.connect(fuss.setze_ki)
         fuss.format_gewaehlt.connect(self._set_profile)
         fuss.doch_erkennen.connect(self._doch_erkennen)
+        fuss.ki_beheben.connect(self.zeige_ollama_hilfe)
+        self.bus.ollama_lage.connect(self._on_ollama_lage)
         zeige_geraete(self)
         self.bus.state_changed.connect(self.tray.set_state)
         self.bus.state_changed.connect(self.overlay.set_app_state)

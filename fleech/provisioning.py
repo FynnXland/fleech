@@ -219,7 +219,7 @@ def ensure_whisper(size: str, on_progress=None, poll: float = 1.0,
         beobachter.join(timeout=poll + 0.5)
 
 
-def build_steps(endpoints, stt_model: str, base_url: str) -> list:
+def build_steps(endpoints, stt_model: str, base_url: str, lage: str = "") -> list:
     """Aktuellen Stand erheben und die Schritte liefern, die noch offen sind.
 
     Erledigte Schritte bleiben in der Liste (als "done") — wer sieht, dass zwei
@@ -228,6 +228,7 @@ def build_steps(endpoints, stt_model: str, base_url: str) -> list:
 
     Leere `base_url` = keine lokale KI (Cloud-Anbieter oder „Ohne KI"): Dann gibt
     es weder Ollama noch Sprachmodelle einzurichten, nur die Spracherkennung.
+    `lage`: schon bekannter Stand von Ollama (`ollama_setup.status`); spart die Nachfrage.
     """
     from . import ollama_setup
     from .llm import schlank
@@ -237,7 +238,7 @@ def build_steps(endpoints, stt_model: str, base_url: str) -> list:
     if not base_url:
         return schritte + [_stt_schritt(stt_model)]
 
-    lage = ollama_setup.status(base_url)
+    lage = lage or ollama_setup.status(base_url)
     ollama_schritt = SetupStep(
         key="ollama", title=tr("Ollama-Dienst"),
         detail=tr("führt die lokale KI aus — ohne ihn bleibt der Text unbereinigt."),
@@ -246,7 +247,7 @@ def build_steps(endpoints, stt_model: str, base_url: str) -> list:
         ollama_schritt.state = "done"
         ollama_schritt.note = tr("läuft")
     elif lage == "installed":
-        ollama_schritt.note = tr("installiert, aber nicht gestartet")
+        ollama_schritt.note = tr("installiert — Fleech startet es")
     elif not ollama_setup.install_available():
         ollama_schritt.state = "manual"
         ollama_schritt.manual = ollama_setup.manual_hint()
@@ -333,6 +334,8 @@ class SetupRunner:
     base_url: str = "http://127.0.0.1:11434"
     on_state: object = None
     on_progress: object = None
+    # Auf Klick gestartet: nur dann darf ein zu altes Ollama aktualisiert werden.
+    auf_klick: bool = False
     _abbruch: threading.Event = field(default_factory=threading.Event)
 
     def cancel(self) -> None:
@@ -377,19 +380,37 @@ class SetupRunner:
                 self._melde("ollama", "manual", ollama_setup.manual_hint())
                 return False
 
-        # Nach der Installation startet Ollama seinen Dienst selbst — aber nicht
-        # sofort. Kurz warten, statt den Nutzer mit "fehlt" zurueckzulassen.
-        self._melde("ollama", "running", tr("wird gestartet"))
-        for _ in range(30):
-            if ollama_setup.service_running(self.base_url, timeout=2.0):
+            # Nach der Installation startet Ollama seinen Dienst meist selbst, aber
+            # nicht sofort.
+            self._melde("ollama", "running", tr("wird gestartet"))
+            if ollama_setup.warte_auf_dienst(self.base_url, 10.0, self._abbruch):
                 return True
-            if self._abbruch.is_set():
-                return False
-            time.sleep(1.0)
-        return ollama_setup.service_running(self.base_url)
+
+        if self._abbruch.is_set():
+            return False
+        self._melde("ollama", "running", tr("wird gestartet"))
+        return ollama_setup.starte(self.base_url)
+
+    def _aktualisiere_ollama(self) -> bool:
+        """Zu altes Ollama auf den neuesten Stand bringen, dann laeuft es wieder."""
+        from . import ollama_setup
+
+        if not self.auf_klick or not ollama_setup.install_available():
+            self._melde("ollama", "pending" if ollama_setup.install_available() else "manual",
+                        tr("zu alt für dieses Sprachmodell"))
+            return False
+        self._melde("ollama", "running", tr("wird aktualisiert"))
+        self._fortschritt("ollama", tr("wird aktualisiert — das dauert einige Minuten …"))
+        ok = ollama_setup.aktualisiere() and (
+            ollama_setup.warte_auf_dienst(self.base_url, 10.0, self._abbruch)
+            or ollama_setup.starte(self.base_url))
+        self._melde("ollama", "done" if ok else "manual",
+                    tr("läuft") if ok else tr("ließ sich nicht aktualisieren"))
+        return ok
 
     def run(self) -> bool:
         """Alles Offene abarbeiten. Blockiert — immer in einem Thread aufrufen."""
+        from . import ollama_setup
         from .llm import schlank
         from .llm.client import ollama_installed_models
 
@@ -422,11 +443,10 @@ class SetupRunner:
                 continue
             if self._abbruch.is_set():
                 return False
-            ergebnis = schlank.besorge(
-                self.base_url, modell,
-                on_phase=lambda text, k=key: self._melde(k, "running", text),
-                on_bytes=self._pull_stand(key),
-                on_prozent=lambda p, k=key: self._fortschritt(k, f"{p} %", p))
+            ergebnis = self._besorge(modell, key)
+            if not ergebnis.modell and ollama_setup.zu_alt(ergebnis.fehler) \
+                    and self._aktualisiere_ollama():
+                ergebnis = self._besorge(modell, key)
             if not ergebnis.modell:
                 self._melde(key, "failed", tr("Download fehlgeschlagen"))
                 alles_gut = False
@@ -443,6 +463,15 @@ class SetupRunner:
                 self._melde(key, "done", tr("geladen"))
 
         return self._schritt_stt() and alles_gut
+
+    def _besorge(self, modell: str, key: str):
+        from .llm import schlank
+
+        return schlank.besorge(
+            self.base_url, modell,
+            on_phase=lambda text: self._melde(key, "running", text),
+            on_bytes=self._pull_stand(key),
+            on_prozent=lambda p: self._fortschritt(key, f"{p} %", p))
 
     def _pull_stand(self, key: str):
         """Byte-Meldungen eines Ollama-Downloads → Prozent, Tempo, Restzeit.

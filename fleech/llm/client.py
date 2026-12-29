@@ -203,7 +203,7 @@ def ollama_installed_models(base_url: str, timeout: float = 10.0) -> set:
 
 
 def ollama_pull(base_url: str, model: str, on_progress=None, timeout: float = 3600.0,
-                on_bytes=None) -> bool:
+                on_bytes=None, on_fehler=None) -> bool:
     """Ein fehlendes Modell herunterladen (`/api/pull`, gestreamt).
 
     Damit ist eine frische Installation ohne Handgriffe startklar: Fleech holt sich
@@ -212,6 +212,7 @@ def ollama_pull(base_url: str, model: str, on_progress=None, timeout: float = 36
     grosser Download darf nicht als eingefrorene App erscheinen.
     `on_bytes(fertig, gesamt)` bekommt jeden Stand — daraus rechnet die
     Einrichtung Tempo und Restzeit (`provisioning.Restzeit`).
+    `on_fehler(text)`: Ollamas eigener Fehlersatz, falls es scheitert.
     """
     import json
     import urllib.request
@@ -233,6 +234,8 @@ def ollama_pull(base_url: str, model: str, on_progress=None, timeout: float = 36
                     continue
                 if schritt.get("error"):
                     log.error("Ollama-Download %s: %s", model, schritt["error"])
+                    if on_fehler:
+                        on_fehler(str(schritt["error"]))
                     return False
                 gesamt = schritt.get("total") or 0
                 fertig = schritt.get("completed") or 0
@@ -245,14 +248,17 @@ def ollama_pull(base_url: str, model: str, on_progress=None, timeout: float = 36
                         on_progress(tr("Lade Sprachmodell {model} … {prozent} %",
                                        model=model, prozent=prozent))
     except Exception as exc:
-        log.warning("Ollama-Download von %s fehlgeschlagen: %s", model, exc)
+        text = _ollama_fehlertext(exc) if hasattr(exc, "read") else ""
+        log.warning("Ollama-Download von %s fehlgeschlagen: %s %s", model, exc, text)
+        if on_fehler:
+            on_fehler(text or str(exc))
         return False
     log.info("Ollama-Modell %s heruntergeladen.", model)
     return True
 
 
 def ensure_ollama_models(endpoints, on_progress=None, on_hinweis=None,
-                         alle=None) -> list:
+                         alle=None, on_fehler=None) -> list:
     """Fehlende Modelle der uebergebenen Endpoints nachladen. Gibt die geholten zurueck.
 
     Best-Effort: Ist Ollama nicht erreichbar, passiert nichts — die App startet
@@ -264,7 +270,9 @@ def ensure_ollama_models(endpoints, on_progress=None, on_hinweis=None,
     scheitert der Umbau, bleibt es dabei. `alle`: saemtliche Endpunkte, die
     mitumgestellt werden (der Aufrufer reicht oft nur einen je Modell herein).
     `on_hinweis(satz)`: was passiert ist, in einem Satz fuer den Nutzer.
+    `on_fehler(text)`: Ollamas Fehlersatz, wenn ein Download scheitert.
     """
+    from ..ollama_setup import service_running
     from . import schlank
 
     alle = list(alle or endpoints)
@@ -281,8 +289,11 @@ def ensure_ollama_models(endpoints, on_progress=None, on_hinweis=None,
             continue                      # entfernte Server verwalten wir nicht
         if lokal is None:
             lokal = ollama_installed_models(base)
-            if not lokal:
-                return geholt             # Ollama laeuft nicht → nichts erzwingen
+            # Leer heisst: Ollama laeuft nicht, oder es ist frisch installiert und hat
+            # noch kein Modell. Bis 7.9.0 galt beides als „laeuft nicht" — nach einer
+            # Neuinstallation wurde deshalb nie etwas geladen.
+            if not lokal and not service_running(base):
+                return geholt
         ziel = endpoint.model
         if ziel in lokal:
             continue
@@ -324,6 +335,8 @@ def ensure_ollama_models(endpoints, on_progress=None, on_hinweis=None,
                 from types import SimpleNamespace
 
                 ollama_unload(SimpleNamespace(base_url=base, model=quelle))
+        elif on_fehler:
+            on_fehler(ergebnis.fehler)
         if ergebnis.hinweis and on_hinweis:
             on_hinweis(ergebnis.hinweis)
     return geholt

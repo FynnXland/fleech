@@ -181,7 +181,7 @@ def test_setup_page_frischer_rechner_bietet_einrichtung(qapp, monkeypatch):
     page = _setup_page()
     assert not all(s.state == "done" for s in page._steps)
     assert page._btn.isEnabled()
-    assert "Hintergrund" in page._status.text()
+    assert "weiterarbeiten" in page._status.text()
     page.deleteLater()
 
 def test_setup_page_ohne_winget_laedt_trotzdem_das_erkennungsmodell(qapp, monkeypatch):
@@ -423,7 +423,7 @@ def test_ki_schritt_vorbelegt_und_lokal_mit_katalog(qapp):
     dlg, _settings = _onboarding()
     seite = dlg._ki_seite
     assert seite._lokal.isChecked()               # Vorgabe: lokal
-    assert seite._lokal_modell.currentData() == "gemma3:4b-text"   # schlanke Fassung
+    assert seite._lokal_modell.currentData() == "gemma4:e2b"
     assert "empfohlen" in seite._lokal_modell.currentText()
     assert "Diktaten" in seite._lokal_notiz.text()
     assert not seite._cloud_box.isVisibleTo(seite)

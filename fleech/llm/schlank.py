@@ -127,6 +127,17 @@ def _manifest_teil(name: str) -> Path:
     return Path("manifests") / "registry.ollama.ai" / repo / (tag or "latest")
 
 
+def liegt_auf_platte(modell: str) -> bool:
+    """Liegt das Modell (oder sein Original) noch da, auch wenn Ollama selbst fehlt? Beim
+    Deinstallieren bleiben die Modelle liegen und gelten nach der Neuinstallation wieder."""
+    namen = [n for n in (modell, quelle_von(modell)) if n]
+    try:
+        return any((ordner / _manifest_teil(n)).is_file()
+                   for ordner in _modellordner_kandidaten() for n in namen)
+    except OSError:
+        return False
+
+
 def finde_ablage(name: str) -> tuple:
     """(Modellordner, Manifest) des Originals — oder SchlankFehler."""
     for ordner in _modellordner_kandidaten():
@@ -366,6 +377,7 @@ class Ergebnis:
     modell: str
     hinweis: str = ""
     verschlankt: bool = False
+    fehler: str = ""             # Ollamas Fehlersatz, wenn der Download scheiterte
 
 
 def besorge(base_url: str, modell: str, on_phase=None, on_bytes=None,
@@ -384,17 +396,23 @@ def besorge(base_url: str, modell: str, on_phase=None, on_bytes=None,
         if on_phase:
             on_phase(text)
 
+    fehler = []
+
+    def lade(name: str) -> bool:
+        return ollama_pull(base_url, name, on_bytes=on_bytes, on_fehler=fehler.append)
+
     quelle = quelle_von(modell)
     if not quelle:
         phase(tr("wird geladen"))
-        return Ergebnis(modell if ollama_pull(base_url, modell, on_bytes=on_bytes) else "")
+        return (Ergebnis(modell) if lade(modell)
+                else Ergebnis("", fehler=(fehler or [""])[-1]))
     if modell in _GESCHEITERT:
         return Ergebnis(quelle)
     geholt = False
     if quelle not in ollama_installed_models(base_url):
         phase(tr("lädt {quelle}", quelle=quelle))
-        if not ollama_pull(base_url, quelle, on_bytes=on_bytes):
-            return Ergebnis("")
+        if not lade(quelle):
+            return Ergebnis("", fehler=(fehler or [""])[-1])
         geholt = True
     phase(tr("entfernt den Bildteil"))
     try:

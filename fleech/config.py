@@ -72,9 +72,10 @@ class LLMEndpointConfig:
     # An echten Diktaten gemessen schneller als qwen3.5:9b UND wortgetreuer als jedes
     # getestete kleine Modell (siehe config.yaml). Halbe Groesse = haelt sich eher im
     # VRAM, was in der Praxis mehr Zeit spart als die reine Rechenzeit. Seit 6.4.0
-    # die schlanke Fassung ohne Bildteil (`llm/schlank.py`): gleiche Antworten,
-    # rund 0,8 GB weniger Speicher — Fleech baut sie selbst aus gemma3:4b.
-    model: str = "gemma3:4b-text"
+    # die schlanke Fassung ohne Bildteil (`llm/schlank.py`). Seit 7.10.0 gemma4:e2b mit
+    # eigenem Prompt: fast dreimal so schnell, ohne Grafikkarte viermal, und mindestens
+    # so wortgetreu. Bestandsnutzer behalten ihr Modell (`usersettings.load`).
+    model: str = "gemma4:e2b"
     temperature: float = 0.0
     timeout: float = 60.0
     # Fuer Thinking-Modelle (z. B. qwen3.5 auf Ollama): "none" schaltet das Reasoning

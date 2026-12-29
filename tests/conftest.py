@@ -53,6 +53,24 @@ def _keine_echte_tastatur(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _kein_echtes_ollama(monkeypatch):
+    """Kein Test startet Ollama auf diesem Rechner oder fragt, ob es laeuft. Die Originale
+    prueft `test_ollamawache.py` unter `echtes_…`."""
+    import fleech.ollama_setup as ollama_setup
+
+    if not hasattr(ollama_setup, "echtes_starte"):
+        ollama_setup.echtes_starte = ollama_setup.starte
+        ollama_setup.echtes_frage_dienst = ollama_setup._frage_dienst
+    monkeypatch.setattr(ollama_setup, "starte", lambda *a, **k: False)
+    monkeypatch.setattr(ollama_setup, "_frage_dienst", lambda *a, **k: False)
+    from fleech.ui.desktopapp import ollamawache
+
+    if not hasattr(ollamawache, "echtes_pruefe"):
+        ollamawache.echtes_pruefe = ollamawache.pruefe
+    monkeypatch.setattr(ollamawache, "pruefe", lambda app, endpoints: True)
+
+
+@pytest.fixture(autouse=True)
 def _deutsches_windows(monkeypatch):
     """„Wie das System“ heisst in jedem Test Deutsch, auch auf einem englischen Windows
     (GitHub). Die Erkennung selbst prüft `test_i18n.py` am Original."""

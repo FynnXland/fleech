@@ -67,7 +67,7 @@ def ki_satz(art: str, grund: str = "") -> str:
     """Nur was vom Normalfall abweicht; eine geladene KI ist keine Nachricht."""
     if art == "frei":
         return tr("KI ruht: {grund}.", grund=grund) if grund else tr("KI ruht.")
-    return {"laedt": tr("KI lädt …"), "aus": tr("Ohne KI."),
+    return {"laedt": tr("KI lädt …"), "startet": tr("Ollama startet …"), "aus": tr("Ohne KI."),
             "fehlt": tr("Ollama antwortet nicht.")}.get(art, "")
 
 
@@ -93,6 +93,7 @@ class FormatWort(Auswahl):
 class Fusszeile(QWidget):
     format_gewaehlt = Signal(str)        # "" = automatisch nach App
     doch_erkennen = Signal()
+    ki_beheben = Signal()
 
     def __init__(self, settings, vordergrund=None):
         """`vordergrund()` → (Programm, Fenstertitel); Vorgabe fragt Windows."""
@@ -116,9 +117,14 @@ class Fusszeile(QWidget):
             lab.setStyleSheet(f"color: {TEXT}; font-size: {FS_TEXT}pt;")
         self.knopf = style_button(QPushButton(tr("Doch erkennen")))
         self.knopf.setFixedHeight(28)
+        self.beheben = style_button(QPushButton(tr("Beheben")))
+        self.beheben.setFixedHeight(28)
+        self.beheben.setAccessibleName(tr("Ollama wieder einrichten"))
         self._rechts = QLabel()
         self._rechts.setStyleSheet(f"color: {MUTED}; font-size: {FS_TEXT}pt;")
         self._lay.addWidget(self._lage)
+        self._lay.addSpacing(5)
+        self._lay.addWidget(self.beheben)
         self._lay.addSpacing(5)
         self._lay.addWidget(self._davor)
         self._lay.addWidget(self.wort)
@@ -128,6 +134,7 @@ class Fusszeile(QWidget):
         self._lay.addWidget(self._rechts)
         self.wort.gewaehlt.connect(self._format_gewaehlt)
         self.knopf.clicked.connect(self.doch_erkennen)
+        self.beheben.clicked.connect(self.ki_beheben)
         self._takt = QTimer(self)
         self._takt.setInterval(_TAKT_MS)
         self._takt.timeout.connect(self.aktualisiere)
@@ -202,6 +209,7 @@ class Fusszeile(QWidget):
             self._setze(lage, davor.strip() if platz else "", n.format,
                         danach if platz else satz)
         self.knopf.setHidden(not self._verworfen)
+        self.beheben.setHidden(self._verworfen or self._ki[0] != "fehlt")
         bedienart = _BEDIENART.get(self._settings.recording.mode, _BEDIENART["hold"])
         self._rechts.setText(tr(bedienart, taste=self._taste) if self._taste else "")
         self._rechts.setHidden(not self._taste or self._verworfen)

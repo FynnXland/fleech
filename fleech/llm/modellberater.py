@@ -34,6 +34,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..i18n import N_, dezimal, tr
+from ..version import APP_VERSION
 from .providers import AUS, EIGENER, OLLAMA, anbieter, modelle_abrufen
 
 log = logging.getLogger(__name__)
@@ -60,8 +61,7 @@ _RAUSCHEN = {"latest"} | _VORSCHAU
 KATALOG_NOTIZEN = (
     N_("An 258 echten Diktaten gemessen: fast dreimal so schnell wie gemma3:4b und "
        "mindestens so wortgetreu, löst Selbstkorrekturen besser auf. Braucht rund 3 GB "
-       "Grafikspeicher. Rein englische Sätze deutscht es teils ein; dafür die "
-       "Diktiersprache auf Englisch stellen."),
+       "Grafikspeicher und läuft auch ohne Grafikkarte flott."),
     N_("An echten Diktaten gemessen: schnell und wortgetreu. Braucht rund 4 GB "
        "Grafikspeicher."),
     N_("Gründlicher, aber deutlich langsamer. Erst ab etwa 12 GB Grafikspeicher sinnvoll."),
@@ -105,6 +105,17 @@ def _gueltig(daten) -> bool:
     return isinstance(daten, dict) and isinstance(daten.get("ollama"), list)
 
 
+def _teile(version) -> tuple:
+    return tuple(int(t) for t in re.findall(r"\d+", str(version))[:3])
+
+
+def _oder_mitgeliefert(daten: dict) -> dict:
+    """Nach einem Update liegt noch der alte Katalog im Zwischenspeicher (und bis zum
+    Release auch auf GitHub): Der juengere von beiden gilt."""
+    eigener = mitgelieferter_katalog()
+    return eigener if str(eigener.get("stand") or "") > str(daten.get("stand") or "") else daten
+
+
 def mitgelieferter_katalog() -> dict:
     try:
         daten = json.loads(_MITGELIEFERT.read_text(encoding="utf-8"))
@@ -135,7 +146,7 @@ def katalog(cache_ordner: Path | None = None, netz: bool = False,
                     except OSError:
                         log.debug("Modellkatalog nicht zwischenspeicherbar.",
                                   exc_info=True)
-                return daten
+                return _oder_mitgeliefert(daten)
         except Exception as exc:
             log.info("Modellkatalog nicht von GitHub ladbar (%s) — nehme den "
                      "letzten Stand.", exc)
@@ -143,21 +154,29 @@ def katalog(cache_ordner: Path | None = None, netz: bool = False,
         try:
             daten = json.loads(cache.read_text(encoding="utf-8"))
             if _gueltig(daten):
-                return daten
+                return _oder_mitgeliefert(daten)
         except Exception:
             log.debug("Zwischengespeicherter Modellkatalog unlesbar.", exc_info=True)
     return mitgelieferter_katalog()
 
 
 def ollama_modelle(daten: dict) -> list:
-    """Die lokalen Modelle des Katalogs, in seiner Reihenfolge."""
+    """Die lokalen Modelle des Katalogs, in seiner Reihenfolge.
+
+    `empfohlen_ab` (seit 7.10.0) empfiehlt ein Modell erst ab einer Fleech-Version und
+    geht dann vor `empfohlen`: Bis 7.9.0 verdoppelten Befehle mit gemma4 den Text, dort
+    soll es also niemandem ans Herz gelegt werden."""
     raus = []
-    for roh in (daten or {}).get("ollama") or []:
-        if not isinstance(roh, dict) or not roh.get("modell"):
+    roh_modelle = [r for r in (daten or {}).get("ollama") or [] if isinstance(r, dict)]
+    neue = {str(r.get("modell")) for r in roh_modelle
+            if r.get("empfohlen_ab") and _teile(r["empfohlen_ab"]) <= _teile(APP_VERSION)}
+    for roh in roh_modelle:
+        if not roh.get("modell"):
             continue
         raus.append(KatalogModell(
             modell=str(roh["modell"]), groesse_gb=float(roh.get("groesse_gb") or 0),
-            notiz=str(roh.get("notiz") or ""), empfohlen=bool(roh.get("empfohlen")),
+            notiz=str(roh.get("notiz") or ""), 
+            empfohlen=(str(roh["modell"]) in neue if neue else bool(roh.get("empfohlen"))),
             gemessen=bool(roh.get("gemessen")), neu=bool(roh.get("neu")),
             ersetzt=tuple(str(x) for x in roh.get("ersetzt") or ()),
         ))

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import re
 
+from ..sprachcheck import ueberwiegend_englisch
 from ..textutils import wrap_transcript
 
 # Modellname (Anfang) → Prompt-Datei. Nur gemessene Paare: Ein Prompt, der einem
@@ -48,11 +49,15 @@ def fuer(llm, prompts: dict | None, sonst: str) -> str:
     return sonst
 
 
-def waehle(pipeline, llm, mit_zusatz: bool = False) -> str:
-    """Der Cleanup-Prompt eines Diktats: Diktiersprache zuerst, dann das Modell. Mit
+def waehle(pipeline, llm, mit_zusatz: bool = False, text: str = "") -> str:
+    """Der Cleanup-Prompt eines Diktats: Diktiersprache zuerst, dann das Modell. Ist
+    `text` trotz deutscher Einstellung englisch, gilt der englische Prompt: Mit dem
+    deutschen uebersetzten beide lokalen Modelle Satzteile ins Deutsche. Mit
     Stil-Vorgaben oder „Strong" der allgemeine — der wortgetreue Modell-Prompt liess
     sie wirkungslos (gemessen an gemma4:e2b)."""
     if pipeline.sprache.startswith("en") and pipeline.cleanup_prompt_en:
+        return pipeline.cleanup_prompt_en
+    if not mit_zusatz and pipeline.cleanup_prompt_en and ueberwiegend_englisch(text):
         return pipeline.cleanup_prompt_en
     if mit_zusatz:
         return pipeline.cleanup_prompt

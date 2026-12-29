@@ -763,8 +763,8 @@ wählt danach:
 | Stufe | Bedingung | Modell (lokal, Standard) | Effekt |
 |---|---|---|---|
 | **trivial** | ≤ 5 Wörter, keine Ziffer, keine Füllwörter | **keins** | 0 ms — Whisper liefert bereits Interpunktion |
-| **simple** | 6–24 Wörter, keine Ziffer, keine Selbstkorrektur | `gemma3:4b` | — |
-| **complex** | alles andere | `gemma3:4b` | — |
+| **simple** | 6–24 Wörter, keine Ziffer, keine Selbstkorrektur | `gemma4:e2b` | — |
+| **complex** | alles andere | `gemma4:e2b` | — |
 
 Bei einem Cloud-Anbieter (13.2) fahren beide Stufen dessen gewähltes Modell.
 
@@ -804,7 +804,7 @@ Wie oft welche Stufe lief, steht in der Statistik unter „Tempo je KI-Modell“
 
 **Gemessene Größenordnungen** (RTX 4070): Erkennung ~0,2 s bei warmem Modell, nach dem
 Loslassen dank der Abschnitte (13.1) meist 0,3–0,4 s; Bereinigung mit warmem
-`gemma3:4b` rund 0,8 s (15 echte Diktate); ein kaltes Modell kostet einmalig rund 8 s
+`gemma4:e2b` rund 0,4 s, mit `gemma3:4b-text` 0,9 s (Median im Alltag); ein kaltes Modell kostet einmalig rund 8 s
 Ladezeit. Vom Sprechende bis zum eingefügten Text vergingen an 454 Diktaten im Median
 2,3 s, im 95. Perzentil 9,2 s.
 
@@ -1467,7 +1467,7 @@ wird; einmal je Gerätewechsel.
 | Eingriffsgrad | wie stark die KI eingreift: *gar nicht* / *behutsam* / *stark* ([4.1](#41-bereinigung-standard)) | behutsam |
 | Schlüssel | nur bei Cloud-Anbietern: Er landet im Schlüsselbund des Systems, angezeigt wird nur eine Maske; lässt sich dort auch wieder entfernen | — |
 | Server | nur beim eigenen Server: Basis-Adresse (LM Studio, vLLM, llama.cpp …), meist mit `/v1` am Ende | leer |
-| Modell | „Vorschlag“ oder ein anderes. „Liste laden“ fragt, was zur Wahl steht (bei Ollama: die installierten) | Vorschlag, lokal `gemma3:4b-text` |
+| Modell | „Vorschlag“ oder ein anderes. „Liste laden“ fragt, was zur Wahl steht (bei Ollama: die installierten) | Vorschlag, lokal `gemma4:e2b` |
 | Verbindung testen | ein Testaufruf mit der aktuellen Wahl; meldet Modell und Antwortzeit oder den Grund | — |
 | Wenn die KI auf diesem Rechner nicht rechtzeitig antwortet | den Text unbereinigt einfügen oder für dieses Diktat einen Cloud-Anbieter nehmen | unbereinigt |
 | Einmal in der Woche nach besseren Modellen sehen | Fleech schlägt nur vor, umgestellt wird nie von selbst | an |
@@ -1898,7 +1898,7 @@ das Wörterbuch greift; Rufwort-Befehle und die umformulierenden Formate ruhen, 
 sie ein Modell brauchen. Ein Sprachmodell muss dafür nicht einmal heruntergeladen
 werden.
 
-**Ein Modell für alles: `gemma3:4b` (seit 3.5.0).** An 15 echten Diktaten gemessen
+**Ein Modell für alles (seit 3.5.0), zuerst `gemma3:4b`.** An 15 echten Diktaten gemessen
 ist es **34 % schneller** als das frühere `qwen3.5:9b`, halb so groß (3,3 GB) und dabei
 sogar wortgetreuer — es ergänzt 0,014 statt 0,021 eigene Wörter je Diktat. Das zweite,
 kleine Modell für kurze Sätze ist ersatzlos entfallen: Es brachte 0,1 Sekunden, kostete
@@ -1908,11 +1908,19 @@ Entladungen.
 Seit 6.4.0 nimmt Fleech davon die Fassung `gemma3:4b-text` ohne Bildteil, die es selbst baut
 (`fleech/llm/schlank.py`): gleiche Ergebnisse, rund 0,8 GB weniger Speicher.
 
-**Zur Wahl: `gemma4:e2b` (seit 6.6.7).** An 258 echten Diktaten gemessen fast dreimal so schnell
+**Vorgabe seit 7.10.0: `gemma4:e2b`** (wählbar seit 6.6.7)**.** An 258 echten Diktaten gemessen fast dreimal so schnell
 wie `gemma3:4b`, mindestens so wortgetreu und besser beim Auflösen von Selbstkorrekturen; rund 3 GB
 Grafikspeicher, 4,6 GB auf der Platte. Es bekommt einen eigenen Prompt
-(`prompts/cleanup-gemma4.md`, Zuordnung in `fleech/llm/modellprompt.py`). Rein englische Sätze deutscht
-es teils ein; dafür die Diktiersprache auf Englisch stellen. Vorgabe bleibt `gemma3:4b-text`.
+(`prompts/cleanup-gemma4.md`, Zuordnung in `fleech/llm/modellprompt.py`). Ohne Grafikkarte
+brauchte ein kurzes Diktat 0,9 statt 3,5 s. Ist ein Diktat trotz deutscher Einstellung englisch
+(`fleech/sprachcheck.py`), gilt der englische Prompt; mit dem deutschen übersetzten beide Modelle
+Satzteile. Wer Fleech vorher eingerichtet hat, behält sein Modell und bekommt das neue vorgeschlagen.
+
+**Ollama verschwindet (seit 7.10.0).** Läuft das installierte Ollama nicht, startet Fleech es selbst
+(höchstens dreimal je Sitzung). Fehlt es, startet es nicht oder ist es zu alt für das Modell, öffnet
+sich einmal je Sitzung ein Fenster, das es auf Klick installiert oder aktualisiert und das Modell lädt;
+danach führt „Beheben“ in der Fußzeile dorthin. Diktate warten nicht mehr auf den fehlenden Dienst:
+Eine abgelehnte Verbindung kostet unter Windows 2 s, deshalb gilt sie 60 s lang (`llm/frist.py`).
 
 **Thinking-Modelle.** Für ein lokales Reasoning-Modell (`qwen3.5`, `gemma4` & Co.) schickt Fleech
 seit 6.2.0 von sich aus `think: false`, solange `reasoning_effort` in `config.yaml` leer oder `none` ist.
@@ -2056,7 +2064,7 @@ fleech/
 ├── milestones.py        „das 2,3-Fache von Goethes Faust"
 │
 ├── provisioning.py      Kaltstart-Einrichtung
-├── ollama_setup.py      Ollama erkennen und auf Wunsch installieren
+├── ollama_setup.py      Ollama erkennen, starten, auf Wunsch installieren
 ├── selftest.py          Audio-Selbsttest
 ├── pipelinetest.py      Pipeline-Selbsttest gegen Fixture-WAVs
 │
@@ -2459,7 +2467,7 @@ Die Zahlen, die das Verhalten bestimmen — alle mit Begründung im Quellcode.
 | **70 %** | Mindest-Abdeckung der Inhaltswörter je Block (bei Selbstkorrektur 45 %) |
 | **0,004** | Pegel, unter dem die Live-Vorschau gar nicht erst dekodiert |
 | **400 ms / 6–28 s** | Sprechpause als Schnittstelle / Länge eines Abschnitts beim Erkennen während des Sprechens |
-| **600 Zeichen** | Kontextfenster für Befehle |
+| **4000 Zeichen** | Kontextfenster für Befehle, mehr wird auch nie ersetzt |
 | **60 Begriffe** | Obergrenze für das Vokabular-Priming |
 | **0,002** (`KEIN_TON_SCHWELLE`) | roher RMS-Pegel, unter dem ein Segment am Ende als tonlos gilt (Nachlauf-Filter) |
 | **0,0001** (`TOTES_MIKRO_SCHWELLE`) | roher RMS-Pegel, unter dem die Kein-Ton-Wache warnt |

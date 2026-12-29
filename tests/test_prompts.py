@@ -21,7 +21,7 @@ def test_cleanup_prompt_contains_core_rules():
 def test_command_prompt_trigger_substitution():
     text = load_command_prompt(PROMPTS, "Zebra")
     assert TRIGGER_PLACEHOLDER not in text
-    assert "Das Auslöserwort ist: Zebra" in text
+    assert "Das Wort „Zebra“ teilt sie" in text and "Zebra, mach das förmlicher." in text
 
 
 def test_missing_prompt_raises(tmp_path):

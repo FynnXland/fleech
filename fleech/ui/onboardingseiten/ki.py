@@ -80,11 +80,11 @@ class KiSeite(QWidget):
         self._gruppe = QButtonGroup(self)
         self._lokal = self._option(lay, tr("Lokal auf diesem Rechner (empfohlen)"),
                                    tr("Kostenlos, kein Konto, nichts verlässt den PC. "
-                                      "Lädt einmal ein Modell (ab etwa 3 GB)."))
+                                      "Lädt einmal ein Modell (etwa 5 GB)."))
         if keine_grafikkarte():
             hinweis = notiz(tr("Keine NVIDIA-Grafikkarte erkannt: Lokal rechnet dann "
-                               "der Prozessor — mehrere Sekunden je Diktat. Ein "
-                               "Cloud-Anbieter ist hier meist die bessere Wahl."))
+                               "der Prozessor. Das geht, dauert auf älteren Rechnern "
+                               "aber länger; dort ist ein Cloud-Anbieter schneller."))
             hinweis.setStyleSheet(GELB)
             hinweis.setContentsMargins(26, 0, 0, 0)
             lay.addWidget(hinweis)

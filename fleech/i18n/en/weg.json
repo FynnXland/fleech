@@ -48,5 +48,8 @@
   "Die Aufnahme bleibt bis zum nächsten Diktat im Arbeitsspeicher.": "The recording stays in memory until the next dictation.",
   "Mikrofon: {name}": "Microphone: {name}",
   "Übersicht einklappen": "Collapse overview",
-  "Übersicht ausklappen": "Expand overview"
+  "Übersicht ausklappen": "Expand overview",
+  "Ollama wieder einrichten": "Set up Ollama again",
+  "Ollama startet …": "Ollama is starting …",
+  "Beheben": "Fix"
 }

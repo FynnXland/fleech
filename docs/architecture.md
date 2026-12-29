@@ -85,7 +85,7 @@ imports the settings; `pipeline_factory.py` builds it from `AppConfig` and `User
 
    | Choice | Endpoint | Key |
    |---|---|---|
-   | Local Ollama (default, `gemma3:4b-text`) | `/api/chat` with `options.num_ctx` (8192) | none |
+   | Local Ollama (default, `gemma4:e2b`) | `/api/chat` with `options.num_ctx` (8192) | none |
    | OpenAI, Gemini, Mistral, Groq, OpenRouter, custom server | `/chat/completions` | system keychain |
    | Anthropic | `/messages` | system keychain |
    | No AI | no call; the transcript goes straight to step 7 | none |
@@ -158,7 +158,9 @@ a signal.
 | `fleech/i18n/` | interface language: German in the code, English in `en/*.json` |
 | `fleech/auswertung.py`, `kennzahlen.py`, `wortvergleich.py` | everything the statistics show for a period, read in one go; the figures themselves; which words were removed or changed |
 | `fleech/history.py`, `config.py`, `hotkey.py`, `recording_control.py` | SQLite history; `config.yaml`; hotkeys; hold/toggle/nudge |
-| `fleech/provisioning.py`, `ollama_setup.py` | first-run downloads and Ollama install |
+| `fleech/provisioning.py`, `ollama_setup.py` | first-run downloads; find, start, install and update Ollama |
+| `fleech/ui/desktopapp/ollamawache.py`, `ui/ollamadialog.py` | notices when Ollama is gone, starts it or walks the user through the repair |
+| `fleech/befehlsabgleich.py` | checks a spoken command's model reply against what was said and what is in the document |
 | `fleech/overlay.py`, `app.py`, `selftest.py`, `pipelinetest.py` | live preview model; terminal mode `--cli`; `--audio-selftest`, `--pipeline-selftest` |
 | `fleech/ui/desktop.py` | `DesktopApp`: construction, recording lifecycle, hotkeys, wiring |
 | `fleech/ui/desktopapp/` | `DesktopApp` mixins: `anstupsen`, `datenschutz`, `erkennungswahl`, `freihand`, `keinton`, `lebenszyklus`, `modelle`, `modellpruefung`, `nachbereitung`, `profil`, `status`, `updatepruefung`, `verworfen`, `vorerkennung`, `wachhund` |

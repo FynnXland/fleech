@@ -74,7 +74,11 @@ class LebenszyklusMixin:
     def _einfuehrung_offen(self) -> bool:
         """Ist die Einfuehrung zu sehen oder laedt sie noch? Dann haelt sich das
         Warmhalten mit eigenen Downloads zurueck — sonst laedt Fleech das
-        Vorgabemodell, bevor der Nutzer ueberhaupt gewaehlt hat."""
+        Vorgabemodell, bevor der Nutzer ueberhaupt gewaehlt hat. Dasselbe gilt, solange
+        das Ollama-Fenster laedt (`ollamawache.py`)."""
+        reparatur = getattr(self, "_ollama_dialog", None)
+        if reparatur is not None and reparatur.einrichtung_laeuft():
+            return True
         dlg = getattr(self, "_onboarding", None)
         if dlg is None:
             return False

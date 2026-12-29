@@ -1,19 +1,20 @@
 {
-  "stand": "2026-12-23",
-  "hinweis": "Modellkatalog von Fleech. Jede Installation liest diese Datei wöchentlich von GitHub (main) - eine neue Empfehlung erreicht alle ohne Update. 'gemessen' nur setzen, wenn das Modell an echten Diktaten geprüft ist. 'ersetzt' nennt Modelle, deren Nutzer auf dieses hingewiesen werden sollen. Thinking-Modelle sind erlaubt: Fleech schickt lokal immer think:false.",
+  "stand": "2026-12-29",
+  "hinweis": "Modellkatalog von Fleech. Jede Installation liest diese Datei wöchentlich von GitHub (main) - eine neue Empfehlung erreicht alle ohne Update. 'gemessen' nur setzen, wenn das Modell an echten Diktaten geprüft ist. 'empfohlen_ab' empfiehlt ein Modell erst ab dieser Fleech-Version und geht dort vor 'empfohlen' (ältere Versionen kennen das Feld nicht). 'ersetzt' nennt Modelle, deren Nutzer auf dieses hingewiesen werden sollen. Thinking-Modelle sind erlaubt: Fleech schickt lokal immer think:false.",
   "ollama": [
+    {
+      "modell": "gemma4:e2b",
+      "groesse_gb": 4.6,
+      "empfohlen_ab": "7.10.0",
+      "gemessen": true,
+      "notiz": "An 258 echten Diktaten gemessen: fast dreimal so schnell wie gemma3:4b und mindestens so wortgetreu, löst Selbstkorrekturen besser auf. Braucht rund 3 GB Grafikspeicher und läuft auch ohne Grafikkarte flott."
+    },
     {
       "modell": "gemma3:4b",
       "groesse_gb": 3.3,
       "empfohlen": true,
       "gemessen": true,
       "notiz": "An echten Diktaten gemessen: schnell und wortgetreu. Braucht rund 4 GB Grafikspeicher."
-    },
-    {
-      "modell": "gemma4:e2b",
-      "groesse_gb": 4.6,
-      "gemessen": true,
-      "notiz": "An 258 echten Diktaten gemessen: fast dreimal so schnell wie gemma3:4b und mindestens so wortgetreu, löst Selbstkorrekturen besser auf. Braucht rund 3 GB Grafikspeicher. Rein englische Sätze deutscht es teils ein; dafür die Diktiersprache auf Englisch stellen."
     },
     {
       "modell": "gemma3:12b",

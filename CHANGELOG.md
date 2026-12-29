@@ -11,6 +11,29 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 7.10.0 — 2026-12-29
+
+**Fleech merkt, wenn Ollama weg ist.** Ist es nur beendet, startet Fleech es selbst. Ist es nicht mehr
+installiert, startet es nicht oder ist es zu alt, öffnet sich ein Fenster: Ein Klick, und Fleech
+installiert Ollama, lädt das Sprachmodell und zeigt, wie lange es noch dauert. Du kannst es
+verschieben oder ohne KI weiterdiktieren; später hilft „Beheben“ unten im Fenster.
+
+**Ohne Ollama wartest du nicht mehr.** Bisher klopfte Fleech bei jedem Diktat vergeblich an, das
+kostete rund vier Sekunden. Jetzt kommt dein Text sofort, bis Ollama wieder da ist.
+
+**Neue Installationen bekommen gemma4:e2b.** Es räumt fast dreimal so schnell auf wie das bisherige
+Modell, ohne Grafikkarte viermal, und bleibt mindestens so nah an deinen Worten. Hast du Fleech schon
+eingerichtet, behältst du dein Modell; Fleech schlägt dir das neue unter „Format“ vor.
+
+**Gesprochene Befehle treffen besser.** Mit gemma4 stand dein Text nach „Kimono, ändere …“ oft doppelt
+da. Das ist behoben, und auch mit gemma3 klappen mehr Befehle. Lange Texte verlieren beim
+Umformulieren ihren Anfang nicht mehr.
+
+**Englisch bleibt Englisch.** Diktierst du zwischendurch einen englischen Satz, übersetzt die KI ihn
+nicht mehr halb ins Deutsche.
+
+**Behoben:** Nach einer Neuinstallation von Ollama lud Fleech das Sprachmodell nicht nach.
+
 ## 7.9.0 — 2026-12-28
 
 **Die neue Oberfläche ist vollständig.** Die bisherigen Seiten sind weg, alles hat jetzt genau einen

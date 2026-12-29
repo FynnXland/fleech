@@ -68,11 +68,26 @@ def test_mitgelieferter_katalog_hat_eine_gemessene_empfehlung():
     modelle = berater.ollama_modelle(daten)
     empfohlen = [m for m in modelle if m.empfohlen]
     assert len(empfohlen) == 1 and empfohlen[0].gemessen
-    # Gemeint ist die schlanke Fassung der Empfehlung (`schlank.py`); der Katalog
-    # nennt weiter das Original, weil aeltere Versionen ihn auch lesen.
     assert berater.empfohlenes_modell("ollama", daten) == bevorzugt(empfohlen[0].modell)
-    assert berater.empfohlenes_modell("ollama", daten) == "gemma3:4b-text"
+    assert berater.empfohlenes_modell("ollama", daten) == "gemma4:e2b"
     assert berater.empfohlenes_modell("anthropic", daten)
+
+
+@pytest.mark.parametrize("version, erwartet", [("7.9.0", "gemma3:4b-text"),
+                                               ("7.10.0", "gemma4:e2b"), ("8.0.0", "gemma4:e2b")])
+def test_neue_empfehlung_gilt_erst_ab_ihrer_version(monkeypatch, version, erwartet):
+    """Den Katalog lesen auch alte Fassungen; dort verdoppeln Befehle mit gemma4 den Text."""
+    monkeypatch.setattr(berater, "APP_VERSION", version)
+    daten = berater.mitgelieferter_katalog()
+    assert berater.empfohlenes_modell("ollama", daten) == erwartet
+    # So lasen es Fassungen bis 7.9.0, die `empfohlen_ab` nicht kennen.
+    assert [m["modell"] for m in daten["ollama"] if m.get("empfohlen")] == ["gemma3:4b"]
+
+
+def test_alter_zwischenspeicher_ueberstimmt_das_update_nicht(tmp_path):
+    alt = {"stand": "2026-12-23", "ollama": [{"modell": "gemma3:4b", "empfohlen": True}]}
+    (tmp_path / berater._CACHE_NAME).write_text(json.dumps(alt), encoding="utf-8")
+    assert berater.empfohlenes_modell("ollama", berater.katalog(tmp_path)) == "gemma4:e2b"
 
 
 def test_katalog_netz_zwischenspeicher_rueckfall(tmp_path, monkeypatch):
@@ -160,16 +175,24 @@ def test_ollama_riesige_nachfolger_werden_nicht_vorgeschlagen(monkeypatch):
 
 def test_ollama_nichts_neues(monkeypatch):
     monkeypatch.setattr(berater, "registry_groesse_gb", lambda name, timeout=6.0: None)
-    assert berater.pruefe("ollama", "gemma3:4b-text",
+    assert berater.pruefe("ollama", "gemma4:e2b",
                           daten=berater.mitgelieferter_katalog()) is None
     assert berater.pruefe("ollama", "", daten=berater.mitgelieferter_katalog()) is None
+
+
+@pytest.mark.parametrize("bisher", ["gemma3:4b-text", "gemma3:4b"])
+def test_bestandsnutzer_bekommen_das_neue_vorgabemodell_vorgeschlagen(monkeypatch, bisher):
+    monkeypatch.setattr(berater, "registry_groesse_gb", lambda *a, **k: pytest.fail("Netz"))
+    befund = berater.pruefe("ollama", bisher, daten=berater.mitgelieferter_katalog())
+    assert befund.neuer == "gemma4:e2b" and befund.gemessen and "4,6 GB" in befund.grund
 
 
 def test_ollama_original_bekommt_die_schlanke_fassung_vorgeschlagen(monkeypatch):
     """Wer gemma3:4b fest eingestellt hat, erfaehrt von der schlanken Fassung —
     umgestellt wird nicht von selbst."""
     monkeypatch.setattr(berater, "registry_groesse_gb", lambda *a, **k: pytest.fail("Netz"))
-    befund = berater.pruefe("ollama", "gemma3:4b", daten=berater.mitgelieferter_katalog())
+    daten = {"ollama": [{"modell": "gemma3:4b", "empfohlen": True, "groesse_gb": 3.3}]}
+    befund = berater.pruefe("ollama", "gemma3:4b", daten=daten)
     assert befund.neuer == "gemma3:4b-text" and befund.gemessen
     assert "ohne den Bildteil" in befund.grund and "0,8 GB" in befund.grund
 
@@ -207,11 +230,11 @@ def test_lokale_auswahl_ohne_doppelte():
         daten, {"gemma3:4b", "gemma3:4b-text", "llama3.2:3b", "nomic-embed-text"},
         ("gemma4", 6.6))
     namen = [w.modell for w in liste]
-    # Die schlanke Fassung steht vorn, erbt die Empfehlung und sagt, was sie ist.
-    assert namen[:2] == ["gemma3:4b-text", "gemma3:4b"]
-    assert "empfohlen" in liste[0].label and "installiert" in liste[0].label
-    assert "2,5 GB" in liste[0].label and "Bildteil" in liste[0].notiz
-    assert "empfohlen" not in liste[1].label and "installiert" in liste[1].label
+    # Die Empfehlung vorn; die schlanke Fassung steht vor ihrem Original und sagt, was sie ist.
+    assert namen[:3] == ["gemma4:e2b", "gemma3:4b-text", "gemma3:4b"]
+    assert "empfohlen" in liste[0].label and "installiert" not in liste[0].label
+    assert "2,5 GB" in liste[1].label and "Bildteil" in liste[1].notiz
+    assert all("empfohlen" not in w.label and "installiert" in w.label for w in liste[1:3])
     assert namen.count("gemma3:4b-text") == 1
     assert "llama3.2:3b" in namen
     assert "nomic-embed-text" not in namen          # kann keinen Text bereinigen

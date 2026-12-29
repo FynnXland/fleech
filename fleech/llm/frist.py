@@ -32,6 +32,7 @@ import threading
 import time
 
 from .mitschnitt import Mitschnitt
+from .providers import ist_lokales_ollama
 
 log = logging.getLogger(__name__)
 
@@ -41,6 +42,9 @@ LADEN_S = 20.0         # Modell war entladen (Leerlauf/Spiel): Laden kostet 8–
 HOECHSTENS_S = 60.0    # nie laenger als der bisherige Timeout je Aufruf
 AUSWEICH_S = 20.0      # eigene Grenze fuer den Cloud-Aufruf
 _TAKT_S = 0.05
+# Laeuft Ollama nicht, dauert schon die abgelehnte Verbindung 2 s (Windows, gemessen), und
+# jedes Diktat versuchte es zweimal. So lange gilt „nicht da", bevor es wieder probiert.
+WEG_S = 60.0
 
 
 class Uebersprungen(Exception):
@@ -93,6 +97,12 @@ def ausweich_modell(eintrag, modelle: list) -> str:
     return eintrag.modell if eintrag.modell in modelle or not modelle else modelle[0]
 
 
+def _nicht_erreichbar(llm, exc: Exception) -> bool:
+    """Abgelehnt, nicht bloss abgerissen: Stuerzt Ollama ab, startet es sich neu."""
+    return (ist_lokales_ollama(getattr(llm, "cfg", None))
+            and isinstance(getattr(exc, "reason", exc), ConnectionRefusedError))
+
+
 class KiFrist:
     """Zeitgrenze, Ueberspringen und Ausweichen fuer EIN Diktat nach dem anderen.
 
@@ -108,6 +118,7 @@ class KiFrist:
         self.ausgewichen = False     # dieses Diktat lief (teils) ueber die Cloud
         self._ende = None
         self._skip = threading.Event()
+        self._weg_bis = 0.0          # Ollama antwortete zuletzt nicht
         # Was hin- und herging, fuer den Verlaufseintrag (`mitschnitt.py`).
         self.mitschnitt = Mitschnitt()
 
@@ -131,6 +142,10 @@ class KiFrist:
         if rest is not None and rest > 0:
             self._ende += frist_s(woerter)
 
+    def dienst_da(self) -> None:
+        """Ollama antwortet wieder (`desktopapp/ollamawache.py`)."""
+        self._weg_bis = 0.0
+
     def ueberspringen(self) -> None:
         self._skip.set()
 
@@ -153,12 +168,16 @@ class KiFrist:
         try:
             if rest is not None and rest <= 0:
                 raise FristAbgelaufen()
+            if time.monotonic() < self._weg_bis and ist_lokales_ollama(getattr(llm, "cfg", None)):
+                raise ConnectionRefusedError("Ollama läuft nicht")
             return self._warte(llm, system, user, rest)
         except Uebersprungen:
             raise
         except Exception as exc:
             if not isinstance(exc, FristAbgelaufen) and self._abgelaufen():
                 exc = FristAbgelaufen()       # Socket-Timeout an der Grenze
+            if self._weg_bis <= time.monotonic() and _nicht_erreichbar(llm, exc):
+                self._weg_bis = time.monotonic() + WEG_S
             if self.ausweich_llm is None or llm is self.ausweich_llm:
                 raise exc from None
             log.warning("Lokale KI %s — weiche fuer dieses Diktat auf %s aus.",

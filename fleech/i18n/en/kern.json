@@ -142,7 +142,6 @@
   "Lade Erkennungsmodell …": "Downloading recognition model…",
   "Ollama-Dienst": "Ollama service",
   "führt die lokale KI aus — ohne ihn bleibt der Text unbereinigt.": "runs the local AI — without it, text isn’t cleaned up.",
-  "installiert, aber nicht gestartet": "installed, but not started",
   "bereinigt das Diktat — {quelle} ohne den Bildteil, den Fleech nie braucht (spart rund {gb} GB Speicher).": "cleans up your dictation — {quelle} without the image part Fleech never needs (saves about {gb} GB of memory).",
   "lädt {modell} (etwa {gb} GB), danach wird der Bildteil entfernt": "downloading {modell} (about {gb} GB), then the image part is removed",
   "lädt {modell}, danach wird der Bildteil entfernt": "downloading {modell}, then the image part is removed",
@@ -183,5 +182,10 @@
   "Verstanden wurde „{gehoert}“ — als Schreibvariante eintragen: {vorschlag}": "Heard “{gehoert}” — add as a spelling variant: {vorschlag}",
   "Erkannt: „{gehoert}“ — Freihand würde starten.": "Recognized: “{gehoert}” — Hands-free would start.",
   "Verstanden wurde „{gehoert}“ — nah genug, Freihand würde starten. Das Prüfmodell zerreisst Wörter oft, deshalb wird bewusst unscharf verglichen.": "Heard “{gehoert}” — close enough, Hands-free would start. The check model often splits words, so the comparison is deliberately fuzzy.",
-  "Das ist keine Datei mit Fleech-Formaten.": "This is not a file with Fleech formats."
+  "Das ist keine Datei mit Fleech-Formaten.": "This is not a file with Fleech formats.",
+  "installiert — Fleech startet es": "installed — Fleech starts it",
+  "wird aktualisiert": "updating",
+  "wird aktualisiert — das dauert einige Minuten …": "updating — this takes a few minutes …",
+  "zu alt für dieses Sprachmodell": "too old for this language model",
+  "ließ sich nicht aktualisieren": "could not be updated"
 }

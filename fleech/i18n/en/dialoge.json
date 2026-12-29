@@ -92,5 +92,18 @@
   "⚠ {n} Wörter verworfen: {vorschau}": "⚠ {n} words dropped: {vorschau}",
   "Nicht eingefügt — du warst inzwischen in einem anderen Fenster. Der Text liegt in der Zwischenablage: Strg+V.": "Not inserted — you had switched to another window. The text is on the clipboard: Ctrl+V.",
   "Bereinige …": "Cleaning up…",
-  "Zum Verschieben ziehen — dann „Fertig“ klicken": "Drag to move — then click “Done”"
+  "Zum Verschieben ziehen — dann „Fertig“ klicken": "Drag to move — then click “Done”",
+  "Bis dahin kommt dein Text unbereinigt an.": "Until then your text arrives without cleanup.",
+  "Ollama fehlt auf diesem Rechner": "Ollama is missing on this computer",
+  "Ollama startet nicht": "Ollama doesn’t start",
+  "Ollama ist zu alt": "Ollama is too old",
+  "Fleech fügt dann den erkannten Text ein, wie er ist. Ändern kannst du das unter Format → KI.": "Fleech then inserts the recognized text as it is. You can change this under Format → AI.",
+  "Ollama bereinigt deine Diktate, ohne dass sie den Rechner verlassen. Fleech findet es nicht mehr und kann es neu installieren.": "Ollama cleans up your dictations without them leaving your computer. Fleech can’t find it anymore and can install it again.",
+  "Ohne KI weiterdiktieren": "Keep dictating without AI",
+  "Download-Seite öffnen": "Open download page",
+  "Fertig": "Done",
+  "Ollama bereinigt deine Diktate auf diesem Rechner. Es ist installiert, antwortet aber nicht. Fleech versucht es noch einmal.": "Ollama cleans up your dictations on this computer. It is installed but isn’t responding. Fleech will try again.",
+  "Dein Ollama kennt das Sprachmodell noch nicht. Fleech kann es auf den neuesten Stand bringen und lädt das Modell danach.": "Your Ollama doesn’t know the language model yet. Fleech can update it and downloads the model afterwards.",
+  "Ollama bereinigt deine Diktate, ohne dass sie den Rechner verlassen. Fleech findet es nicht mehr. Installiere es bitte neu; Fleech merkt das und macht dann von selbst weiter.": "Ollama cleans up your dictations without them leaving your computer. Fleech can’t find it anymore. Please install it again; Fleech notices and continues by itself.",
+  "Ein Klick genügt, den Rest macht Fleech. Du kannst dabei weiterarbeiten.": "One click is enough, Fleech does the rest. You can keep working meanwhile."
 }

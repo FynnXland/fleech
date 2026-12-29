@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-APP_VERSION = "7.9.0"  # neue Oberfläche vollständig, bisherige Seiten entfernt
+APP_VERSION = "7.10.0"  # Ollama-Wache, gemma4:e2b als Vorgabe, Befehle berichtigt
 
 
 def _read_build() -> str:

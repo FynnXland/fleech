@@ -931,7 +931,7 @@ def test_hinweis_auf_die_fehlende_lokale_ki_kommt_einmal(qapp):
     melde()
     melde()
     assert len(gemeldet) == 1
-    assert "Einführung erneut zeigen" in gemeldet[0]
+    assert "Beheben" in gemeldet[0]
 
 
 def test_der_fallback_weg_fragt_nach_dem_grund(qapp):
