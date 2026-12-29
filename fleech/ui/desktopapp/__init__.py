@@ -24,6 +24,7 @@ from .erkennungswahl import ErkennungswahlMixin
 from .freihand import FreihandMixin
 from .keinton import KeinTonMixin
 from .lebenszyklus import LebenszyklusMixin
+from .letztesdiktat import LetztesDiktatMixin
 from .modelle import ModelleMixin
 from .modellpruefung import ModellpruefungMixin
 from .nachbereitung import NachbereitungMixin
@@ -36,7 +37,7 @@ from .wachhund import WachhundMixin
 
 __all__ = [
     "AnstupsenMixin", "DatenschutzMixin", "ErkennungswahlMixin", "FreihandMixin", "KeinTonMixin", "LebenszyklusMixin",
-    "ModelleMixin", "ModellpruefungMixin", "NachbereitungMixin", "OllamaMixin", "ProfilMixin", "UpdateMixin", "VerworfenMixin",
+    "LetztesDiktatMixin", "ModelleMixin", "ModellpruefungMixin", "NachbereitungMixin", "OllamaMixin", "ProfilMixin", "UpdateMixin", "VerworfenMixin",
     "VorerkennungMixin",
     "WachhundMixin",
 ]

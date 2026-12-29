@@ -25,7 +25,9 @@ from .routing import (
     text_before_trigger,
 )
 from .textutils import TRANSCRIPT_CLOSE, TRANSCRIPT_OPEN, strip_wrapping_quotes, wrap_transcript
+from . import entgleist
 from .bloecke import beispielsaetze, bereinige_in_bloecken
+from .entgleist import MIN_WOERTER as _CLEANUP_GUARD_MIN_WORDS
 from .textbausteine import mit_bausteinen
 from .llm import modellprompt
 from .llm.ausfall import ausfall
@@ -42,7 +44,6 @@ from .textfilter import (
     has_self_correction,
     latex_blocks_implausible,
     meaning_flipped,
-    replacement_overlap,
     strip_foreign_tail,
     strip_gibberish_tail,
     strip_hallucinated_tail,
@@ -58,14 +59,6 @@ from .dictionary import (
     spoken_symbols,
     vocab_initial_prompt,
 )
-
-# Grounding = Anteil der Cleanup-Ausgabe-Woerter, die im Roh-Transkript vorkommen.
-# Bei echtem Cleanup ~1.0 (nichts erfunden); wenn das Modell den Text als PROMPT
-# ausfuehrt, ist die Ausgabe erfundener Inhalt → Grounding bricht ein. Unter dieser
-# Schwelle behandeln wir das als "ausgefuehrt statt transkribiert" und fallen auf
-# das Roh-Transkript zurueck. Konservativ: greift nur bei genug Signal (>= 6 Woerter).
-_CLEANUP_MIN_GROUNDING = 0.5
-_CLEANUP_GUARD_MIN_WORDS = 6
 
 # Wortgetreue = Anteil der gesprochenen Inhaltswoerter, die im bereinigten Text
 # ueberleben (Fuellwoerter/Selbstkorrektur-Marker ausgenommen). Fleech soll Grammatik
@@ -702,17 +695,14 @@ class Pipeline:
             log.warning("Cleanup lieferte eine leere Antwort — fuege Roh-Transkript ein.")
             self._merke_grund(gruende.LEERE_ANTWORT)
             return raw, True
-        # Schicht 3: Divergenz-Netz. Hat das Modell den Text als Prompt AUSGEFUEHRT
-        # statt ihn zu bereinigen, ist die Ausgabe erfundener Inhalt → niedriges
-        # Grounding → Roh-Transkript einfuegen statt der Halluzination.
-        # Ausnahme: bei auto_latex ersetzt das Modell gesprochene Mathe legitim durch
-        # LaTeX-Symbole (weniger Wort-Ueberlappung), das darf den Guard nicht ausloesen.
-        # Bei aktiver Formel-Automatik ersetzen `$…$`-Bloecke legitim gesprochene
-        # Mathematik. Frueher schaltete das den Guard komplett ab — ausgerechnet in
-        # diesem Modus gab es dann gar kein Netz. Jetzt wird nur der Formel-Anteil
-        # herausgeschnitten und der uebrige Fliesstext geprueft.
+        # Schicht 3: Kam ueberhaupt das Diktat zurueck? Sonst ein zweiter Versuch, dann roh.
+        cleaned, system, grund = entgleist.heile(
+            raw, cleaned, system, lambda s: self._zweiter_versuch(raw, s, llm), self.auto_latex)
+        if grund:
+            self._merke_grund(grund)
+            return raw.strip(), True
         if self.auto_latex:
-            check_text, blocks = strip_latex_blocks(cleaned)
+            _rest, blocks = strip_latex_blocks(cleaned)
             if latex_blocks_implausible(raw, blocks):
                 log.warning(
                     "Unplausibel viele Formel-Bloecke (%d bei %d Rohwoertern) — "
@@ -721,19 +711,20 @@ class Pipeline:
                 )
                 self._merke_grund(gruende.FORMEL_UNPLAUSIBEL)
                 return raw.strip(), True
-        else:
-            check_text = cleaned
-        if len(content_words(raw)) >= _CLEANUP_GUARD_MIN_WORDS:
-            grounding = replacement_overlap(check_text, raw)
-            if grounding < _CLEANUP_MIN_GROUNDING:
-                log.warning(
-                    "Cleanup wirkt ausgefuehrt statt transkribiert (Grounding %.2f) — "
-                    "fuege Roh-Transkript ein. Ausgabe war: %s",
-                    grounding, inhalt(cleaned, 120),
-                )
-                self._merke_grund(gruende.AUSGEFUEHRT)
-                return raw.strip(), True
         return self._enforce_verbatim(raw, cleaned, system, llm, intervention)
+
+    def _zweiter_versuch(self, raw: str, system: str, llm) -> str:
+        """Dasselbe Diktat noch einmal mit anderem Prompt; "" = keine brauchbare Antwort."""
+        t0 = time.perf_counter()
+        try:
+            text = self._frage(llm, system, wrap_transcript(raw))
+        except Exception as exc:
+            log.warning("Zweiter Versuch fehlgeschlagen (%s).", exc)
+            return ""
+        self.last_llm_ms += int((time.perf_counter() - t0) * 1000)
+        if getattr(llm, "last_truncated", False):
+            return ""
+        return strip_meta_preamble(strip_wrapping_quotes(text))
 
     def _merke_llm_ausfall(self, llm, exc: Exception) -> None:
         """Grund des Rueckfalls festhalten (Einordnung in `llm/ausfall.py`)."""

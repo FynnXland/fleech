@@ -219,6 +219,7 @@ def test_seite_allgemein_haelt_auch_aufgeklappt(qapp, tmp_path, monkeypatch, spr
     s.advanced.update_feed_url = "https://updates.beispielhausen.example.org/pfad/fleech.json"
     s.advanced.llm_keep_warm, s.ki.anbieter = "off", "aus"
     s.recording.undo_hotkey = "ctrl+alt+shift+page_down"
+    s.recording.paste_last_hotkey = "ctrl+alt+shift+page_up"
     dienst.leistung_hooks = {"freigaben": lambda: [
         (time.time(), "Ein Spiel mit einem sehr langen Namen läuft gerade", "spiel.exe")]}
     seite = fenster.allgemein

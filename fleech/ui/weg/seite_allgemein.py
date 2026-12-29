@@ -60,8 +60,10 @@ class SeiteAllgemein(DeineDaten, Tempo, Satzseite):
                                                              self._zeige_einfuehrung))])])
 
     def _einfuegen(self) -> Gruppe:
+        letztes = self.felder.taste("recording.paste_last_hotkey", tr("Letztes Diktat einfügen"))
         rohtext = self.felder.taste("recording.undo_hotkey", tr("Rohtext einsetzen"))
         return Gruppe(tr("Einfügen"), [
+            self._satz("letztes_diktat", letztes=letztes),
             self._satz("rohtext", rohtext=rohtext),
             notiz(tr("Nur direkt danach und nur, solange du das Fenster nicht gewechselt hast. Ob "
                      "du selbst getippt hast, kann Fleech nicht erkennen. Dann lösche lieber von "
@@ -113,6 +115,9 @@ class SeiteAllgemein(DeineDaten, Tempo, Satzseite):
     def fassungen(self) -> dict[str, str]:
         s = self.settings
         return {
+            "letztes_diktat": "" if s.recording.paste_last_hotkey else tr(
+                "Taste, um das letzte Diktat noch einmal einzufügen: {letztes}.",
+                letztes="{letztes}"),
             "rohtext": "" if s.recording.undo_hotkey else tr("Taste für den wörtlichen Text: "
                                                              "{rohtext}.", rohtext="{rohtext}"),
         }
@@ -135,6 +140,8 @@ class SeiteAllgemein(DeineDaten, Tempo, Satzseite):
         if feld == "general.autostart":
             setze_autostart(self.settings, self.settings.general.autostart)
         super()._nach_bedienung(feld, abschnitt)
+        if feld.endswith("hotkey"):
+            self.felder.lade()           # die Warnung „bereits belegt“ steht an beiden Tasten
         if feld.startswith("general."):
             self.refresh()
 

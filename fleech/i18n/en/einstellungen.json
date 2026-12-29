@@ -194,5 +194,6 @@
   "Das ist kein Spiel": "This is not a game",
   "Leistung": "Performance",
   "Whisper turbo — kennt dein Wörterbuch schon beim Zuhören.": "Whisper turbo — uses your dictionary while listening.",
-  "Cohere Transcribe 2 Nano: im Test schneller und genauer, braucht weniger Grafikspeicher und läuft auch ohne Grafikkarte. Dein Wörterbuch wirkt nur über Ersetzungen („falsch => richtig“), nicht schon beim Zuhören. Einmaliger Download, 0,5 GB.": "Cohere Transcribe 2 Nano: faster and more accurate in our test, uses less graphics memory and also runs without a graphics card. Your dictionary only works through replacements (“wrong => right”), not while listening. One-time download, 0.5 GB."
+  "Cohere Transcribe 2 Nano: im Test schneller und genauer, braucht weniger Grafikspeicher und läuft auch ohne Grafikkarte. Dein Wörterbuch wirkt nur über Ersetzungen („falsch => richtig“), nicht schon beim Zuhören. Einmaliger Download, 0,5 GB.": "Cohere Transcribe 2 Nano: faster and more accurate in our test, uses less graphics memory and also runs without a graphics card. Your dictionary only works through replacements (“wrong => right”), not while listening. One-time download, 0.5 GB.",
+  "Letztes Diktat einfügen": "Insert last dictation"
 }

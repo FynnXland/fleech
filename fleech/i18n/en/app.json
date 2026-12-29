@@ -111,5 +111,9 @@
   "Du kannst schon diktieren. Die KI wird noch geladen …": "You can start dictating. The AI is still loading …",
   "Im Hintergrund weiter": "Continue in the background",
   "Ollama antwortet nicht — der Text kam unbereinigt an. Hilfe: im Fleech-Fenster unten auf „Beheben“ klicken": "Ollama isn’t responding — the text arrived without cleanup. Help: click “Fix” at the bottom of the Fleech window",
-  "Die lokale KI ist nicht da. Fleech hilft dir, sie wieder einzurichten.": "The local AI is missing. Fleech helps you set it up again."
+  "Die lokale KI ist nicht da. Fleech hilft dir, sie wieder einzurichten.": "The local AI is missing. Fleech helps you set it up again.",
+  "Noch kein Diktat zum Einfügen": "No dictation to insert yet",
+  "Nicht eingefügt: Lass die Tasten los und drück sie noch einmal.": "Not inserted: release the keys and press them again.",
+  "Einfügen fehlgeschlagen. Der Text steht im Verlauf.": "Inserting failed. The text is in the history.",
+  "Einfügen fehlgeschlagen.": "Inserting failed."
 }

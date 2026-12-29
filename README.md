@@ -269,11 +269,12 @@ after a start takes a few seconds longer while the models load.
 | <kbd>F9</kbd> | Dictate: hold, speak, release |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> | During a recording: turn this dictation into a structured AI prompt (in German) |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Space</kbd> | Pause and resume the recording |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Insert</kbd> | Insert your last dictation again, where the cursor is now |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Z</kbd> | Insert the raw transcript instead of the cleaned text (once, within 120 s, same window) |
 | *Switch format* | Unbound by default: tap for the next format, hold to pick from a list |
 
 Change the dictation and pause keys under *Voice*, the format and AI prompt keys under
-*Format*, and the raw text key under *General*. Mouse buttons 4, 5 and middle work too. In the
+*Format*, and the keys for the last dictation and the raw text under *General*. Mouse buttons 4, 5 and middle work too. In the
 window, <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>4</kbd> switch stations.
 
 - **Recording modes:** *Hold* (default), *Toggle* (press to start, press again to

@@ -59,5 +59,9 @@
   "Neue Versionen gleich herunterladen. Installiert wird erst, wenn du klickst.": "Download new versions right away. Nothing is installed until you click.",
   "Updates kommen von {quelle}.": "Updates come from {quelle}.",
   "Ausführliches Protokoll schreiben, ab dem nächsten Start von Fleech.": "Write a detailed log from the next start of Fleech.",
-  "Diktattexte unverschlüsselt ins Protokoll schreiben. Nur zur Fehlersuche, danach wieder ausschalten.": "Write dictated text to the log unencrypted. For troubleshooting only, switch it off again afterwards."
+  "Diktattexte unverschlüsselt ins Protokoll schreiben. Nur zur Fehlersuche, danach wieder ausschalten.": "Write dictated text to the log unencrypted. For troubleshooting only, switch it off again afterwards.",
+  "{letztes} fügt dein letztes Diktat noch einmal ein, dort wo der Cursor gerade steht.": "{letztes} inserts your last dictation again, right where the cursor is now.",
+  "Taste, um das letzte Diktat noch einmal einzufügen: {letztes}.": "Key to insert the last dictation again: {letztes}.",
+  "Letzte Transkription einfügen": "Insert last transcription",
+  "Noch einmal einfügen": "Insert again"
 }

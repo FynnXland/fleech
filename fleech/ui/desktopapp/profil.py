@@ -57,6 +57,25 @@ def overrides_from(item: dict):
     )
 
 
+def rufwort_gilt(app) -> bool:
+    """Fuehrte das Rufwort im laufenden Diktat einen Befehl aus? Dann darf die Pille blau werden.
+
+    Dieselben Bedingungen wie in `_process_locked` und `Pipeline.process`. Bis 7.10.0 sah die
+    Pille nur auf das Wort und wurde auch blau, wenn Befehle abgeschaltet waren."""
+    from ...pipeline import REWRITING_FORMATS
+    from ...profiles import ProfileOverrides, geltendes
+
+    if getattr(app, "_prompt_oneshot", False):
+        return False                                # das ganze Diktat wird ein KI-Prompt
+    gewaehlt, _regel, herkunft = geltendes(
+        app.settings.profiles, getattr(app, "_record_app", "") or "",
+        getattr(app, "_record_title", "") or "")
+    prof = (ProfileOverrides() if gewaehlt is None or herkunft == "verwaist"
+            else overrides_from(gewaehlt))
+    return (prof.command_allowed(app.settings.output.command_enabled)
+            and prof.mode_slot not in REWRITING_FORMATS)
+
+
 class ProfilMixin:
     def _app_profile_overrides(self):
         """App-Profil der Ziel-App aufloesen → ProfileOverrides.

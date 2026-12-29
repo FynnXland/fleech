@@ -236,6 +236,10 @@ EINSTELLUNGEN: dict[str, Einstellung] = {
         N_("Grafik- und Arbeitsspeicher: {messen}"), {}, N_("Gerade belegt"),
         N_("Zuletzt freigegeben")),
     # -- Allgemein: Einfügen
+    "letztes_diktat": _allgemein(
+        N_("{letztes} fügt dein letztes Diktat noch einmal ein, dort wo der Cursor gerade steht."),
+        {"letztes": "recording.paste_last_hotkey"}, N_("Letztes Diktat einfügen"),
+        N_("Letzte Transkription einfügen"), N_("Noch einmal einfügen")),
     "rohtext": _allgemein(
         N_("{rohtext} ersetzt das zuletzt Eingefügte durch das, was du wörtlich gesagt hast."),
         {"rohtext": "recording.undo_hotkey"}, N_("Rohtext einsetzen")),

@@ -78,10 +78,11 @@ def _norm(text: str) -> str:
 
 
 def beispielsaetze(system_prompt: str) -> list[str]:
-    """Die Beispiel-Ergebnisse aus dem Prompt („[Sauber]: …"), ab fünf Wörtern."""
+    """Die Beispiele aus dem Prompt, gesprochen („[Roh]: …") und bereinigt, ab fünf Wörtern.
+    Das Modell gab schon beide Fassungen als Antwort aus (`entgleist.py`)."""
     saetze_ = []
     for zeile in system_prompt.splitlines():
-        if zeile.startswith("[Sauber]:"):
+        if zeile.startswith(("[Roh]:", "[Sauber]:")):
             satz = _norm(zeile.split(":", 1)[1])
             if len(satz.split()) >= 5:
                 saetze_.append(satz)

@@ -93,6 +93,7 @@ def _modifier_display(mods: frozenset) -> str:
 # Felder in `settings.recording`, die eine Taste tragen, und wie sie in der Warnung heißen.
 TASTENFELDER = {"hotkey": N_("Diktat"), "prompt_toggle_hotkey": N_("KI-Prompting"),
                 "undo_hotkey": N_("Rohtext einsetzen"), "pause_hotkey": N_("Pause"),
+                "paste_last_hotkey": N_("Letztes Diktat einfügen"),
                 "profile_hotkey": N_("Format wechseln")}
 
 

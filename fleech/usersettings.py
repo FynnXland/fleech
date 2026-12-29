@@ -71,6 +71,9 @@ class RecordingSettings:
     # Bereinigung danebengriff — Wort fuer Wort das, was gesprochen wurde, statt
     # eine Formulierung, die man so nicht gesagt hat.
     undo_hotkey: str = "ctrl+alt+z"
+    # Das letzte Diktat noch einmal einfuegen, dort wo der Cursor jetzt steht. Weder Windows
+    # noch die Browser belegen Strg+Alt+Einfg, und AltGr+Einfg schreibt kein Zeichen.
+    paste_last_hotkey: str = "ctrl+alt+insert"
     # Aufnahme anhalten/fortsetzen (z. B. um kurz mit jemandem zu sprechen).
     # Waehrend der Pause laeuft der Stream weiter, es wird aber nichts gesammelt.
     pause_hotkey: str = "ctrl+alt+space"

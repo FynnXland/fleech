@@ -273,11 +273,12 @@ erste Diktat nach dem Start dauert ein paar Sekunden länger, weil die Modelle l
 | <kbd>F9</kbd> | Diktieren: halten, sprechen, loslassen |
 | <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>P</kbd> | Während einer Aufnahme: dieses Diktat als strukturierten KI-Prompt formulieren |
 | <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>Leertaste</kbd> | Aufnahme anhalten und fortsetzen |
+| <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>Einfg</kbd> | Letztes Diktat noch einmal einfügen, dort wo der Cursor gerade steht |
 | <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>Z</kbd> | Rohtext statt der bereinigten Fassung einfügen (einmal, innerhalb von 120 s, im selben Fenster) |
 | *Format wechseln* | ohne Vorbelegung: Tippen = nächstes Format, Halten = Auswahlliste |
 
 Diktier- und Pausentaste stellst du unter *Stimme* um, die Tasten für Format und KI-Prompt unter
-*Format*, die für den Rohtext unter *Allgemein*. Auch die Maustasten 4, 5 und Mitte lassen sich
+*Format*, die für das letzte Diktat und den Rohtext unter *Allgemein*. Auch die Maustasten 4, 5 und Mitte lassen sich
 belegen. Im Fenster wechseln <kbd>Alt</kbd>+<kbd>1</kbd> bis <kbd>4</kbd> die Station.
 
 - **Bedienmodi:** *Halten* (Standard), *Umschalten* (drücken = Start, noch mal drücken =

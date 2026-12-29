@@ -361,12 +361,15 @@ def test_desktop_preview_text_arms_overlay_on_trigger(qapp):
 
     from fleech.ui.desktop import DesktopApp
 
+    from fleech.usersettings import UserSettings
+
     armed = []
     fake = types.SimpleNamespace(
         overlay=types.SimpleNamespace(
             show_live_text=lambda t: None,
             set_command_armed=lambda v: armed.append(v),
         ),
+        settings=UserSettings(),
         pipeline=types.SimpleNamespace(trigger_word="Kimono"),
     )
     DesktopApp._on_preview_text(fake, "also der text laeuft und kimono mach mal")

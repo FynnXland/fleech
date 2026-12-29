@@ -20,8 +20,10 @@ import time
 from ...app import DictationApp
 from ...audio import Recorder
 from ...pipeline_factory import build_pipeline
+from ...routing import Mode, detect_mode
 from ..state import AppState
 from . import ollamawache
+from .profil import rufwort_gilt
 from .status import melde_erkennung, melde_ki, merke_freigabe, spiel_grund
 from ...i18n import tr
 
@@ -238,8 +240,8 @@ class ModelleMixin:
         if getattr(getattr(self, "bus", None), "state", AppState.LISTENING)                 is not AppState.LISTENING:
             return
         self.overlay.show_live_text(text)
-        trigger = (self.pipeline.trigger_word or "").lower()
-        if trigger and trigger in (text or "").lower():
+        if detect_mode(text or "", self.pipeline.trigger_word) is Mode.COMMAND \
+                and rufwort_gilt(self):
             self.overlay.set_command_armed(True)
 
     def _idle_unload_window_s(self) -> float:

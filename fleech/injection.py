@@ -149,6 +149,11 @@ class TextInjector:
             self._inject_locked(text)
             return True
 
+    def fuege_am_cursor_ein(self, text: str) -> None:
+        """Dort einfuegen, wo der Cursor JETZT steht, nicht im Feld des letzten Diktats."""
+        with _INJECT_LOCK:
+            self._inject_locked(text, zurueck=False)
+
     def _await_clipboard(self, text: str) -> bool:
         """Wartet, bis die Zwischenablage den geschriebenen Text wirklich fuehrt.
 
@@ -177,7 +182,8 @@ class TextInjector:
                 return False
             time.sleep(_CLIPBOARD_POLL_S)
 
-    def _inject_locked(self, text: str, beginn: float | None = None) -> None:
+    def _inject_locked(self, text: str, beginn: float | None = None,
+                       zurueck: bool = True) -> None:
         beginn = time.perf_counter() if beginn is None else beginn
         # Nur sichern, wenn wirklich TEXT in der Ablage liegt (Befund B-10). Bei
         # einem kopierten Bild lieferte das Lesen frueher "" — und nach dem Diktat
@@ -192,7 +198,8 @@ class TextInjector:
         # Fokus-Wiederherstellung unmittelbar vor dem Tastendruck: hat der Nutzer nach
         # dem Diktatstart weggeklickt, bringt das das urspruengliche Feld zurueck,
         # sodass Strg+V dort landet (No-op, wenn der Fokus ohnehin noch stimmt).
-        self._restore_focus()
+        if zurueck:
+            self._restore_focus()
         self._paste_keystroke()
         self.einfuegen_ms += max(1, round((time.perf_counter() - beginn) * 1000))
 

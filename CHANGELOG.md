@@ -11,6 +11,21 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 7.11.0 — 2026-12-29
+
+**Letztes Diktat noch einmal einfügen.** War beim Diktieren kein Textfeld angeklickt, ging der Text
+ins Leere. Klick jetzt einfach ins richtige Feld und drück Strg+Alt+Einfg: Dein letztes Diktat steht
+da, auch später oder nach einem Neustart. Hat deine Tastatur kein
+eigenes Einfg, wähl unter „Allgemein“ bei „Einfügen“ eine andere, etwa Strg+Alt+V.
+
+**Lange Diktate kommen öfter vollständig bereinigt an.** Mit gemma4 gab die KI selten statt deines
+Textes einen Beispielsatz aus ihrer Anleitung zurück. Fleech hat das bemerkt und den Teil unbereinigt
+eingefügt, im Verlauf stand „KI hat das Diktat ausgeführt statt bereinigt“. Jetzt versucht Fleech es
+für diesen Teil sofort noch einmal, ohne die Beispiele.
+
+**Behoben:** Die Pille wurde beim Rufwort blau, obwohl Befehle abgeschaltet waren. Umgekehrt wirkte
+ein Format, das Befehle ausdrücklich erlaubt, erst nach einem Neustart.
+
 ## 7.10.0 — 2026-12-29
 
 **Fleech merkt, wenn Ollama weg ist.** Ist es nur beendet, startet Fleech es selbst. Ist es nicht mehr

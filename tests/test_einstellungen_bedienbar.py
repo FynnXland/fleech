@@ -15,7 +15,7 @@ from uihelpers import make_main_window
 BEDIENBAR = {
     "general": "autostart display_name language save_history ton_speichern ui_language "
                "verlauf_tage",
-    "recording": "blocked_devices hotkey microphone mode pause_hotkey profile_hotkey "
+    "recording": "blocked_devices hotkey microphone mode paste_last_hotkey pause_hotkey profile_hotkey "
                  "prompt_toggle_hotkey undo_hotkey",
     "freihand": "stille_s",
     "audio_focus": "duck_level mode",
@@ -82,7 +82,8 @@ WOERTER = {"general.language", "advanced.stt_modell", "advanced.prefer_gpu",
 
 # Seit Schritt 5 auf der Seite Allgemein.
 ALLGEMEIN = {f for f in FELDER if f.startswith(("general.", "focus.toast"))} \
-    - {"general.language"} | {"recording.undo_hotkey", "output.restore_focus"} | {
+    - {"general.language"} | {"recording.undo_hotkey", "recording.paste_last_hotkey",
+                                      "output.restore_focus"} | {
     f"advanced.{f}" for f in ("auto_update_check", "auto_update_download", "debug_logging",
                               "llm_idle_unload_minutes", "llm_keep_warm", "protokoll_inhalte",
                               "update_feed_url")}

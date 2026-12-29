@@ -22,6 +22,7 @@ log = logging.getLogger(__name__)
 # Die anderen Bindungen — fuer den Hinweis auf Doppelbelegung.
 _ANDERE = (("prompt_toggle_hotkey", N_("KI-Prompting")),
            ("undo_hotkey", N_("Rohtext einsetzen")),
+           ("paste_last_hotkey", N_("Letztes Diktat einfügen")),
            ("pause_hotkey", N_("Pause")), ("profile_hotkey", N_("Format wechseln")))
 
 

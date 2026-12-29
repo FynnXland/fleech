@@ -66,6 +66,8 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
 - `fleech/commands.py` — Safe-Word-Befehle (JSON-Parsing, Plausibilitäts-/Lösch-Guards).
   `fleech/befehlsabgleich.py` (7.10.0) — gleicht die Antwort mit Gesagtem und Vorhandenem ab: nichts
   doppelt, nichts verloren. Das Modell sieht und ersetzt höchstens `document.KONTEXT_ZEICHEN`.
+- `fleech/entgleist.py` (7.11.0) — die KI lieferte nicht das Diktat (Beispielsatz, Erfundenes): zweiter
+  Versuch ohne die Beispiele im Prompt, erst dann der Rohtext.
 - `fleech/sprachcheck.py` — ist ein Diktat überwiegend englisch? Dann gilt der englische Prompt.
 - **Ollama weg** (7.10.0): `ollama_setup.py` (finden, starten, installieren, aktualisieren),
   `ui/desktopapp/ollamawache.py` (merkt es im Takt von `_keep_llm_warm`, startet es, höchstens dreimal
@@ -197,7 +199,7 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   (je Seite ein Modul: willkommen/Sprache, ki, taste, modi, verlauf, probediktat).
 - `fleech/ui/desktopapp/` — die Teilgebiete von `DesktopApp` als **Mixins**: `profil`,
   `freihand`, `anstupsen` (Stille-Wache des Nudge-Modus), `keinton` (Wache: Mikrofon
-  liefert nichts), `modelle`, `modellpruefung` (Wochen-Check auf neuere Modelle), `nachbereitung`,
+  liefert nichts), `modelle`, `modellpruefung` (Wochen-Check auf neuere Modelle), `nachbereitung`, `letztesdiktat`,
   `updatepruefung`, `lebenszyklus`.
 - `fleech/ui/overlaypille/` — die Teile der Pille: `konstanten` (Maße/Farben/Zeiten),
   `bausteine` (Waveform, Status-Punkt, Textblase — echte Widgets), und als **Mixins**

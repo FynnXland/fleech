@@ -38,7 +38,7 @@ from .einstellungsdienst import Einstellungsdienst
 from .tray import TrayController
 from .desktopapp import (
     AnstupsenMixin, DatenschutzMixin, ErkennungswahlMixin, FreihandMixin, KeinTonMixin,
-    LebenszyklusMixin,
+    LebenszyklusMixin, LetztesDiktatMixin,
     ModelleMixin, ModellpruefungMixin, NachbereitungMixin, OllamaMixin, ProfilMixin, UpdateMixin,
     VerworfenMixin, VorerkennungMixin, WachhundMixin,
 )
@@ -61,6 +61,7 @@ class DesktopApp(
     ProfilMixin, FreihandMixin, KeinTonMixin, AnstupsenMixin, ModelleMixin,
     NachbereitungMixin, UpdateMixin, ModellpruefungMixin, LebenszyklusMixin, OllamaMixin,
     WachhundMixin, VorerkennungMixin, DatenschutzMixin, ErkennungswahlMixin, VerworfenMixin,
+    LetztesDiktatMixin,
 ):
     """Verdrahtung der App: Aufbau, Aufnahme-Lebenszyklus, Hotkeys, Fenster.
 
@@ -522,6 +523,8 @@ class DesktopApp(
         # Verlauf, also genau dort, wo man es spaeter noch gefunden haette.
         in_ablage = getattr(self.pipeline, "in_ablage_text", "") or ""
         geliefert = self.pipeline.last_injected or in_ablage
+        if geliefert:
+            self._zuletzt_geliefert = geliefert      # fuer `letztesdiktat.py`
         if result in ("ok", "fallback") and self.settings.general.save_history \
                 and geliefert:
             grund = self.pipeline.last_reason or ""
@@ -683,6 +686,12 @@ class DesktopApp(
             else:
                 self._undo_last_output()
             return
+        if name == "paste_last":
+            if recording:
+                log.info("Letztes Diktat einfuegen ignoriert — Aufnahme laeuft.")
+            else:
+                self._letztes_diktat_einfuegen()
+            return
         if name == "profile":
             # NUR melden: dieser Aufruf kommt aus dem pynput-Thread, dort waere
             # jeder QTimer wirkungslos. Die Zeitmessung laeuft im UI-Thread.
@@ -710,7 +719,7 @@ class DesktopApp(
         if name == "profile":
             self.bus.profile_key.emit(False)
             return
-        if name in ("prompt_toggle", "undo", "pause"):
+        if name in ("prompt_toggle", "undo", "pause", "paste_last"):
             return  # wirken beim Druck, nicht beim Loslassen
         self.controller.release(name)
 
@@ -746,6 +755,7 @@ class DesktopApp(
         for name, attr in (("dictate", "hotkey"),
                            ("prompt_toggle", "prompt_toggle_hotkey"),
                            ("undo", "undo_hotkey"),
+                           ("paste_last", "paste_last_hotkey"),
                            ("pause", "pause_hotkey"),
                            ("profile", "profile_hotkey")):
             raw = getattr(self.settings.recording, attr)
@@ -833,13 +843,14 @@ class DesktopApp(
 
     def _apply_trigger_word(self) -> None:
         """Safe-Word live umstecken: Routing + Command-Prompt (⟨TRIGGER⟩) neu setzen.
-        Deaktiviert (command_enabled=False) → leeres Trigger-Wort = Routing erkennt
-        nie einen Befehl, alles ist normales Diktat."""
+        Ohne KI leer: Dann erkennt das Routing nie einen Befehl. Ob das Wort fuer ein
+        Diktat gilt (Haken, Format), entscheidet erst `profil.rufwort_gilt` — sonst
+        bliebe ein Format, das Befehle ausdruecklich erlaubt, wirkungslos."""
         from ..prompts import load_command_prompt
 
         effective = (self.settings.output.trigger_word.strip()
                      or self._base_trigger_word)
-        if not self.settings.output.command_enabled or self.pipeline.ki_aus:
+        if self.pipeline.ki_aus:
             effective = ""
         if effective == self.pipeline.trigger_word:
             return
