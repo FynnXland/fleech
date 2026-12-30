@@ -139,11 +139,15 @@ def test_rechenart_auto_wird_int8_auf_der_grafikkarte(monkeypatch):
 
     from fleech.stt.faster_whisper_stt import waehle_rechenart
 
+    # Beides ersetzen: Ohne echte Karte (GitHub) scheitert sonst die Frage nach den Rechenarten.
+    monkeypatch.setattr(ctranslate2, "get_supported_compute_types",
+                        lambda _device: {"float32", "float16", "int8_float32", "int8_float16"})
+    monkeypatch.setattr(ctranslate2, "get_cuda_device_count", lambda: 0)
     assert waehle_rechenart("cuda", "auto") == "int8_float16"
     assert waehle_rechenart("cpu", "auto") == "int8"
-    monkeypatch.setattr(ctranslate2, "get_cuda_device_count", lambda: 0)
     assert waehle_rechenart("auto", "auto") == "int8"
     monkeypatch.setattr(ctranslate2, "get_cuda_device_count", lambda: 1)
+    assert waehle_rechenart("cuda", "auto") == "int8_float16"
     assert waehle_rechenart("auto", "auto") == "int8_float16"
     # Ausdruecklich gesetzt = unveraendert.
     assert waehle_rechenart("cuda", "float16") == "float16"
