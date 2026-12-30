@@ -22,17 +22,20 @@ Bote: Wer den Anbieter wechselt, wartet nicht auf die Antwort des vorigen.
 from __future__ import annotations
 
 import logging
+from functools import partial
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QButtonGroup, QHBoxLayout, QLabel, QLineEdit, QRadioButton, QVBoxLayout, QWidget,
 )
 
+from ... import empfehlung as emp
 from ...llm import apikeys
 from ...llm import modellberater as berater
 from ...llm.providers import ANBIETER, AUS, EIGENER, OLLAMA, anbieter, modelle_abrufen
 from ...i18n import tr
 from ...llm.kiwahl import fehlertext
+from ..desktopapp.rechnerwache import gemerkt, merke
 from ..hintergrund import Hintergrund
 from ..kitext import datenschutz_satz
 from .bausteine import GELB, GRUEN, NOTIZ_STIL, ROT, auswahl, notiz, text, titel
@@ -41,16 +44,6 @@ from ..theme import FS_KLEIN, FS_TEXT
 log = logging.getLogger(__name__)
 
 CLOUD = tuple(a for a in ANBIETER if a.id not in (OLLAMA, AUS))
-
-
-def keine_grafikkarte() -> bool:
-    """Keine NVIDIA-Karte gefunden? Dann laeuft lokal alles auf dem Prozessor."""
-    try:
-        import ctranslate2
-
-        return ctranslate2.get_cuda_device_count() == 0
-    except Exception:
-        return False                   # unbekannt — dann nicht warnen
 
 
 class KiSeite(QWidget):
@@ -66,8 +59,15 @@ class KiSeite(QWidget):
         self._katalog = berater.katalog(cache_ordner, netz=False)
         self._lokal_geladen = False
         self._cloud_geladen = ""           # fuer welchen Anbieter die Liste kam
+        self._selbst_gewaehlt = False
+        self._befund = None                # was dieser Rechner kann (`empfehlung.Befund`)
         self._baue()
         self._vorbelegen()
+        self._gruppe.buttonClicked.connect(self._merke_eigene_wahl)
+        if netz:
+            bote = Hintergrund()
+            bote.da.connect(self.rechner_da)
+            bote.starte(partial(emp.untersuche, gemerkt(settings), versuche=4), "fleech-ob-rechner")
 
     # -- Aufbau -------------------------------------------------------------------
 
@@ -77,17 +77,14 @@ class KiSeite(QWidget):
         lay.addWidget(titel(tr("Wer räumt deinen Text auf?")))
         lay.addWidget(text(tr("Eine KI entfernt Füllwörter und Versprecher und setzt "
                               "die Zeichen — deine Worte bleiben deine Worte.")))
+        self._rechnerzeile = notiz("")
+        self._rechnerzeile.setStyleSheet(GELB)
+        self._rechnerzeile.hide()
+        lay.addWidget(self._rechnerzeile)
         self._gruppe = QButtonGroup(self)
         self._lokal = self._option(lay, tr("Lokal auf diesem Rechner (empfohlen)"),
                                    tr("Kostenlos, kein Konto, nichts verlässt den PC. "
                                       "Lädt einmal ein Modell (etwa 5 GB)."))
-        if keine_grafikkarte():
-            hinweis = notiz(tr("Keine NVIDIA-Grafikkarte erkannt: Lokal rechnet dann "
-                               "der Prozessor. Das geht, dauert auf älteren Rechnern "
-                               "aber länger; dort ist ein Cloud-Anbieter schneller."))
-            hinweis.setStyleSheet(GELB)
-            hinweis.setContentsMargins(26, 0, 0, 0)
-            lay.addWidget(hinweis)
         self._lokal_box = self._baue_lokal(lay)
         self._cloud = self._option(lay, tr("Cloud-Anbieter mit eigenem API-Schlüssel"),
                                    tr("OpenAI, Anthropic, Google, Mistral, Groq … Kein "
@@ -188,6 +185,49 @@ class KiSeite(QWidget):
         self._fuelle_lokal(berater.lokale_auswahl(self._katalog))
         self._anbieter_gewechselt(self._anbieter.currentIndex())
         self._weg_gewechselt()
+
+    # -- Was passt zu diesem Rechner? ------------------------------------------------
+
+    def _merke_eigene_wahl(self, _knopf) -> None:
+        self._selbst_gewaehlt = True
+
+    def rechner_da(self, befund) -> None:
+        """Der Rechner ist untersucht: sagen, was passt, und beim Erststart vorauswaehlen —
+        ausser jemand hat schon selbst gewaehlt."""
+        self._befund = befund
+        merke(self.settings, befund)
+        empf = self._empfehlung()
+        ohne = empf.ki == AUS
+        self._lokal.setText(tr("Lokal auf diesem Rechner") if ohne
+                            else tr("Lokal auf diesem Rechner (empfohlen)"))
+        self._aus.setText(tr("Ohne KI — nur Spracherkennung (empfohlen)") if ohne
+                          else tr("Ohne KI — nur Spracherkennung"))
+        a = emp.Aenderung(ki=empf.ki if empf.ki in (AUS, emp.KLEIN) else "")
+        satz = emp.rechner_satz(befund.rechner)
+        if a:
+            satz += ". " + emp.warum_ki(befund.rechner, a)
+        self._rechnerzeile.setText(satz)
+        self._rechnerzeile.setStyleSheet(GELB if a else NOTIZ_STIL)
+        self._rechnerzeile.show()
+        if self.settings.general.onboarding_done or self._selbst_gewaehlt:
+            return
+        if ohne:
+            self._aus.setChecked(True)
+        elif a:
+            index = self._lokal_modell.findData(a.ki)
+            self._lokal_modell.setCurrentIndex(max(0, index))
+
+    def _empfehlung(self):
+        b = self._befund
+        return emp.empfehle(b.rechner, b.tempo) if b else emp.Empfehlung()
+
+    def waehle_erkennung(self) -> bool:
+        """Beim Erststart gleich die Spracherkennung laden, die zum Rechner passt. Danach
+        fragt die Rechnerwache, statt etwas umzustellen. True = geaendert."""
+        if self.settings.general.onboarding_done or self._befund is None:
+            return False
+        a = emp.aenderung(self.settings, emp.Empfehlung(nano=self._empfehlung().nano), "", False)
+        return bool(emp.uebernimm(self.settings, a))
 
     # -- Was ist gewaehlt? -----------------------------------------------------------
 

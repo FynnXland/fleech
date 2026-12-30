@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-APP_VERSION = "7.11.0"  # Taste fuer das letzte Diktat, zweiter Versuch bei Beispielsaetzen
+APP_VERSION = "7.12.0"  # Taste fuer das letzte Diktat, zweiter Versuch bei Beispielsaetzen
 
 
 def _read_build() -> str:

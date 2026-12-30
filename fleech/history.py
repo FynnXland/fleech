@@ -786,6 +786,14 @@ class HistoryStore:
         with self._connect() as con:
             return kennzahlen.messwerte(con, seit, tage_seit)
 
+    def letzte_zeiten(self, modell: str, erkennung: str, seit: float, n: int) -> tuple:
+        try:
+            with self._connect() as con:
+                return kennzahlen.letzte_zeiten(con, modell, erkennung, seit, n)
+        except Exception:
+            log.exception("Historie: letzte Zeiten nicht ermittelbar.")
+            return [], []
+
     def wartezeit_je_tag(self, seit: float) -> list:
         try:
             with self._connect() as con:

@@ -243,6 +243,8 @@ class OnboardingDialog(QDialog):
             if fehler:
                 self._ki_seite.zeige_fehler(fehler)
                 return
+            if self._ki_seite.waehle_erkennung():
+                self._melde("stt_modell")
             if self._ki_seite.commit():
                 self.settings.save()
                 if self._on_changed is not None:

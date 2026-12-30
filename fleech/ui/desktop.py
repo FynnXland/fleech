@@ -39,8 +39,8 @@ from .tray import TrayController
 from .desktopapp import (
     AnstupsenMixin, DatenschutzMixin, ErkennungswahlMixin, FreihandMixin, KeinTonMixin,
     LebenszyklusMixin, LetztesDiktatMixin,
-    ModelleMixin, ModellpruefungMixin, NachbereitungMixin, OllamaMixin, ProfilMixin, UpdateMixin,
-    VerworfenMixin, VorerkennungMixin, WachhundMixin,
+    ModelleMixin, ModellpruefungMixin, NachbereitungMixin, OllamaMixin, ProfilMixin, RechnerMixin,
+    UpdateMixin, VerworfenMixin, VorerkennungMixin, WachhundMixin,
 )
 from .desktopapp.verworfen import merke_verworfen
 from .desktopapp.vorerkennung import (
@@ -61,7 +61,7 @@ class DesktopApp(
     ProfilMixin, FreihandMixin, KeinTonMixin, AnstupsenMixin, ModelleMixin,
     NachbereitungMixin, UpdateMixin, ModellpruefungMixin, LebenszyklusMixin, OllamaMixin,
     WachhundMixin, VorerkennungMixin, DatenschutzMixin, ErkennungswahlMixin, VerworfenMixin,
-    LetztesDiktatMixin,
+    LetztesDiktatMixin, RechnerMixin,
 ):
     """Verdrahtung der App: Aufbau, Aufnahme-Lebenszyklus, Hotkeys, Fenster.
 
@@ -120,7 +120,8 @@ class DesktopApp(
                 "reset": self._reset_overlay,
                 "apply_preset": self._apply_overlay_preset,
             },
-            leistung_hooks={"freigaben": lambda: list(getattr(self, "_ki_freigaben", ()))},
+            leistung_hooks={"freigaben": lambda: list(getattr(self, "_ki_freigaben", ())),
+                            "rechner": self.zeige_rechner},
         )
         self.window = MainWindow(
             self.settings, self.store, self.dienst, self._on_window_closed_to_tray,
@@ -216,6 +217,7 @@ class DesktopApp(
         # eine Woche um ist.
         self._update_timer.timeout.connect(self._pruefe_modelle_async)
         QTimer.singleShot(90_000, self._pruefe_modelle_async)
+        self._starte_rechnerwache()
         # Initialzustand (inkl. berechneter Overlay-Default-Position) sofort persistieren.
         self.settings.save()
         # Autostart mit dem gespeicherten Nutzerwunsch abgleichen: ein Update entfernt

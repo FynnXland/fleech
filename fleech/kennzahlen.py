@@ -170,6 +170,20 @@ def je_modell(con, seit: float | None = None) -> list[Modellwert]:
                    for m, w in gruppen.items()), key=lambda m: -m.zuletzt)
 
 
+def letzte_zeiten(con, modell: str, erkennung: str, seit: float, n: int) -> tuple[list, list]:
+    """Rohwerte fuer `empfehlung.erfahrung`, nur von den gerade benutzten Modellen:
+    ([(Woerter, KI-ms ohne Laden, Zeitgrenze gerissen)], [(Ton in s, Erkennungs-ms)])."""
+    ki = [(w, max(0, ms - laden), gruende.KI_FRIST in grund) for w, ms, laden, grund in con.execute(
+        "SELECT d.words, SUM(a.ms), SUM(a.laden_ms), d.reason FROM ki_aufrufe a "
+        "JOIN dictations d ON d.id = a.diktat WHERE a.modell = ? AND d.ts >= ? "
+        "GROUP BY a.diktat HAVING SUM(a.fehler != '') = 0 OR instr(d.reason, ?) > 0 "
+        "ORDER BY d.ts DESC LIMIT ?", (modell, float(seit), gruende.KI_FRIST, n))]
+    erkannt = con.execute(
+        "SELECT audio_seconds, stt_ms FROM dictations WHERE stt_modell = ? AND stt_ms > 0 "
+        "AND ts >= ? ORDER BY ts DESC LIMIT ?", (erkennung, float(seit), n)).fetchall()
+    return ki, [tuple(z) for z in erkannt]
+
+
 @dataclass(frozen=True)
 class Messwerte:
     zahlen: Kennzahlen

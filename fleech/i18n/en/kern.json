@@ -146,7 +146,7 @@
   "lädt {modell} (etwa {gb} GB), danach wird der Bildteil entfernt": "downloading {modell} (about {gb} GB), then the image part is removed",
   "lädt {modell}, danach wird der Bildteil entfernt": "downloading {modell}, then the image part is removed",
   "Erkennungsmodell {modell}": "Recognition model {modell}",
-  "wandelt deine Stimme in Text — läuft auf der Grafikkarte.": "turns your voice into text — runs on the graphics card.",
+  "wandelt deine Stimme in Text.": "turns your voice into text.",
   "wird gestartet": "starting",
   "Download fehlgeschlagen": "Download failed",
   "{mb} MB von etwa {gb} GB": "{mb} MB of about {gb} GB",

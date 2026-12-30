@@ -186,6 +186,12 @@ Provider/Modelle/Prompts sind in `config.yaml` + `prompts/` konfigurierbar
   eigenes Fenster auf (`tests/test_kein_aufblitzen.py`).
 - `fleech/kennzahlen.py` — Kennzahlen je Zeitraum, Wartezeit je Tag, Tempo je KI-Modell.
   `fleech/speicherbedarf.py` — Grafik-/Arbeitsspeicher von Fleech und KI, gemessen bei Windows (PDH).
+- **Passt Fleech zum Rechner?** (7.12.0): `fleech/rechner.py` liest Kerne, RAM, Karte und misst kurz das
+  Tempo, `fleech/empfehlung.py` entscheidet (Schwellen gemessen, Tabelle im Modulkopf; echte Diktate schlagen
+  die Vorhersage), `ui/desktopapp/rechnerwache.py` fragt per `ui/rechnerdialog.py`, nie ungefragt umstellen.
+  Ohne Karte ist ein kleineres KI-Modell NICHT schneller. Ladeoptionen für Ollama nur über
+  `client.ladeoptionen` (`num_ctx`, `num_thread`): Weicht ein Aufruf ab, lädt Ollama jedes Mal neu.
+  `fleech/hookvorrang.py` — Vorrang für den Tastatur-Thread.
 - `fleech/varianten.py` — Schreibvarianten desselben Begriffs (Cloud-Code/Claude Code)
   für die Vorschlagskarte; `fleech/profilexport.py` — Profile als JSON sichern/einlesen;
   `fleech/settingsheilung.py`, `fleech/gruende.py` s. o.

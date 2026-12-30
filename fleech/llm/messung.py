@@ -102,17 +102,15 @@ def aufwaermen(endpoint, system_prompt: str) -> Messung | None:
     import json
     import urllib.request
 
-    from .client import OLLAMA_KEEP_ALIVE, ollama_root
+    from .client import OLLAMA_KEEP_ALIVE, ladeoptionen, ollama_root
     from .modellprompt import nachrichten
     from .providers import ist_lokales_ollama
     from ..textutils import wrap_transcript
 
     if not system_prompt or not ist_lokales_ollama(endpoint):
         return None
-    options = {"temperature": getattr(endpoint, "temperature", 0.0), "num_predict": 1}
-    num_ctx = int(getattr(endpoint, "num_ctx", 0) or 0)
-    if num_ctx > 0:
-        options["num_ctx"] = num_ctx
+    options = {"temperature": getattr(endpoint, "temperature", 0.0), "num_predict": 1,
+               **ladeoptionen(endpoint)}
     body = {
         "model": endpoint.model, "stream": False, "keep_alive": OLLAMA_KEEP_ALIVE,
         "messages": nachrichten(system_prompt, wrap_transcript("Test.")),

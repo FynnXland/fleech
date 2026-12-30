@@ -61,15 +61,16 @@ _RAUSCHEN = {"latest"} | _VORSCHAU
 KATALOG_NOTIZEN = (
     N_("An 258 echten Diktaten gemessen: fast dreimal so schnell wie gemma3:4b und "
        "mindestens so wortgetreu, löst Selbstkorrekturen besser auf. Braucht rund 3 GB "
-       "Grafikspeicher und läuft auch ohne Grafikkarte flott."),
+       "Grafikspeicher. Ohne Grafikkarte das schnellste, wenn der Prozessor schnell ist und "
+       "der Rechner 16 GB Arbeitsspeicher hat."),
     N_("An echten Diktaten gemessen: schnell und wortgetreu. Braucht rund 4 GB "
        "Grafikspeicher."),
     N_("Gründlicher, aber deutlich langsamer. Erst ab etwa 12 GB Grafikspeicher sinnvoll."),
-    N_("Für schwache Rechner: An 76 echten Diktaten gemessen fast so wortgetreu wie "
-       "gemma3:4b und schneller, braucht aber nur rund 2,4 statt 4 GB. Baut gelegentlich "
-       "einen Tippfehler ein."),
+    N_("Für kleine Grafikkarten: An 76 echten Diktaten gemessen fast so wortgetreu wie "
+       "gemma3:4b und schneller, braucht aber nur rund 2,4 statt 4 GB. Ohne "
+       "Grafikkarte langsamer als gemma4:e2b. Baut gelegentlich einen Tippfehler ein."),
     N_("Nicht empfohlen: An 76 echten Diktaten gemessen lässt es ganze Sätze weg und "
-       "übersetzt teils ins Englische. Für schwache Rechner besser qwen3.5:2b-q4_K_M."),
+       "übersetzt teils ins Englische. Für kleine Grafikkarten besser qwen3.5:2b-q4_K_M."),
     N_("An 40 echten Diktaten gemessen: etwa doppelt so schnell wie gemma3:4b und "
        "streicht Füllwörter gründlicher — lässt aber öfter kleine Satzteile weg. Braucht "
        "rund 5 GB Grafikspeicher."),

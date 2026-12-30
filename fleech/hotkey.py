@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 
 from pynput import keyboard
 
+from .hookvorrang import gib_vorrang
 from .i18n import N_, tr
 
 log = logging.getLogger(__name__)
@@ -331,6 +332,7 @@ class HotkeyManager:
                 # Funktion in der Ziel-App also zusaetzlich aus.
                 self._mouse_listener = mouse.Listener(on_click=self._on_click)
             self._mouse_listener.start()
+            gib_vorrang(self._mouse_listener)
         elif not needed and self._mouse_listener is not None:
             self._mouse_listener.stop()
             self._mouse_listener = None
@@ -349,6 +351,7 @@ class HotkeyManager:
             on_press=self._on_press, on_release=self._on_release
         )
         self._listener.start()
+        gib_vorrang(self._listener)
         self._sync_mouse_listener()
         if self not in HotkeyManager._lebende:
             HotkeyManager._lebende.append(self)

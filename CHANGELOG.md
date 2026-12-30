@@ -11,6 +11,24 @@ GitHub-Release-Notizen (`packaging/release.py`).
 
 ---
 
+## 7.12.0 — 2026-12-30
+
+**Fleech merkt, wenn dein Rechner zu schwach ist.** Es sieht nach, was dein Rechner kann (Prozessor,
+Arbeitsspeicher, Grafikkarte), und misst mit, wie lange deine Diktate wirklich dauern. Ist etwas zu
+schwer, schlägt es Leichteres vor: die Spracherkennung Nano statt Whisper, ein anderes KI-Modell oder
+ganz ohne KI. Umgestellt wird erst, wenn du zustimmst. Selbst nachsehen kannst du unter „Allgemein“
+mit „Rechner prüfen“.
+
+**Neue Installationen starten gleich passend.** Die Einführung zeigt, was dein Rechner kann, und wählt
+die passende KI und Spracherkennung vor.
+
+**Weniger Ruckeln ohne Grafikkarte.** Rechnet die lokale KI auf dem Prozessor, lässt sie jetzt einen
+Kern frei. Auf einem langsamen Vierkerner war sie damit im Test sogar doppelt so schnell. Deine
+Tastatur hat Vorrang, auch wenn der Rechner voll ausgelastet ist.
+
+**Behoben:** Auf älteren NVIDIA-Karten (etwa GTX 10xx) konnte die Spracherkennung unbemerkt auf den
+Prozessor ausweichen und wurde dadurch sehr langsam.
+
 ## 7.11.0 — 2026-12-29
 
 **Letztes Diktat noch einmal einfügen.** War beim Diktieren kein Textfeld angeklickt, ging der Text

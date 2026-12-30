@@ -95,6 +95,9 @@ class LLMEndpointConfig:
     # Gemessen: bei normalen Diktaten kostet das keine Zeit (die Rechenzeit haengt an
     # den tatsaechlichen Token, nicht am reservierten Fenster).
     num_ctx: int = 8192
+    # Kerne fuer ein LOKALES Ollama ohne Grafikkarte; 0 = Ollama entscheidet. Kommt aus
+    # `empfehlung.ki_threads`, nicht aus der config.yaml.
+    num_thread: int = 0
 
 @dataclass
 class CommandConfig:

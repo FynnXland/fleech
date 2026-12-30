@@ -58,6 +58,13 @@ def ollama_root(base_url: str) -> str:
     return root.replace("//localhost:", "//127.0.0.1:")
 
 
+def ladeoptionen(endpoint) -> dict:
+    """Womit Ollama ein Modell LAEDT. Muss bei jedem Aufruf gleich sein (Vorladen,
+    Aufwaermen, Diktat): Weicht ein Wert ab, laedt Ollama das Modell komplett neu."""
+    werte = {name: int(getattr(endpoint, name, 0) or 0) for name in ("num_ctx", "num_thread")}
+    return {name: wert for name, wert in werte.items() if wert > 0}
+
+
 def _ollama_generate_keepalive(endpoint, keep_alive) -> bool:
     """POST /api/generate ohne Prompt: laedt/entlaedt NUR (keine Tokens) und setzt
     keep_alive. Nur fuer localhost — ein entfernter Server wird nie angefasst.
@@ -75,9 +82,9 @@ def _ollama_generate_keepalive(endpoint, keep_alive) -> bool:
 
     root = ollama_root(endpoint.base_url)
     payload = {"model": endpoint.model, "keep_alive": keep_alive}
-    num_ctx = int(getattr(endpoint, "num_ctx", 0) or 0)
-    if num_ctx > 0 and keep_alive != 0:      # beim Entladen ist die Groesse egal
-        payload["options"] = {"num_ctx": num_ctx}
+    optionen = ladeoptionen(endpoint)
+    if optionen and keep_alive != 0:         # beim Entladen ist die Groesse egal
+        payload["options"] = optionen
     body = json.dumps(payload).encode()
     request = urllib.request.Request(
         f"{root}/api/generate", data=body, headers={"Content-Type": "application/json"}
@@ -472,10 +479,7 @@ class ChatClient:
         import urllib.request
 
         self.last_truncated = False
-        options = {"temperature": self.cfg.temperature}
-        num_ctx = int(getattr(self.cfg, "num_ctx", 0) or 0)
-        if num_ctx > 0:
-            options["num_ctx"] = num_ctx
+        options = {"temperature": self.cfg.temperature, **ladeoptionen(self.cfg)}
         body = {
             "model": self.cfg.model,
             "stream": False,

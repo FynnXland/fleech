@@ -30,6 +30,7 @@ from .modellpruefung import ModellpruefungMixin
 from .nachbereitung import NachbereitungMixin
 from .ollamawache import OllamaMixin
 from .profil import ProfilMixin
+from .rechnerwache import RechnerMixin
 from .updatepruefung import UpdateMixin
 from .verworfen import VerworfenMixin
 from .vorerkennung import VorerkennungMixin
@@ -37,7 +38,7 @@ from .wachhund import WachhundMixin
 
 __all__ = [
     "AnstupsenMixin", "DatenschutzMixin", "ErkennungswahlMixin", "FreihandMixin", "KeinTonMixin", "LebenszyklusMixin",
-    "LetztesDiktatMixin", "ModelleMixin", "ModellpruefungMixin", "NachbereitungMixin", "OllamaMixin", "ProfilMixin", "UpdateMixin", "VerworfenMixin",
+    "LetztesDiktatMixin", "ModelleMixin", "ModellpruefungMixin", "NachbereitungMixin", "OllamaMixin", "ProfilMixin", "RechnerMixin", "UpdateMixin", "VerworfenMixin",
     "VorerkennungMixin",
     "WachhundMixin",
 ]

@@ -56,7 +56,8 @@ def _app(wahl, monkeypatch, vorhanden=True, laden_ok=True):
     monkeypatch.setattr(stt_mod, "create_stt", lambda cfg: ("stt", cfg.model_size))
     hinweise, gestoppt, verworfen = [], [], []
     app = types.SimpleNamespace(
-        settings=types.SimpleNamespace(advanced=types.SimpleNamespace(stt_modell=wahl)),
+        settings=types.SimpleNamespace(advanced=types.SimpleNamespace(stt_modell=wahl),
+                                       general=types.SimpleNamespace(onboarding_done=True)),
         config=types.SimpleNamespace(stt=types.SimpleNamespace(model_size=STANDARD)),
         pipeline=types.SimpleNamespace(stt="alt"),
         bus=types.SimpleNamespace(hinweis=types.SimpleNamespace(emit=hinweise.append)),
@@ -65,6 +66,19 @@ def _app(wahl, monkeypatch, vorhanden=True, laden_ok=True):
         _verwirf_vorschaumodell=lambda: verworfen.append(1), verworfen=verworfen,
     )
     return app, hinweise, geladen
+
+
+def test_in_der_einfuehrung_laedt_deren_einrichtung(monkeypatch):
+    """Sonst liefe derselbe Download zweimal nebeneinander."""
+    from fleech.stt.modellwahl import NANO
+    from fleech.ui.desktopapp.erkennungswahl import ErkennungswahlMixin
+
+    app, hinweise, geladen = _app("nano", monkeypatch, vorhanden=False)
+    app.settings.general.onboarding_done = False
+    app._einfuehrung_offen = lambda: True
+    ErkennungswahlMixin._wechsle_stt_modell(app)
+    assert app.config.stt.model_size == NANO and app.pipeline.stt == ("stt", NANO)
+    assert not geladen and not hinweise
 
 
 def test_wechsel_auf_deutsch_steckt_um(monkeypatch):

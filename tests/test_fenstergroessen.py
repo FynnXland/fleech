@@ -80,6 +80,28 @@ def test_ollama_fenster_haelt_in_der_mindestgroesse(qapp, monkeypatch, sprache, 
                 if w.isVisibleTo(d) and w.wordWrap() and w.height() < w.heightForWidth(w.width())]
 
 
+@pytest.mark.parametrize("fall", ["arbeitet", "beides", "klein", "unklar", "passt", "umgestellt"])
+def test_rechner_fenster_haelt_in_der_mindestgroesse(qapp, sprache, fall):
+    from fleech.empfehlung import AUS, KLEIN, Aenderung
+    from fleech.rechner import Rechner
+    from fleech.ui.rechnerdialog import RechnerDialog
+
+    d = RechnerDialog(lambda a: None, lambda a: None)
+    r = Rechner("x", 8, 15.8, "NVIDIA GeForce GTX 1650 with Max-Q Design", 4.0, fall == "klein")
+    if fall != "arbeitet":
+        d.zeige(r, {"klein": Aenderung(True, KLEIN), "beides": Aenderung(True, AUS),
+                    "umgestellt": Aenderung(True, AUS)}.get(fall, Aenderung()), fall == "unklar")
+    if fall == "umgestellt":
+        d.ja.click()
+    d.resize(d.minimumSize())
+    for _ in range(3):
+        d.grab()
+        qapp.processEvents()
+    assert not _ueberlaeufe(d) and not _ueberlappungen(d)
+    assert not [w.text() for w in d.findChildren(QLabel)
+                if w.isVisibleTo(d) and w.wordWrap() and w.height() < w.heightForWidth(w.width())]
+
+
 @pytest.mark.parametrize("breite", [MINDESTGROESSE[0], 860, 1280])
 def test_fusszeile_haelt_auch_ohne_ollama(qapp, sprache, breite):
     from fleech.ui.weg.fusszeile import Fusszeile

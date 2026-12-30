@@ -225,7 +225,9 @@ erfundenen Beispieldaten und sagen nichts über dein Tempo.
   stehen unter *Allgemein*). Ein Mikrofon; Internet für die Einrichtung.
 - Rund **12 GB** freier Speicherplatz: Programm 2,2 GB, Ollama 3,1 GB, Sprachmodell 4,6 GB,
   Spracherkennung 1,6 GB (rund 8,5 GB, wenn Ollama schon installiert ist).
-- Eine NVIDIA-Grafikkarte hilft sehr, ist aber nicht nötig: Auf dem Prozessor ist die Erkennung langsamer.
+- Eine NVIDIA-Grafikkarte hilft sehr, ist aber nicht nötig. Fleech sieht nach, was dein Rechner kann, und
+  schlägt bei Bedarf Leichteres vor: die Spracherkennung Nano, ein anderes KI-Modell oder ganz ohne KI. Ohne
+  Grafikkarte braucht die lokale KI einen schnellen Prozessor und 16 GB Arbeitsspeicher.
 
 ### Windows
 

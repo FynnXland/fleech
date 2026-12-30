@@ -232,6 +232,9 @@ EINSTELLUNGEN: dict[str, Einstellung] = {
         {"dauer": "advanced.llm_keep_warm", "minuten": "advanced.llm_idle_unload_minutes"},
         N_("Bereitschaft der KI"), N_("Im Leerlauf entladen nach"), N_("Immer bereit"),
         N_("Ausgewogen (empfohlen)"), N_("Sparsam"), N_("Leistung")),
+    "rechner": _allgemein(
+        N_("Ruckelt es oder dauert es lange? {pruefen}"), {}, N_("Rechner prüfen"),
+        N_("Langsam"), N_("Leistung"), N_("Prozessor"), N_("Empfehlung")),
     "messen": _allgemein(
         N_("Grafik- und Arbeitsspeicher: {messen}"), {}, N_("Gerade belegt"),
         N_("Zuletzt freigegeben")),

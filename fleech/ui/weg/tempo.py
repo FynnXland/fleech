@@ -68,6 +68,9 @@ class Tempo:
         self._messung = Hintergrund()
         self._messung.da.connect(self._gemessen)
         return Gruppe(tr("Tempo und Speicher"), [
+            self._satz("rechner", pruefen=self._knopf(tr("Rechner prüfen"), self._pruefe_rechner)),
+            notiz(tr("Fleech sieht nach, was dein Rechner kann, und schlägt vor, welche "
+                     "Spracherkennung und welche KI dazu passen.")),
             self._satz("bereitschaft", dauer=wort), self.ki_woanders,
             notiz(tr("Sobald ein Spiel im Vordergrund ist, wird der Speicher frei, außer bei „dauerhaft“.")),
             self.belegung,
@@ -82,6 +85,9 @@ class Tempo:
                 tr("Gerade ohne Wirkung: Deine KI läuft beim Cloud-Anbieter."))
         self.ki_woanders.setText(text)
         self.ki_woanders.setHidden(not text)
+
+    def _pruefe_rechner(self) -> None:
+        self._dienst.leistung_hooks.get("rechner", lambda: None)()
 
     def _miss(self) -> None:
         from ...speicherbedarf import messe

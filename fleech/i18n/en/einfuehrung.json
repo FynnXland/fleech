@@ -112,5 +112,6 @@
   "„Automatisch“ erkennt die Sprache bei jedem Diktat selbst. Einzelne Apps können über Formate eine eigene Sprache bekommen.": "“Automatic” detects the language of each dictation. Individual apps can get their own language through formats.",
   "Während der Aufnahme erscheint eine kleine Pille am Bildschirmrand: x bricht ab, der Haken fügt ein. Weitere Tasten (Pause, Formate, Rohtext) findest du unter Stimme und Allgemein.": "While recording, a small pill appears at the edge of the screen: x cancels, the check mark inserts. More keys (pause, formats, raw text) are under Voice and General.",
   "Kostenlos, kein Konto, nichts verlässt den PC. Lädt einmal ein Modell (etwa 5 GB).": "Free, no account, nothing leaves your PC. Downloads a model once (about 5 GB).",
-  "Keine NVIDIA-Grafikkarte erkannt: Lokal rechnet dann der Prozessor. Das geht, dauert auf älteren Rechnern aber länger; dort ist ein Cloud-Anbieter schneller.": "No NVIDIA graphics card detected: the processor then does the work locally. That is fine but takes longer on older computers; a cloud provider is faster there."
+  "Lokal auf diesem Rechner": "Locally on this computer",
+  "Ohne KI — nur Spracherkennung (empfohlen)": "Without AI — speech recognition only (recommended)"
 }

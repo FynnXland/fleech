@@ -221,7 +221,9 @@ The GIFs of the four formats and of the formulas use the German interface, becau
   are limited; *General* lists them). A microphone; internet for the setup.
 - About **12 GB** of free disk space: app 2.2 GB, Ollama 3.1 GB, language model 4.6 GB,
   speech model 1.6 GB (about 8.5 GB if Ollama is already installed).
-- An NVIDIA GPU helps a lot but is not required: on the CPU, recognition is slower.
+- An NVIDIA GPU helps a lot but is not required. Fleech checks what your computer can do and suggests
+  lighter settings if needed: the Nano speech recognition, a different AI model or no AI at all. Without a
+  GPU, the local AI needs a fast processor and 16 GB of memory.
 
 ### Windows
 

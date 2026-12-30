@@ -308,7 +308,7 @@ def _llm_groesse_text(modell: str, umbau: bool = False) -> str:
 def _stt_schritt(stt_model: str) -> SetupStep:
     stt = SetupStep(
         key="stt", title=tr("Erkennungsmodell {modell}", modell=stt_model),
-        detail=tr("wandelt deine Stimme in Text — läuft auf der Grafikkarte."),
+        detail=tr("wandelt deine Stimme in Text."),
     )
     if whisper_present(stt_model):
         stt.state = "done"

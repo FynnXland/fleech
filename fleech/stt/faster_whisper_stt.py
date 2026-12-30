@@ -101,15 +101,14 @@ def waehle_rechenart(device: str, compute_type: str) -> str:
         return compute_type
     if device == "cpu":
         return "int8"
-    if device == "auto":
-        try:
-            import ctranslate2
+    from ..rechner import cuda_rechenarten
 
-            if ctranslate2.get_cuda_device_count() == 0:
-                return "int8"
-        except Exception:
-            return "int8"
-    return "int8_float16"
+    kann = cuda_rechenarten()
+    if not kann:
+        return "int8" if device == "auto" else "int8_float16"
+    # Karten vor 2018 (GTX 10xx) rechnen nicht mit float16. Bis 7.11.0 verlangte Fleech es
+    # trotzdem, das Laden scheiterte, und Whisper lief unbemerkt auf dem Prozessor.
+    return next((art for art in ("int8_float16", "int8_float32") if art in kann), "float32")
 
 
 class FasterWhisperSTT(STTEngine):

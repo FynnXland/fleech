@@ -472,6 +472,16 @@ class KiSettings:
 
 
 @dataclass
+class RechnerSettings:
+    """Was `ui/desktopapp/rechnerwache.py` ueber diesen Rechner weiss."""
+    kennung: str = ""            # `Rechner.kennung()`, fuer die die Tempoprobe gilt
+    gflops: float = 0.0          # Tempoprobe; 0 = noch nicht gemessen
+    gb_s: float = 0.0
+    ki_threads: int = 0          # Kerne fuer die lokale KI ohne Grafikkarte; 0 = Ollama waehlt
+    abgelehnt: list = field(default_factory=list)   # Vorschlaege, die jemand nicht wollte
+
+
+@dataclass
 class WindowSettings:
     x: int | None = None
     y: int | None = None
@@ -500,6 +510,7 @@ class UserSettings:
     advanced: AdvancedSettings = field(default_factory=AdvancedSettings)
     ki: KiSettings = field(default_factory=KiSettings)
     window: WindowSettings = field(default_factory=WindowSettings)
+    rechner: RechnerSettings = field(default_factory=RechnerSettings)
 
     # -- Persistenz ---------------------------------------------------------------
 
@@ -603,6 +614,8 @@ class UserSettings:
         from .llm.providers import wende_an
 
         wende_an(self.ki, config)
+        for endpunkt in (config.llm_cleanup, config.llm_cleanup_fast, config.llm_command):
+            endpunkt.num_thread = self.rechner.ki_threads
         config.hotkey.dictate = self.recording.hotkey
         if self.recording.microphone is not None:
             config.audio.device = self.recording.microphone
